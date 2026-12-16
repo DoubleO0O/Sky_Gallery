@@ -3,6 +3,25 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
+from copy import deepcopy
+
+
+class Preferences:
+    """Serialize preference commits and discard any superseded queued writes."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.generation = 0
+
+    def snapshot(self, prefs):
+        self.generation += 1
+        version, values = self.generation, deepcopy(prefs)
+
+        def save():
+            with self.lock:
+                if self.generation == version:
+                    write(values)
+        return save
 
 
 def config_path():

@@ -41,11 +41,14 @@ class Playback:
         self.active = self.due = False
 
     def stop(self, *, remember=True):
+        was_active = self.active
         self.clear()
         self.end_slides()
         if self.host.view and remember:
             self.host.view.paused = True
         self.refresh()
+        if was_active and remember and self.host.alive and self.host.inspector:
+            self.host.inspector.refresh()
 
     def reset_image(self):
         self.clear()
@@ -129,6 +132,8 @@ class Playback:
         if not jump:
             self.active, win.view.paused = False, True
             self.refresh()
+            if win.inspector:
+                win.inspector.refresh()
             return
         delay = info.get("delay") or 100
         if win.view.part < info.get("first_animation_frame", 0):

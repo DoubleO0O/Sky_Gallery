@@ -3,7 +3,6 @@ from concurrent.futures import CancelledError
 from .gtk import Gdk, GLib, Gtk, box, button, label
 from .formats import FORMATS, LEVELS, MODULES, choices, plan_modules, preset
 from .transactions import Control, Failure, MESSAGES, classify, resolve, transact
-from . import settings
 
 
 def size(n):
@@ -277,13 +276,13 @@ class Modules(Gtk.Window):
             if self.registry.verified.get(key) != self.registry.inventory.installed.get(key):
                 self.verify(key, self.next_or_save)
                 return
-        self.host.settings["formats"] = sorted(self.selection)
-        self.host.settings["features"] = sorted(self.features)
+        new = dict(self.host.settings, formats=sorted(self.selection), features=sorted(self.features))
         try:
-            settings.write(self.host.settings)
+            self.host.app.preference_writer.snapshot(new)()
         except OSError:
             self.message.set_text("无法保存个人设置。请检查目录权限与剩余空间。")
             return
+        self.host.settings.update(new)
         self.registry.finish()
         self.host.modules_changed()
         self.close()

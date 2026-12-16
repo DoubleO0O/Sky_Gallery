@@ -100,7 +100,8 @@ def convert(stream, kind, req, header):
     if kind in RAW:
         preview = req.get("raw_preview", False)
         image, sensor = raw_image(preview)
-        header.update(route="RAW 内嵌预览" if preview else "LibRaw 实际显影", sensor=sensor)
+        header.update(route="RAW 内嵌预览" if preview else "LibRaw 实际显影",
+                      sensor=sensor, raw_preview=bool(preview))
         return image
     if kind in ARCHIVE or kind == "kra":
         content, path, count = member(stream, part, kra=kind == "kra", kind=kind)
@@ -183,7 +184,8 @@ def exiftool(stream):
     # No generic dump: avoid leaking filesystem paths or arbitrary nested blobs.
     names = ("Make", "Model", "LensModel", "ExposureTime", "FNumber", "ISO", "FocalLength",
              "DateTimeOriginal", "Orientation", "Artist", "Copyright", "GPSLatitude",
-             "GPSLongitude", "IPTC:Keywords", "IPTC:Caption-Abstract", "IPTC:By-line",
+             "GPSLongitude", "GPSLatitudeRef", "GPSLongitudeRef",
+             "IPTC:Keywords", "IPTC:Caption-Abstract", "IPTC:By-line",
              "XMP:Title", "XMP:Creator", "XMP:Description", "XMP:Rating", "ICC_Profile:ProfileDescription")
     stream.seek(0)
     command_path = "/usr/bin/vendor_perl/exiftool"
@@ -194,6 +196,8 @@ def exiftool(stream):
     parsed = json.loads(result)[0]
     fields = {}
     for key, value in parsed.items():
+        if value is None or value == "":
+            continue
         if key.split(":")[-1] not in {k.split(":")[-1] for k in names}:
             continue
         label = key.removeprefix("EXIF:")

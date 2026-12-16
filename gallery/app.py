@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .gtk import Gdk, Gio, GLib, Gtk, box, button, label
 from .canvas import Canvas
+from .inspector import Inspector, BACKGROUNDS
 from .engine import ERRORS
 from .loader import Cache, Loader, scan_directory
 from .model import View
@@ -24,6 +25,8 @@ class Gallery(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
         self.prefs = settings.read()
+        self.preference_writer = settings.Preferences()
+        self.preference_timer = 0
         self.registry = Registry(self.prefs)
         self.cache = Cache()
         self.io = ThreadPoolExecutor(max_workers=2, thread_name_prefix="index")
@@ -49,8 +52,40 @@ class Gallery(Gtk.Application):
         return metrics.FD is not None
 
     def do_shutdown(self):
+        if self.preference_timer:
+            GLib.source_remove(self.preference_timer)
+            self.preference_timer = 0
+            try:
+                self.preference_writer.snapshot(self.prefs)()
+            except OSError:
+                pass
         self.io.shutdown(wait=False, cancel_futures=True)
         Gtk.Application.do_shutdown(self)
+
+    def remember(self, **prefs):
+        if all(key in self.prefs and self.prefs[key] == value for key, value in prefs.items()):
+            return
+        self.prefs.update(prefs)
+        if self.preference_timer:
+            GLib.source_remove(self.preference_timer)
+        self.preference_timer = GLib.timeout_add(350, self.save_preferences)
+
+    def save_preferences(self):
+        self.preference_timer = 0
+        self.hold()
+
+        def finished(future):
+            self.release()
+            try:
+                future.result()
+            except OSError:
+                window = self.get_active_window()
+                if isinstance(window, Window):
+                    window.notify_user("偏好无法写入，请检查目录权限和空间")
+            return GLib.SOURCE_REMOVE
+        future = self.io.submit(self.preference_writer.snapshot(self.prefs))
+        future.add_done_callback(lambda f: GLib.idle_add(finished, f))
+        return GLib.SOURCE_REMOVE
 
     def do_activate(self):
         self.open_paths([])
@@ -86,6 +121,8 @@ class Window(Gtk.ApplicationWindow):
         self.notice_timer = 0
         self.direction = 1
         self.modules_window = None
+        self.inspector = None
+        self.remember = app.remember
         self.add_css_class("sky")
         self.set_default_size(1140, 760)
         self.connect("close-request", self.close_request)
@@ -100,6 +137,7 @@ class Window(Gtk.ApplicationWindow):
         self.header.pack_start(button("go-next-symbolic", "下一张  →", lambda: self.navigate(1)))
         self.more = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="更多")
         self.header.pack_end(self.more)
+        self.header.pack_end(button("dialog-information-symbolic", "图片信息  I", self.show_information))
         self.header.pack_end(button("document-edit-symbolic", "轻编辑  Ctrl+E", lambda: self.editor.show()))
         self.header.pack_end(button("object-rotate-right-symbolic", "向右旋转  R",
                                     lambda: self.editor.apply(Edit("rotate", (90,)))))
@@ -116,6 +154,8 @@ class Window(Gtk.ApplicationWindow):
         self.body.append(self.tabbar)
         self.overlay = Gtk.Overlay(hexpand=True, vexpand=True)
         self.canvas = Canvas(self)
+        if self.settings.get("background") in BACKGROUNDS:
+            self.canvas.background = self.settings["background"]
         self.overlay.set_child(self.canvas)
         self.editor = Editor(self)
         self.playback = Playback(self)
@@ -126,9 +166,14 @@ class Window(Gtk.ApplicationWindow):
         self.pair.set_end_child(self.reference.widget)
         self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
         self.split.set_start_child(self.pair)
-        self.split.set_end_child(self.editor.widget)
+        self.side = box(True, 0)
+        self.side.set_visible(False)
+        self.editor.widget.set_vexpand(True)
+        self.side.append(self.editor.widget)
+        self.split.set_end_child(self.side)
         self.split.set_resize_end_child(False)
         self.split.set_shrink_end_child(False)
+        self.split.connect("notify::position", self.side_moved)
         self.body.append(self.split)
         self.prompt = box(True, 12, 16)
         self.prompt.set_halign(Gtk.Align.CENTER)
@@ -178,6 +223,8 @@ class Window(Gtk.ApplicationWindow):
         self.add_controller(drop)
         self.menu()
         self.rebuild_tabs()
+        if self.settings.get("information"):
+            self.show_side("info")
 
     def manage_modules(self):
         if not self.modules_window or not self.modules_window.get_visible():
@@ -197,9 +244,35 @@ class Window(Gtk.ApplicationWindow):
         return False
 
     def show_side(self, name):
+        if name != "editor":
+            self.editor.tool.set_selected(0)
+        if name == "info" and self.inspector is None:
+            self.inspector = Inspector(self)
+            self.side.append(self.inspector.widget)
+        if self.inspector:
+            self.inspector.widget.set_visible(name == "info")
+            self.inspector.refresh()
+        self.side.set_visible(bool(name))
         self.editor.widget.set_visible(name == "editor")
-        if name == "editor":
-            self.split.set_position(max(80, self.get_width()-300))
+        if name:
+            self.split.set_position(max(80, (self.split.get_width() or self.get_default_size()[0]) -
+                                        self.settings.get("side_width", 300)))
+        self.remember(information=name == "info")
+
+    def side_moved(self, *_):
+        width = self.split.get_width()
+        panel = width-self.split.get_position()
+        if self.side.get_visible() and self.get_mapped() and 235 <= panel <= 720 and panel < width-80:
+            self.remember(side_width=panel)
+
+    def show_information(self):
+        visible = self.inspector and self.inspector.widget.get_visible()
+        self.show_side(None if visible else "info")
+
+    def show_histogram(self):
+        self.show_side("info")
+        self.inspector.chart.set_active(True)
+        self.inspector.widget.get_vadjustment().set_value(0)
 
     def pause_motion(self):
         self.playback.stop()
@@ -211,6 +284,8 @@ class Window(Gtk.ApplicationWindow):
 
     def update_panels(self):
         self.editor.refresh()
+        if self.inspector and not self.playback.active:
+            self.inspector.refresh()
 
     def modules_changed(self):
         self.app.cache.clear()
@@ -218,7 +293,7 @@ class Window(Gtk.ApplicationWindow):
             if isinstance(win, Window) and win.alive:
                 win.loader.stop("prefetch")
                 win.reference.close()
-                if not self.app.registry.enabled("editor"):
+                if win.editor.widget.get_visible() and not self.app.registry.enabled("editor"):
                     win.editor.hide()
                 if win.view:
                     win.show_current()
@@ -233,6 +308,8 @@ class Window(Gtk.ApplicationWindow):
         for name, action in [("打开图片…", self.choose), ("原始大小    1", lambda: self.canvas.set_zoom(1)),
                              ("锁定检查区域    L", self.lock_zoom),
                              ("并排对照    C", self.reference.toggle),
+                             ("图片信息    I", self.show_information),
+                             ("RGB 直方图", self.show_histogram),
                              ("开始或停止幻灯片    F5", self.playback.toggle_slides),
                              ("播放或暂停动图    P", self.playback.toggle),
                              ("上一帧或页    Page Up", lambda: self.playback.step(-1)),
@@ -383,6 +460,8 @@ class Window(Gtk.ApplicationWindow):
         self.prompt.set_visible(False)
         self.pixel_text.set_text("")
         self.canvas.display(None)
+        if self.inspector:
+            self.inspector.refresh()
         self.update_status()
         if self.view.preview is not None:
             self.loaded(self.view.preview, None, True)
@@ -396,6 +475,10 @@ class Window(Gtk.ApplicationWindow):
     def decode_options(self, path, *, quick=False):
         fmt = identify(path)
         options = dict(kind=fmt.key if fmt else "", metadata=self.app.registry.enabled("metadata"))
+        if self.view and not self.view.convert_color:
+            options["color"] = False
+        if fmt and fmt.module == "raw" and path == self.view.current and self.view.raw_preview:
+            options["raw_preview"] = True
         if quick and fmt and fmt.key == "jpeg":
             options["quick"] = True
         return options
@@ -432,8 +515,10 @@ class Window(Gtk.ApplicationWindow):
                 self.refine(frame)
             self.prefetch()
         self.update_status()
-        self.update_panels()
         self.playback.on_image()
+        self.update_panels()
+        if self.inspector and self.playback.active:
+            self.inspector.refresh()
 
     def refine(self, preview):
         view, source = self.view, self.view.current
@@ -493,6 +578,10 @@ class Window(Gtk.ApplicationWindow):
         if frame:
             w, h = frame.info.get("rendered", frame.info["source"])
             suffix = "    快速预览" if frame.info.get("preview") else ""
+            if frame.info.get("hdr"):
+                suffix += "    SDR 映射"
+            if "sensor" in frame.info:
+                suffix += "    " + frame.info["route"]
             self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB{suffix}")
             self.zoom_text.set_text(f"{self.canvas.scale():.0%}")
             self.reference.from_primary()
@@ -552,6 +641,7 @@ class Window(Gtk.ApplicationWindow):
                         Gdk.KEY_Page_Up: lambda: self.playback.step(-1),
                         Gdk.KEY_Page_Down: lambda: self.playback.step(1),
                         Gdk.KEY_c: self.reference.toggle, Gdk.KEY_l: self.lock_zoom,
+                        Gdk.KEY_i: self.show_information,
                         Gdk.KEY_r: lambda: self.editor.apply(Edit("rotate", (90,))),
                         Gdk.KEY_Delete: lambda: trash_current(self),
                         Gdk.KEY_0: lambda: self.canvas.set_zoom(0), Gdk.KEY_1: lambda: self.canvas.set_zoom(1),
@@ -585,6 +675,8 @@ class Window(Gtk.ApplicationWindow):
                         cancel=lambda: setattr(self, "closing_dialog", False))
             return True
         self.alive = False
+        if self.inspector:
+            self.inspector.stop()
         self.pause_motion()
         if self.notice_timer:
             GLib.source_remove(self.notice_timer)

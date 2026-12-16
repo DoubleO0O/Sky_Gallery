@@ -144,6 +144,8 @@ def loss_notes(frame, fmt):
         loss.append("只保留当前" + label + "，其他内容不会导出。")
     if info.get("icc"):
         loss.append("导出当前显示的颜色，原 ICC 配置不会写入。")
+    if info.get("raw_preview"):
+        loss.append("仅导出相机内嵌预览，分辨率和色彩可能与原片显影不同。")
     if info.get("embedded_metadata") or info.get("meta"):
         loss.append("不会复制 EXIF、IPTC、XMP 等元数据。")
     if fmt in ("jpg", "jpeg", "webp"):

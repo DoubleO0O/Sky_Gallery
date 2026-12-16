@@ -21,6 +21,7 @@ class View:
     paused: bool = False
     rounds: int = 0
     raw_preview: bool = False
+    convert_color: bool = True
     last_size: tuple = ()
 
     def clear_history(self):

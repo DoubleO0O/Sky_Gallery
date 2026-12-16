@@ -38,6 +38,15 @@ class Canvas(Gtk.DrawingArea):
         click.connect("pressed", lambda *_: self.magnify(True))
         click.connect("released", lambda *_: self.magnify(False))
         self.add_controller(click)
+        inspect = Gtk.GestureClick.new()
+        inspect.set_button(1)
+        inspect.connect("pressed", self.inspect_pixel)
+        self.add_controller(inspect)
+
+    def inspect_pixel(self, _gesture, _count, x, y):
+        self.grab_focus()
+        if self.frame:
+            self.parent.pixel(x, y)
 
     def display(self, frame):
         if self.temporary and frame is not self.frame:

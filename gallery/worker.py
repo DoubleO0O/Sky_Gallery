@@ -36,14 +36,14 @@ def metadata(im):
     exif = im.getexif()
     for section in (exif, exif.get_ifd(34665) if 34665 in exif else {}):
         for tag, name in PROPERTIES.items():
-            if tag in section:
+            if tag in section and section[tag] is not None:
                 fields[name] = str(section[tag])[:200]
     return fields
 
 
 def managed(im, header, convert_color):
     profile = im.info.get("icc_profile")
-    alpha = "A" in im.getbands() or "transparency" in im.info
+    alpha = ("A" in im.getbands() and im.mode != "LAB") or "transparency" in im.info
     header["alpha"] = alpha
     if profile:
         header["icc"] = "嵌入配置"
@@ -85,6 +85,7 @@ def standard(stream, request, header):
     if im.format == "AVIF" and pages > 1:
         global_loop = avif_repeats(stream)
     im.seek(request["part"])
+    header["has_orientation"] = 274 in im.getexif()
     exif_orientation = im.getexif().get(274, 1)
     # TIFF's loader can apply the orientation on load. ImageOps observes the
     # updated tag and will not apply it a second time.
