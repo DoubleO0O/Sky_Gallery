@@ -23,6 +23,72 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "I1-01": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I1-02": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I2-01": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-12a/journey/events.json",
+    "阻塞",
+    "当前受测 Harbor 未提供拍摄时间倒序的有序选择"
+  ],
+  "I2-02": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-12a/journey/events.json",
+    "未测",
+    "等待 Harbor 自身的日期顺序"
+  ],
+  "I2-03": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-12a/journey/events.json",
+    "未测",
+    "等待 Harbor 自身的日期顺序"
+  ],
+  "I2-04": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "两种顺序各遍历 20 张且边界不越界 · trip-real-12a/journey/events.json",
+    "未测",
+    "日期倒序来自 Gallery，待对端传入"
+  ],
+  "I2-05": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "两次反向定位均选中原件并保持两个目录标签 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I3-01": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I3-02": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I3-03": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "I3-04": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
   "M1-02": [
     "959a29d75a / 0.1.0-10 / 6fb43abc7a1b / a7c990b350d5",
     "本地普通用户通过 Polkit 执行卸装 · auth-real-10a/journey/events.json",
@@ -220,6 +286,24 @@
     "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读 · tx-10a/M4-19/result.json",
     "未测",
     "已核后端诊断，待实测剪贴板"
+  ],
+  "PERF-09": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "PERF-10": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "PERF-11": [
+    "8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15",
+    "内核限流 218 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-12a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
   ],
   "PKG-01": [
     "959a29d75a / 0.1.0-10 / 6fb43abc7a1b / a7c990b350d5",

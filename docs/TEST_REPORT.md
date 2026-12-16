@@ -25,3 +25,21 @@
 在证据宿主上运行 `python3 -B tools/record_modules.py "$PRIVATE_ROOT" 10 10a`。脚本核对软件包、故障回执、实际安装次数、界面事件和截图哈希，输出待审查的条目。它不改验收表。新构建需重跑并核验，原始资料保留在独立目录。
 
 审核后更新 `docs/results.json`，执行 `python3 -B tools/acceptance.py` 生成表格。普通的 `--check` 只检查表格同步。执行 `python3 -B tools/acceptance.py --candidate "$BUILD_ID"` 会拒绝缺项、未通过项或任意分属其他构建的条目。还需人工核查原始证据、未解决缺陷和分发条件。
+
+## 0.1.0-11 和 0.1.0-12 实装复验
+
+Gallery 0.1.0-11 与 0.1.0-12 都在同一专用 Wayland 来宾中使用 [联动表](INTEGRATION.md) 列出的真实对端。每轮核收 30 次独立方向键和原件哈希，另有同名替换、跨窗操作和保留原列表的复验。实装记录在 `trip-real-11a`、`list-real-11a`、`trip-real-12a` 和 `list-real-12a`。两轮结果一致。不能由此推断 Harbor 原生日期倒序或独立 Mirror 登录恢复已经可用。
+
+| 0.1.0-12 对象 | 标识 |
+|---|---|
+| 源码 | `8796af99fd3eee416d1caf65b40f8a542d9ddf68` |
+| 核心 SHA-256 | `7c67c637d5c1b044e27f05642740ca8277104f3eda97875b63764e0f0cba42f4` |
+| extra SHA-256 | `097445f82b15de3550bf4082e1852d1724e1ebc2560f531274264707b6511f32` |
+| raster SHA-256 | `f618e59a5f2a251e9add89ed03a85a218402501cf7e9477b802964083dac29ce` |
+| 全部 13 包 | `artifacts/build-12/packages.sha256`，`logs/pkg-audit-12.log` |
+
+Arch 构建运行了 95 项 Python 测试，包括八种方向与 JPEG、PNG、TIFF 的 24 个组合。曾发现 TIFF 在读取时会先交换宽高。改为读取原始目录尺寸后逐像素与参考图一致。另一 Linux 环境缺少 pyvips，跳过一项，94 项通过。两端的 Rust 三组检查和独立 X11 四画面检查通过。
+
+`large-real-12a` 在 300 MiB 内存软限、1200 MiB 硬限的独立作用域运行。四个 9600 万像素样本的原大视区各核对 120 个黑白像素，平移后颜色及旋转方向正确。内核 high 计数增加 218，未触发内存不足终止，进程树 RSS 采样峰值 421638144 字节，包含共享页。另行注入 GIO 低内存通知验证保留概览、释放分块与按需恢复。真实空闲回收后缓存与等待任务均为零。该测试不替代八小时混合负载。
+
+按组核验 `python3 -B tools/record_desktop.py "$PRIVATE_ROOT" 12 12a trip` 和 `python3 -B tools/record_desktop.py "$PRIVATE_ROOT" 12 12a large`。脚本会重算所有包及对应截图的摘要，核对实际安装的源码标识、选中行、图像顺序、内核限流与采样记录。各组证据仅对其实际执行的步骤有效。

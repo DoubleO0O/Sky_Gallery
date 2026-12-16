@@ -31,15 +31,19 @@ def digest(path):
 def journey(root):
     events = read(root / "events.json")
     require(events[-1] == {"event": "finished", "status": 0}, "incomplete desktop run")
+    screenshots(root, events)
+    return {e["event"]: e for e in events}
+
+
+def screenshots(root, events):
     for event in events:
         if "screenshot" in event:
             require(re.fullmatch(r"[a-z0-9-]+", event["event"]), "screenshot name")
             require(digest(root / (event["event"] + ".png")) == event["screenshot"], "screenshot")
-    return {e["event"]: e for e in events}
 
 
-def review(root, build, run):
-    require(re.fullmatch(r"[0-9]+", build) and re.fullmatch(r"[a-z0-9-]+", run), "build or run")
+def verified_build(root, build):
+    require(re.fullmatch(r"[0-9]+", build), "build")
     audit = read(root / "logs" / f"pkg-audit-{build}.log")
     commit, version = audit["commit"], audit["version"]
     require(re.fullmatch("[0-9a-f]{40}", commit) and re.fullmatch(r"\d+\.\d+\.\d+-"+build, version),
@@ -53,6 +57,12 @@ def review(root, build, run):
                 and digest(artifacts / name) == sha, "package hash")
     core, extra = packages["sky-gallery" + suffix], packages["sky-gallery-extra" + suffix]
     ref = f"{commit[:10]} / {version} / {core[:12]} / {extra[:12]}"
+    return ref, commit, version, extra, artifacts, suffix
+
+
+def review(root, build, run):
+    require(re.fullmatch(r"[a-z0-9-]+", run), "run")
+    ref, commit, version, extra, artifacts, suffix = verified_build(root, build)
     evidence = root / "evidence"
     rows = {}
 
