@@ -268,8 +268,10 @@ class Modules(Gtk.Window):
             action = "确认卸载"
         else:
             detail = (f"需要管理员授权。增量下载 {size(plan.download)}，安装文件共 {size(plan.installed)}。\n"
+                      f"系统核验时另需暂存 {size(plan.staging)}。分段续传可能减少下载。\n"
                       "系统签名校验通过后方可安装。\n\n"
-                      + "\n".join(f"{p.name}  {p.version}  ·  {size(p.size)}" for p in plan.packages))
+                      + "\n".join(f"{p.name}  {p.version}  ·  {size(p.size)}"
+                                  + ("" if plan.network(p) else "  · 已缓存") for p in plan.packages))
             action = "下载并安装"
         confirm(self, module.title, detail, action, lambda: self.execute(plan),
                 destructive=plan.action == "remove", cancel=self.abandon)
@@ -284,7 +286,7 @@ class Modules(Gtk.Window):
         self.registry.record(*self.current)
         self.progress.set_visible(True)
         self.progress.set_fraction(0)
-        self.stage = "下载中"
+        self.stage = "下载中" if plan.download else "校验中"
         self.total = plan.download
         self.set_controls()
 
@@ -321,7 +323,7 @@ class Modules(Gtk.Window):
             return
         self.stage = stage
         self.set_controls()
-        self.progress.set_fraction(min(1, amount/max(1, self.total)))
+        self.progress.set_fraction(min(1, amount/self.total) if self.total else float(stage == "验证中"))
         details = f"  {size(amount)} / {size(self.total)}"
         if rate > 0:
             details += f" · {size(rate)}/秒 · 剩余 {size(max(0, self.total-amount))}"
@@ -331,6 +333,8 @@ class Modules(Gtk.Window):
             details = "  已进入系统事务，请等待安全停止点。"
         elif stage == "校验中" and self.control.committed:
             details = "  正在核对软件包的签名与完整性。"
+        elif stage == "校验中" and not self.total:
+            details = "  正在检查缓存文件与软件源摘要。"
         self.message.set_text(MODULES[self.current[0]].title + " · " + stage + details)
 
     def installed(self, plan):

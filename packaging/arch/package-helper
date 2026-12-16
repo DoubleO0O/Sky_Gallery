@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, "/usr/lib/sky-gallery")
-from gallery.transactions import Failure, pacman_error, require_module, resolve, check_space
+from gallery.transactions import Failure, pacman_error, require_module, require_space, resolve
 
 
 def run_pacman(options):
@@ -22,8 +22,7 @@ def run_pacman(options):
 
 
 def install(plan, directory, src):
-    check_space(directory, plan.download, "M-SPACE")
-    check_space("/usr", plan.installed, "M-SPACE")
+    require_space(((directory, plan.staging, "M-SPACE"), ("/usr", plan.installed, "M-SPACE")))
     for package in plan.packages:
         path = directory / package.filename
         remaining = package.size

@@ -1,5 +1,5 @@
 """Unprivileged module planning and resumable retrieval. Pacman owns installation."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import errno
 import fcntl
 import hashlib
@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import tarfile
 import threading
@@ -27,6 +28,7 @@ MESSAGES = {
     "M-SERVER": "仓库返回错误。检查镜像与仓库状态。",
     "M-SPACE": "安装分区空间不足。释放空间后重新检测。",
     "M-CACHE": "下载缓存空间不足。释放空间后重新检测。",
+    "M-CACHE-ENTRY": "下载缓存目录或文件不安全。请检查所有者、权限和链接后重试，未清理任何文件。",
     "M-AUTH": "授权未完成。保留现状，可重新授权。",
     "M-LOCK": "另一项软件包事务正在进行。请等待，不要删除锁文件。",
     "M-DEPEND": "缺少依赖或未配置对应签名仓库。请先核对软件源。",
@@ -115,15 +117,31 @@ class Package:
     size: int
     installed_size: int
 
+    @property
+    def system_cache(self):
+        return "/" not in self.filename and self.url == "file:///var/cache/pacman/pkg/" + self.filename
+
 
 @dataclass(frozen=True)
 class Plan:
     key: str
     action: str
     packages: tuple[Package, ...]
+    reusable: frozenset[str] = frozenset()
+
+    def with_cache(self, directory):
+        hits = frozenset(p.sha256 for p in self.packages if not p.system_cache and cached_copy(p, directory))
+        return replace(self, reusable=hits)
+
+    def network(self, package):
+        return not package.system_cache and package.sha256 not in self.reusable
 
     @property
     def download(self):
+        return sum(p.size for p in self.packages if self.network(p))
+
+    @property
+    def staging(self):
         return sum(p.size for p in self.packages)
 
     @property
@@ -196,7 +214,9 @@ def resolve(key, action):
                     break
         if names:
             raise Failure("M-CHANGED")
-    return Plan(key, action, tuple(packages[row[0]] for row in rows))
+    plan = Plan(key, action, tuple(packages[row[0]] for row in rows))
+    # The system helper must never inspect or trust a caller's download directory.
+    return plan if os.geteuid() == 0 else plan.with_cache(cache_dir())
 
 
 def check_space(path, required, code):
@@ -205,11 +225,22 @@ def check_space(path, required, code):
         raise Failure(code, required=required, free=free, short=required-free)
 
 
+def require_space(needs):
+    """Account for files that coexist on the same filesystem during staging."""
+    volumes = {}
+    for path, amount, code in needs:
+        if not amount:
+            continue
+        volume = os.stat(path).st_dev
+        volumes[volume] = volumes.get(volume, 0) + amount
+        check_space(path, volumes[volume], code)
+
+
 def cache_dir():
     base = Path(os.environ.get("XDG_CACHE_HOME", Path.home()/".cache")) / "sky-gallery/downloads"
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     if base.is_symlink() or base.stat().st_uid != os.getuid() or base.stat().st_mode & 0o077:
-        raise Failure("M-CACHE")
+        raise Failure("M-CACHE-ENTRY")
     return base
 
 
@@ -243,27 +274,69 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def digest_of(path):
-    with path.open("rb") as src:
-        return hashlib.file_digest(src, "sha256").hexdigest()
+def cache_file(path, *, create=False, system=False):
+    """Check the opened inode before truncation or reads, even after a rename."""
+    flags = os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
+    flags |= (os.O_CREAT | os.O_RDWR) if create else os.O_RDONLY
+    try:
+        fd = os.open(path, flags, 0o600)
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.EISDIR, errno.ENXIO, errno.ENOTDIR):
+            raise Failure("M-CACHE-ENTRY") from None
+        raise
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_uid != (0 if system else os.getuid())):
+            raise Failure("M-CACHE-ENTRY")
+        return os.fdopen(fd, "r+b" if create else "rb")
+    except BaseException:
+        os.close(fd)
+        raise
 
 
-def retrieve(package, directory, control, report, *, timeout=15):
+def cached_copy(package, directory):
+    path = directory / (package.filename if package.system_cache else package.sha256)
+    try:
+        with cache_file(path, system=package.system_cache) as stream:
+            return (os.fstat(stream.fileno()).st_size == package.size
+                    and hashlib.file_digest(stream, "sha256").hexdigest() == package.sha256)
+    except FileNotFoundError:
+        return False
+
+
+def resume_point(partial, validator, size):
+    try:
+        with cache_file(partial) as data:
+            offset = os.fstat(data.fileno()).st_size
+        with cache_file(validator) as tagfile:
+            tag = tagfile.read(183).decode("ascii", "replace")
+    except FileNotFoundError:
+        return 0, ""
+    if 0 < offset < size and re.fullmatch(r'"[\x21\x23-\x7e]{1,180}"', tag):
+        return offset, tag
+    return 0, ""
+
+
+def retrieve(package, directory, control, report, *, timeout=15, allow_network=True):
     """Only resume using a strong validator. A changed object starts at zero."""
-    if package.url == "file:///var/cache/pacman/pkg/" + package.filename and "/" not in package.filename:
+    control.check()
+    if package.system_cache:
         cached = Path("/var/cache/pacman/pkg") / package.filename
         control.check()
         report("校验中", package.size, 0)
-        if cached.is_symlink() or not cached.is_file() or digest_of(cached) != package.sha256:
+        if not cached_copy(package, cached.parent):
             raise Failure("M-HASH")
         return cached
     validate_url(package.url)
     partial = directory / (package.sha256 + ".part")
     validator = directory / (package.sha256 + ".etag")
     output = directory / package.sha256
-    if output.is_file() and output.stat().st_size == package.size and digest_of(output) == package.sha256:
+    if cached_copy(package, directory):
         report("校验中", package.size, 0)
         return output
+    if not allow_network:
+        raise Failure("M-CHANGED")
     opener = urllib.request.build_opener(SafeRedirect())
     while True:
         control.check()
@@ -271,10 +344,7 @@ def retrieve(package, directory, control, report, *, timeout=15):
             report("已暂停", partial.stat().st_size if partial.exists() else 0, 0)
             if control.cancelled.wait(.2):
                 control.check()
-        tag = validator.read_text() if validator.is_file() else ""
-        offset = partial.stat().st_size if partial.is_file() else 0
-        if not (0 < offset < package.size and re.fullmatch(r'"[\x21\x23-\x7e]{1,180}"', tag)):
-            offset = 0
+        offset, tag = resume_point(partial, validator, package.size)
         headers = {"Accept-Encoding": "identity", "User-Agent": "SkyGallery/1"}
         if offset:
             headers.update({"Range": f"bytes={offset}-", "If-Range": tag})
@@ -294,16 +364,23 @@ def retrieve(package, directory, control, report, *, timeout=15):
                 else:
                     raise Failure("M-SERVER", http=response.status)
                 check_space(directory, package.size-offset, "M-CACHE")
-                validator.write_text(new_tag if len(new_tag) <= 182 else "")
                 received = offset
                 start = last = time.monotonic()
-                with partial.open("ab" if offset else "wb") as dest:
+                with cache_file(partial, create=True) as dest, cache_file(validator, create=True) as meta:
+                    if offset and dest.seek(0, os.SEEK_END) != offset:
+                        raise Failure("M-CHANGED")
+                    if not offset:
+                        dest.truncate(0)
+                    meta.truncate(0)
+                    if len(new_tag) <= 182 and new_tag.isascii():
+                        meta.write(new_tag.encode("ascii"))
+                    meta.flush()
                     report("下载中", received, 0)
                     while True:
                         control.check()
                         if control.paused.is_set():
                             break
-                        block = response.read(131072)
+                        block = response.read1(131072)
                         if not block:
                             break
                         received += len(block)
@@ -314,9 +391,11 @@ def retrieve(package, directory, control, report, *, timeout=15):
                         if now - last >= .1 or received == package.size:
                             report("下载中", received, (received-offset)/max(.001, now-start))
                             last = now
-                if control.paused.is_set():
+                if control.paused.is_set() and received < package.size:
                     continue
                 if received != package.size:
+                    if response.length:
+                        raise Failure("M-DISCONNECT")
                     raise Failure("M-TRUNCATED")
                 break
         except urllib.error.HTTPError as err:
@@ -329,7 +408,9 @@ def retrieve(package, directory, control, report, *, timeout=15):
             raise classify(err) from None
     control.check()
     report("校验中", received, 0)
-    if digest_of(partial) != package.sha256:
+    with cache_file(partial) as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != package.sha256:
         validator.unlink(missing_ok=True)
         raise Failure("M-HASH")
     os.replace(partial, output)
@@ -343,20 +424,24 @@ def transact(plan, control, report, helper=None):
         helper = ["/usr/bin/pkexec", "/usr/lib/sky-gallery/package-helper"]
     require_module(plan.key, plan.action)
     directory = cache_dir()
-    with (directory / ".lock").open("a+b") as lock:
+    with cache_file(directory / ".lock", create=True) as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Failure("M-LOCK") from None
-        check_space("/usr", plan.installed, "M-SPACE")
-        check_space("/var/cache", plan.download, "M-SPACE")
+        control.check()
+        require_space(((directory, plan.download, "M-CACHE"),
+                       ("/var/cache", plan.staging, "M-SPACE"), ("/usr", plan.installed, "M-SPACE")))
         pass_files = []
         done = 0
         for package in plan.packages:
+            network = plan.network(package)
             path = retrieve(package, directory, control,
-                            lambda stage, n, rate: report(stage, done+n, rate))
+                            lambda stage, n, rate: report(stage, done+(n if network else 0), rate),
+                            allow_network=network)
             pass_files.append(path)
-            done += package.size
+            if network:
+                done += package.size
         control.authorize()
         report("等待授权", done, 0)
         try:
@@ -398,8 +483,8 @@ def exchange(proc, plan, files, report):
             if verified != "SG-VERIFY":
                 finish(verified)
             report("校验中")
-            for path in files:
-                with path.open("rb") as source:
+            for package, path in zip(plan.packages, files, strict=True):
+                with cache_file(path, system=package.system_cache) as source:
                     shutil.copyfileobj(source, proc.stdin, length=2**17)
         proc.stdin.close()
     except BrokenPipeError:

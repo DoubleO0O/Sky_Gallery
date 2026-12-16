@@ -30,7 +30,7 @@ def server(body, mode="ok"):
                 threading.Event().wait(.3)
                 return
             tag = '"v1"' if mode != "changed" else '"v2"'
-            full = body if mode != "truncated" else body[:-5]
+            full = body if mode not in ("truncated", "disconnected") else body[:-5]
             start = 0
             if "Range" in self.headers and self.headers.get("If-Range") == tag:
                 start = int(self.headers["Range"][6:-1])
@@ -39,7 +39,8 @@ def server(body, mode="ok"):
             else:
                 self.send_response(200)
             self.send_header("ETag", tag)
-            self.send_header("Content-Length", str(len(full)-start))
+            announced = len(body) if mode == "disconnected" else len(full)
+            self.send_header("Content-Length", str(announced-start))
             self.end_headers()
             try:
                 self.wfile.write(full[start:])
@@ -114,6 +115,7 @@ class Transactions(unittest.TestCase):
 
     def test_error_matrix_and_manual_retry(self):
         for mode, code in [("error", "M-SERVER"), ("truncated", "M-TRUNCATED"),
+                           ("disconnected", "M-DISCONNECT"),
                            ("corrupt", "M-HASH"), ("stalled", "M-TIMEOUT")]:
             payload = b"x"*len(self.body) if mode == "corrupt" else self.body
             with self.subTest(mode=mode), server(payload, mode) as (url, _):
