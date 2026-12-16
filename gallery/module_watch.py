@@ -101,7 +101,7 @@ class ModuleWatch:
             elif outcome.status in ("verified", "unconfirmed"):
                 reg.problems.pop(outcome.key, None)
                 reg.accepted(outcome.key)
-            self.display(outcome.message, notify=True)
+            self.display(outcome.message, notify=True, recovery=outcome)
         keys = set(plan_modules(reg.formats, reg.features)[0])
         if check or changed:
             keys.update(changed)
@@ -143,7 +143,7 @@ class ModuleWatch:
         job = self.pool.submit(registry.verify, key)
         job.add_done_callback(lambda f: GLib.idle_add(complete, f))
 
-    def display(self, message=None, *, notify=False):
+    def display(self, message=None, *, notify=False, recovery=None):
         for window in self.app.get_windows():
             dialog = getattr(window, "modules_window", None)
             if dialog and not dialog.disposed and not dialog.busy:
@@ -152,6 +152,8 @@ class ModuleWatch:
                     if dialog.last_error and dialog.copy.get_visible():
                         summary = dialog.message.get_text().split("\n", 1)[0]
                         dialog.message.set_text(summary+"\n"+message)
+                    elif recovery is not None:
+                        dialog.show_recovery(recovery)
                     else:
                         dialog.message.set_text(message)
             elif notify and getattr(window, "alive", False):

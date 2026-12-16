@@ -1,6 +1,6 @@
 """Native settings page and explicit confirmation for each system transaction."""
 from concurrent.futures import CancelledError
-from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note
+from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note, Dialog, on
 from .formats import FORMATS, LEVELS, MODULES, choices, plan_modules, preset
 from .transactions import Control, Failure, MESSAGES, classify, resolve
 
@@ -11,7 +11,7 @@ def size(n):
     return f"{n / 2**20:.2f} MiB" if n >= 2**20 else f"{n/1024:.1f} KiB"
 
 
-class Modules(Gtk.Window):
+class Modules(Dialog):
     def __init__(self, parent):
         super().__init__(title="格式与组件", transient_for=parent, modal=True,
                          default_width=660, default_height=660)
@@ -38,7 +38,7 @@ class Modules(Gtk.Window):
         self.statuses = {}
         self.controls = {}
         self.job = None
-        self.connect("close-request", self.closing)
+        on(self, "close-request", self.closing)
 
         root = box(True, 10, 16)
         self.set_child(root)
@@ -53,10 +53,10 @@ class Modules(Gtk.Window):
         row = box()
         formats.append(row)
         self.dropdown = Gtk.DropDown.new_from_strings(["逐项选择", *LEVELS, "自定义"])
-        self.dropdown.connect("notify::selected", self.level_changed)
+        on(self.dropdown, "notify::selected", self.level_changed)
         row.append(self.dropdown)
         self.search = Gtk.SearchEntry(hexpand=True, placeholder_text="搜索名称或后缀")
-        self.search.connect("search-changed", self.filter)
+        on(self.search, "search-changed", self.filter)
         row.append(self.search)
         self.summary = note("")
         formats.append(self.summary)
@@ -66,7 +66,7 @@ class Modules(Gtk.Window):
         for key, fmt in FORMATS.items():
             row = box(False, 8, 3)
             check = Gtk.CheckButton(label=fmt.name, hexpand=True)
-            check.connect("toggled", self.toggled, key)
+            on(check, "toggled", self.toggled, key)
             self.checkboxes[key] = check
             row.append(check)
             row.append(label(" ".join("." + ext for ext in fmt.extensions)))
@@ -95,15 +95,15 @@ class Modules(Gtk.Window):
                 switch = Gtk.Switch(valign=Gtk.Align.CENTER)
                 switch.set_tooltip_text("启用" + module.title)
                 switch.update_property([Gtk.AccessibleProperty.LABEL], ["启用" + module.title])
-                switch.connect("notify::active", lambda s, _p, k=key: self.feature(s, k))
+                on(switch, "notify::active", lambda s, _p, k=key: self.feature(s, k))
             else:
                 switch = Gtk.Switch(valign=Gtk.Align.CENTER)
                 switch.set_tooltip_text("启用所选" + module.title)
                 switch.update_property([Gtk.AccessibleProperty.LABEL], ["启用所选" + module.title])
-                switch.connect("notify::active", lambda s, _p, k=key: self.toggle_group(s, k))
+                on(switch, "notify::active", lambda s, _p, k=key: self.toggle_group(s, k))
             row.append(switch)
             verify = Gtk.Button(label="验证")
-            verify.connect("clicked", lambda _, k=key: self.recheck(k))
+            on(verify, "clicked", lambda _, k=key: self.recheck(k))
             row.append(verify)
             remove = button("user-trash-symbolic", "卸载" + module.title,
                             lambda k=key: self.begin(k, "remove"))
@@ -122,27 +122,27 @@ class Modules(Gtk.Window):
         self.copy.set_visible(False)
         actions.append(self.copy)
         self.retry = Gtk.Button(label="重试", visible=False)
-        self.retry.connect("clicked", lambda _: self.begin(*self.current))
+        on(self.retry, "clicked", lambda _: self.begin(*self.current))
         actions.append(self.retry)
         self.pause = Gtk.Button(label="暂停", visible=False)
-        self.pause.connect("clicked", self.pause_or_resume)
+        on(self.pause, "clicked", self.pause_or_resume)
         actions.append(self.pause)
         self.cancel = Gtk.Button(label="取消下载", visible=False)
-        self.cancel.connect("clicked", lambda _: self.control.stop())
+        on(self.cancel, "clicked", lambda _: self.control.stop())
         actions.append(self.cancel)
         actions.append(box())
         actions.get_last_child().set_hexpand(True)
         self.refresh = Gtk.Button(label="重新检测")
-        self.refresh.connect("clicked", lambda _: self.redetect())
+        on(self.refresh, "clicked", lambda _: self.redetect())
         actions.append(self.refresh)
         self.save = Gtk.Button(label="应用选择")
         self.save.add_css_class("suggested-action")
-        self.save.connect("clicked", lambda _: self.apply())
+        on(self.save, "clicked", lambda _: self.apply())
         actions.append(self.save)
         self.sync()
         self.watch.request(150)
         if self.registry.recovery:
-            self.message.set_text(self.registry.recovery.message)
+            self.show_recovery(self.registry.recovery)
         elif self.registry.restart:
             self.message.set_text("核心已更新。请先保存草稿，退出所有窗口后重启。")
         elif not self.selection:
@@ -150,11 +150,21 @@ class Modules(Gtk.Window):
         else:
             self.message.set_text("降低格式等级只改变个人选择。系统包只能用单独的卸载按钮移除。")
 
+    def show_recovery(self, outcome):
+        self.message.set_text(outcome.message)
+        self.last_error = outcome.diagnostic()
+        self.copy.set_visible(True)
+        if outcome.status in ("retry", "broken") and outcome.key in MODULES:
+            self.current = outcome.key, "install"
+            self.retry.set_visible(True)
+
     def closing(self, *_):
         if self.busy:
             self.message.set_text("请先取消下载，或等待包管理器完成安全提交。")
             return True
         self.disposed = True
+        if self.host.modules_window is self:
+            self.host.modules_window = None
         return False
 
     def filter(self, entry):
@@ -348,14 +358,16 @@ class Modules(Gtk.Window):
         self.set_controls()
 
         def report(stage, amount, rate):
-            GLib.idle_add(self.progress_changed, stage, amount, rate)
+            GLib.idle_add(self.progress_changed, control, stage, amount, rate)
 
-        self.run(lambda: self.registry.perform(plan, self.control, report),
+        control = self.control
+        self.run(lambda: self.registry.perform(plan, control, report),
                  lambda fresh: self.installed(plan, fresh))
 
     def set_busy(self, active):
         if active:
             self.watch.invalidate()
+            self.last_error = None
         self.busy = active
         self.registry.running = self.current if active else None
         self.save.set_sensitive(not active)
@@ -379,8 +391,8 @@ class Modules(Gtk.Window):
         else:
             self.control.paused.set()
 
-    def progress_changed(self, stage, amount, rate):
-        if self.disposed or not self.busy:
+    def progress_changed(self, control, stage, amount, rate):
+        if self.disposed or not self.busy or control is not self.control:
             return
         if stage != self.stage:
             self.stage = stage

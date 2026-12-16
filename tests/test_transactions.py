@@ -97,7 +97,7 @@ class Transactions(unittest.TestCase):
         paused = threading.Event()
 
         def report(stage, n, _rate):
-            if stage == "下载中" and n == 0 and not paused.is_set():
+            if stage == "下载中" and n == 0 and requests and not paused.is_set():
                 self.ctrl.paused.set()
                 paused.set()
             elif stage == "已暂停":
@@ -107,6 +107,20 @@ class Transactions(unittest.TestCase):
             self.assertEqual(self.get(url, report).read_bytes(), self.body)
             self.assertTrue(paused.is_set())
             self.assertEqual(len(requests), 2)
+
+    def test_pause_before_connect_can_cancel_without_network_io(self):
+        def report(stage, _n, _rate):
+            self.events.append(stage)
+            if stage == "下载中":
+                self.ctrl.paused.set()
+            elif stage == "已暂停":
+                self.ctrl.stop()
+
+        with server(self.body) as (url, requests):
+            with self.assertRaisesRegex(Failure, "M-CANCEL"):
+                self.get(url, report)
+            self.assertEqual(requests, [])
+            self.assertEqual(self.events, ["下载中", "已暂停"])
 
     def test_cancel_no_completed_entry(self):
         with server(self.body) as (url, _):
@@ -120,8 +134,10 @@ class Transactions(unittest.TestCase):
                            ("corrupt", "M-HASH"), ("stalled", "M-TIMEOUT")]:
             payload = b"x"*len(self.body) if mode == "corrupt" else self.body
             with self.subTest(mode=mode), server(payload, mode) as (url, _):
+                self.events.clear()
                 with self.assertRaisesRegex(Failure, code):
                     self.get(url, timeout=.08 if mode == "stalled" else 2)
+                self.assertEqual(self.events[:1], [("下载中", 0, 0)])
             self.assertFalse((self.root/self.dig).exists())
             with server(self.body) as (url, _):
                 self.assertEqual(self.get(url).read_bytes(), self.body)

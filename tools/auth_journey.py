@@ -7,6 +7,7 @@ import subprocess
 import time
 
 from gtk_journey import Journey, check, digest
+from clipboard_check import copy_diagnostic
 
 AGENT = "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 MODULE = "extra"
@@ -116,10 +117,12 @@ class Authorization(Journey):
         check(json.loads(dialog.last_error)["stage"] == "等待授权", "wrong denial stage")
         check(dialog.retry.get_visible() and dialog.copy.get_visible(), "recovery actions")
         yield from self.capture("02-declined")
-        self.record("refused", error=json.loads(dialog.last_error), package_unchanged=True)
+        copied = yield from copy_diagnostic(self, dialog, json.loads(dialog.last_error))
+        self.record("refused", error=copied, copied=True, package_unchanged=True)
         Registry({}).verify("raster")
         if self.approval_fd is not None:
             dialog.retry.emit("clicked")
+            check(not dialog.last_error and not dialog.copy.get_visible(), "retained stale diagnostic")
             yield from self.review("remove-retry")
             yield from self.challenge(True)
             check(not installed() and not dialog.registry.available(MODULE), "remove: "+dialog.message.get_text())

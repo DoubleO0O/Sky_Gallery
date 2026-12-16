@@ -30,6 +30,15 @@ class Outcome:
     stage: str = "检查"
     version: str = ""
 
+    def diagnostic(self):
+        # Construct the text solely from known module and stage names. The
+        # journal may predate the current schema or have invalid fields.
+        code = "M-LOADER" if self.status == "broken" else "M-RESTART"
+        payload = json.loads(Failure(code).public(self.key, self.stage))
+        safe = Outcome(self.status, payload["module"], stage=payload["stage"])
+        payload.update(details={"recovery": self.status}, next=safe.message)
+        return json.dumps(payload, ensure_ascii=False)
+
     @property
     def message(self):
         messages = {

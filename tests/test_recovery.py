@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from gallery.formats import Inventory
 from gallery.modules import Registry
+from gallery.recovery import Outcome
 from gallery.transactions import Failure, Package, Plan
 
 
@@ -102,6 +103,21 @@ class Recovery(unittest.TestCase):
         self.assertTrue(self.record.exists())
         with patch.object(Registry, "verify"):
             self.assertEqual(self.registry().reconcile().status, "verified")
+
+    def test_copyable_recovery_reports_the_outcome_and_safe_next_step(self):
+        for status, code, text in (("retry", "M-RESTART", "手动重试"), ("verified", "M-RESTART", "验证通过"),
+                                   ("broken", "M-LOADER", "未自动卸载"), ("unconfirmed", "M-RESTART", "无法确定")):
+            with self.subTest(status=status):
+                recovery = Outcome(status, "extra", "install", "安装中", self.version)
+                payload = json.loads(recovery.diagnostic())
+                self.assertEqual((payload["module"], payload["stage"], payload["code"]),
+                                 ("extra", "安装中", code))
+                self.assertEqual(payload["details"], {"recovery": status})
+                self.assertIn(text, payload["next"])
+                self.assertNotIn(self.version, payload["next"])
+        unknown = json.loads(Outcome("invalid", "/private/path", "", "unsafe").diagnostic())
+        self.assertEqual((unknown["module"], unknown["stage"]), ("unknown", "检查"))
+        self.assertNotIn("private", str(unknown))
         self.assertFalse(self.record.exists())
 
     def test_other_installed_version_is_not_reported_as_success(self):

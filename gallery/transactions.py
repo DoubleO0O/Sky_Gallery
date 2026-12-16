@@ -38,7 +38,7 @@ MESSAGES = {
     "M-SIGN": "软件包签名不可信或缺失。请检查仓库和系统密钥环。",
     "M-CANCEL": "下载已取消，已有功能保持可用。",
     "M-DISCONNECT": "下载连接中断。保留可校验的分段，点击重试。",
-    "M-LOADER": "软件包已安装，解码器验证失败。检查依赖后重新验证或修复。",
+    "M-LOADER": "组件验证失败，未自动卸载或回退。请核对已安装版本和依赖，重新验证或修复。",
     "M-RESTART": "检测到上次操作中断。已重新探测安装状态，请手动核实后重试。",
     "M-URL": "仓库地址不受支持。请选用 HTTPS 镜像或由系统包管理器安装。",
     "M-INPUT": "无效的模块或操作。",
@@ -369,6 +369,12 @@ def retrieve(package, directory, control, report, *, timeout=15, allow_network=T
         if offset:
             headers.update({"Range": f"bytes={offset}-", "If-Range": tag})
         request = urllib.request.Request(package.url, headers=headers)
+        # Connection failures and timeouts are download failures too. Persist
+        # the phase before waiting for a response, including for a resume.
+        report("下载中", offset, 0)
+        control.check()
+        if control.paused.is_set():
+            continue
         try:
             with opener.open(request, timeout=timeout) as response:
                 new_tag = response.headers.get("ETag", "")
