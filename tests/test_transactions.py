@@ -5,6 +5,7 @@ import http.server
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -44,7 +45,13 @@ def server(body, mode="ok"):
             self.send_header("Content-Length", str(announced-start))
             self.end_headers()
             try:
-                self.wfile.write(full[start:])
+                if mode == "segments" and not start:
+                    for position in range(0, len(full), 1024):
+                        self.wfile.write(full[position:position+1024])
+                        self.wfile.flush()
+                        threading.Event().wait(.15)
+                else:
+                    self.wfile.write(full[start:])
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
@@ -92,6 +99,36 @@ class Transactions(unittest.TestCase):
                 self.assertEqual(result.read_bytes(), self.body)
                 self.assertIn(("下载中", 512 if mode == "ok" else 0, 0), self.events)
                 result.unlink()
+
+    def test_reported_segment_survives_client_exit_and_resumes(self):
+        body = self.body[:6656]
+        sha = hashlib.sha256(body).hexdigest()
+        # Exit without running any Python cleanup. Use a new interpreter,
+        # since the HTTP server is active in a thread in this process.
+        script = """
+import os, sys
+from pathlib import Path
+from gallery.transactions import Control, Package, retrieve
+def progress(stage, size, _rate):
+    if stage == "下载中" and 0 < size < 6656:
+        print(size, flush=True)
+        os._exit(73)
+url, digest, root = sys.argv[1:]
+retrieve(Package("sky-gallery-extra", "1", "test", url, digest, "", 6656, 5),
+         Path(root), Control(), progress)
+"""
+        with server(body, "segments") as (url, requests):
+            result = subprocess.run([sys.executable, "-B", "-c", script, url, sha, self.root],
+                                    cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=12)
+            self.assertEqual(result.returncode, 73, result.stderr)
+            offset = int(result.stdout)
+            self.assertEqual((self.root/(sha+".part")).read_bytes(), body[:offset])
+            package = Package("sky-gallery-extra", "1", "test", url, sha, "", len(body), 5)
+            path = retrieve(package, self.root, self.ctrl, lambda *_: None)
+            self.assertEqual(path.read_bytes(), body)
+            self.assertEqual(len(requests), 2)
+            self.assertEqual(requests[1]["Range"], f"bytes={offset}-")
+            self.assertEqual(requests[1]["If-Range"], '"v1"')
 
     def test_actual_pause_and_continue(self):
         paused = threading.Event()

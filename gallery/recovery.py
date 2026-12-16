@@ -30,11 +30,14 @@ class Outcome:
     stage: str = "检查"
     version: str = ""
 
+    @property
+    def code(self):
+        return "M-LOADER" if self.status == "broken" else "M-RESTART"
+
     def diagnostic(self):
         # Construct the text solely from known module and stage names. The
         # journal may predate the current schema or have invalid fields.
-        code = "M-LOADER" if self.status == "broken" else "M-RESTART"
-        payload = json.loads(Failure(code).public(self.key, self.stage))
+        payload = json.loads(Failure(self.code).public(self.key, self.stage))
         safe = Outcome(self.status, payload["module"], stage=payload["stage"])
         payload.update(details={"recovery": self.status}, next=safe.message)
         return json.dumps(payload, ensure_ascii=False)
@@ -42,7 +45,7 @@ class Outcome:
     @property
     def message(self):
         messages = {
-            "retry": "未安装目标版本。分段保留，可手动重试下载。",
+            "retry": "未安装目标版本。请手动重试。若服务器支持且文件未变，将从已保存的部分继续下载。",
             "verified": "已核对目标版本，实际样本验证通过，没有重复安装。",
             "unconfirmed": "当前与原版本相同，样本可用。无法确定上次提交结果，请核对系统记录。",
             "broken": "已安装但无法验证。请检查依赖并点击修复。未自动卸载或回退。",

@@ -110,6 +110,10 @@ class Recovery(unittest.TestCase):
             with self.subTest(status=status):
                 recovery = Outcome(status, "extra", "install", "安装中", self.version)
                 payload = json.loads(recovery.diagnostic())
+                self.assertEqual(recovery.code, code)
+                if status == "retry":
+                    self.assertIn("若服务器支持且文件未变", recovery.message)
+                    self.assertNotIn("分段保留", recovery.message)
                 self.assertEqual((payload["module"], payload["stage"], payload["code"]),
                                  ("extra", "安装中", code))
                 self.assertEqual(payload["details"], {"recovery": status})

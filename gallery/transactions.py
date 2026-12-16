@@ -415,6 +415,9 @@ def retrieve(package, directory, control, report, *, timeout=15, allow_network=T
                         dest.write(block)
                         now = time.monotonic()
                         if now - last >= .1 or received == package.size:
+                            # The client can exit as soon as progress is visible.
+                            # Keep the reported prefix outside Python buffering.
+                            dest.flush()
                             report("下载中", received, (received-offset)/max(.001, now-start))
                             last = now
                 if control.paused.is_set() and received < package.size:

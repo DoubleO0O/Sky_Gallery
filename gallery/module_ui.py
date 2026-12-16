@@ -151,8 +151,8 @@ class Modules(Dialog):
             self.message.set_text("降低格式等级只改变个人选择。系统包只能用单独的卸载按钮移除。")
 
     def show_recovery(self, outcome):
-        self.message.set_text(outcome.message)
         self.last_error = outcome.diagnostic()
+        self.message.set_text(outcome.message + "  ·  " + outcome.code)
         self.copy.set_visible(True)
         if outcome.status in ("retry", "broken") and outcome.key in MODULES:
             self.current = outcome.key, "install"
