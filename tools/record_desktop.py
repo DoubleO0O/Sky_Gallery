@@ -6,7 +6,7 @@ import re
 import statistics
 
 from acceptance import render
-from record_modules import read, require, screenshots, verified_build
+from record_modules import digest, read, require, screenshots, verified_build
 
 
 def audit_peers(path, events, version):
@@ -108,17 +108,59 @@ def audit_large(path, events, _version):
     }
 
 
-TESTS = {"trip": audit_peers, "large": audit_large}
+def audit_transfer(path, events, version):
+    setup = events[0]
+    require(setup["version"] == version and setup["baseline"] == ["raster", "extra"], "transfer baseline")
+    expected = ["setup", "m-server", "m-server", "transfer-13", "paused-13", "stable-13",
+                "m-cancel", "m-cancel", "transfer-20", "paused-20", "stable-20", "verified",
+                "signed", "finished"]
+    require([e["event"] for e in events] == expected and events[-1]["status"] == 0, "transfer ordering")
+    require(all("screenshot" in events[i] for i in (2, 4, 7, 9, 12)), "missing transfer picture")
+    for i, code, stage, details in ((1, "M-SERVER", "下载中", {"http": 503}), (6, "M-CANCEL", "已暂停", {})):
+        error = events[i]["copied"]
+        require(events[i]["unchanged"] and error["module"] == "extra" and error["code"] == code
+                and error["stage"] == stage and error["details"] == details and error["next"], "copied error")
+    for i in (3, 8):
+        require(0 < events[i]["fraction"] <= events[i+2]["fraction"] < 1 and
+                all(word in events[i]["label"] for word in ("下载中", "/秒", "剩余")), "transfer detail")
+    end = events[11]
+    require(end["stages"] == ["下载中", "已暂停", "下载中", "校验中", "等待授权", "校验中", "安装中", "验证中"],
+            "missing transaction phase")
+    require(end["barriers"] and all(b == {"committed": True, "cancel_visible": False, "explained": True}
+                                    for b in end["barriers"]), "unsafe commit")
+    first, second = end["requests"]
+    require(0 <= first["offset"] < second["offset"] and second["validator"] == '"original"'
+            and second["range"] == f"bytes={second['offset']}-" and end["installs"] == 1
+            and end["samples"] == setup["baseline"], "resume and verification")
+    pictures = path/"桌面试图"
+    require(digest(pictures/"01 云海 #1.png") == read(pictures/"样本.json")[0]["sha256"] == end["original"],
+            "changed input")
+    return {
+        "M2-02": "下载中显示进度，HTTP 503 在连接阶段标为下载中",
+        "M2-03": "已观察到下载后和系统提交前的两次校验",
+        "M2-04": "安装中取消按钮隐藏，显示安全停止点",
+        "M3-02": "实际传输时显示当前量、总量、速度与剩余量，两次暂停后进度稳定",
+        "M3-05": "暂停后取消，M-CANCEL 读回，旧包未变，重新下载和验证通过",
+        "M3-07": "进入提交后取消无效，控件隐藏且明确说明安全停止点",
+        "M3-08": "校验、授权、签名安装及两张图验证完成后报告成功，安装一次",
+        "M4-03": "下载中 M-SERVER HTTP 503 可复制，旧包可用，手动重试及最终两样本通过",
+        "M4-13": "已暂停 M-CANCEL 可复制，原包未替换，续传和两样本验证通过",
+    }
+
+
+TESTS = {"trip": audit_peers, "large": audit_large, "transfer": audit_transfer}
 
 
 def review(root, build, run, group):
     require(re.fullmatch(r"[a-z0-9-]+", run) and group in TESTS, "run or group")
-    ref, commit, version, *_ = verified_build(root, build)
+    ref, commit, version, extra, *_ = verified_build(root, build)
     stem = f"{group}-real-{run}/journey"
     path = root/"evidence"/stem
     events = read(path/"events.json")
     require(events[0]["event"] == "setup" and events[0]["source"] == commit
             and events[0]["installed"] is True, "installed source")
+    if group == "transfer":
+        require(events[0]["package_sha256"] == extra, "wrong transfer package")
     screenshots(path, events)
     rows = {}
     for case, detail in TESTS[group](path, events, version).items():

@@ -43,3 +43,11 @@ Arch 构建运行了 95 项 Python 测试，包括八种方向与 JPEG、PNG、T
 `large-real-12a` 在 300 MiB 内存软限、1200 MiB 硬限的独立作用域运行。四个 9600 万像素样本的原大视区各核对 120 个黑白像素，平移后颜色及旋转方向正确。内核 high 计数增加 218，未触发内存不足终止，进程树 RSS 采样峰值 421638144 字节，包含共享页。另行注入 GIO 低内存通知验证保留概览、释放分块与按需恢复。真实空闲回收后缓存与等待任务均为零。该测试不替代八小时混合负载。
 
 按组核验 `python3 -B tools/record_desktop.py "$PRIVATE_ROOT" 12 12a trip` 和 `python3 -B tools/record_desktop.py "$PRIVATE_ROOT" 12 12a large`。脚本会重算所有包及对应截图的摘要，核对实际安装的源码标识、选中行、图像顺序、内核限流与采样记录。各组证据仅对其实际执行的步骤有效。
+
+## 0.1.0-13 实装复验
+
+源码 `4e45bbbc0125437cb8a0b771433abc77c87b6a01`，核心 SHA-256 为 `2c776f2a0f49c251477c9de7841b9f96c6c5f3ad163d63e55fc49626f8ec12ca`，其他位图组件为 `c395ba22ae93e48d581e2bb2f80bda1e2da1c1eceac451ee75c74d3e414c531d`。13 个包见 `artifacts/build-13/packages.sha256` 和 `logs/pkg-audit-13.log`。签名仓升级后核心 64 个文件完整。Arch 的 100 个 Python 测试通过，第二个 Linux 环境通过 99 个、缺少 pyvips 跳过一项。三组 Rust 检查和独立 X11 的四幅画面通过。
+
+- `lifetime-real-13a` 连续八轮打开、编辑、取消或保存和关闭。主动回收后，标签、编辑帧、另存窗口、批量窗口、偏好、组件和主窗口七类对象均为零。此检查不代表连续运行时内存趋势。
+- `transfer-real-13a` 直接发送 GTK 点击信号，独立客户端无法读取剪贴板。改为聚焦按钮并从专属 Wayland 席位按空格，`transfer-real-13b` 读回 HTTP 503 与暂停取消两份脱敏诊断。失败期间旧包未变。续传后实际安装一次，两种样本均可读。复核命令为 `python3 -B tools/record_desktop.py "$PRIVATE_ROOT" 13 13b transfer`，核对每张截图、阶段、提交保护、原件和包摘要。
+- `auth-real-13b` 使用独立本地登录，拒绝 Polkit 后实际读回 M-AUTH，重试后卸载并重新安装，验证两张图片。授权与回环传输分开执行。未接入外部 CI。

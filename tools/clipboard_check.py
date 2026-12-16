@@ -12,13 +12,17 @@ def copy_diagnostic(case, dialog, expected):
     check(dialog.is_active() and dialog.copy.get_visible() and dialog.copy.is_sensitive(),
           "copy action unavailable")
     check(json.loads(dialog.last_error) == expected, "diagnostic changed before copy")
-    dialog.copy.emit("clicked")
+    # Wayland validates the serial from an actual input event. Emitting a
+    # synthetic GTK signal alone cannot establish a clipboard selection.
+    check(dialog.copy.grab_focus(), "focus copy button")
+    yield from case.wait(dialog.copy.has_focus, "copy focus")
+    yield from case.key("space")
     yield from case.delay(.12)
     with subprocess.Popen(["wl-paste", "--no-newline", "--type", "text"],
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as reader:
         try:
             yield from case.wait(lambda: reader.poll() is not None, "clipboard reader", 6)
-            check(reader.returncode == 0, "clipboard unavailable")
+            check(reader.returncode == 0, f"clipboard unavailable (status {reader.returncode})")
             data = reader.stdout.read(4097)
         finally:
             if reader.poll() is None:
