@@ -23,7 +23,7 @@ def digest(path):
 
 
 class Journey:
-    def __init__(self, folder, installed=False):
+    def __init__(self, folder, installed=False, *, profile=None, initialize=True):
         self.folder = folder.resolve()
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=False)
         self.files = self.folder/"桌面试图"
@@ -37,7 +37,7 @@ class Journey:
             check(os.getenv("DISPLAY") and os.getenv("DISPLAY") == os.getenv("GALLERY_ISOLATED_DISPLAY"),
                   "private X11 seat required")
         for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
-            os.environ[var] = str(self.folder/var)
+            os.environ[var] = str((profile or self.folder)/var)
         if installed:
             sys.path.insert(0, "/usr/lib/sky-gallery")
         from gallery.app import Gallery
@@ -47,7 +47,8 @@ class Journey:
         from gallery.engine import binary
         self.GLib, self.Gtk = GLib, Gtk
         check((binary() == "/usr/bin/sky-gallery") == installed, "wrong worker")
-        settings.write({"features": ["editor", "metadata", "library"], "formats": sorted(choices(5))})
+        if initialize:
+            settings.write({"features": ["editor", "metadata", "library"], "formats": sorted(choices(5))})
         self.app = Gallery()
         self.failed = False
         self.finished = False

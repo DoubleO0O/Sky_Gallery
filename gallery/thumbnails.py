@@ -86,7 +86,7 @@ class Filmstrip:
         win = self.host
         height = win.bottom.get_height()
         amount = height-win.bottom.get_position()
-        if self.root.get_visible() and win.get_mapped() and 65 <= amount <= min(360, height-80):
+        if self.root.get_visible() and win.can_save_pane(2) and 65 <= amount <= min(360, height-80):
             win.remember(strip_height=amount)
 
     def clear(self):

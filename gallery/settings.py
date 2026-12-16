@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import threading
 from copy import deepcopy
+from .layout import clamp_layout
 
 
 class Preferences:
@@ -32,7 +33,7 @@ def read():
     try:
         with config_path().open("rb") as f:
             prefs = json.loads(f.read(131073))
-        return prefs if isinstance(prefs, dict) else {}
+        return clamp_layout(prefs)
     except (ValueError, OSError, RecursionError):
         return {}
 
