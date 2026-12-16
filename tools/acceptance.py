@@ -335,7 +335,9 @@ def render(results):
              "|---|---|---|---|---|---|---|---|"]
     for key, details in CASES.items():
         result = results.get(key, ["—", "—", "未测", "—"])
-        if len(result) != 4 or result[2] not in ("未测", "通过", "失败", "阻塞"):
+        if (not isinstance(result, list) or len(result) != 4
+                or not all(isinstance(v, str) and not any(c in v for c in "|\n\r") for v in result)
+                or result[2] not in ("未测", "通过", "失败", "阻塞")):
             raise ValueError(key)
         if result[2] == "通过" and ("—" in result[:2] or not all(result[:2])):
             raise ValueError(key)
@@ -343,12 +345,32 @@ def render(results):
     return "\n".join(lines) + "\n"
 
 
+def require_candidate(results, candidate):
+    render(results)
+    outstanding = [key for key in CASES if key not in results or results[key][2] != "通过"
+                   or results[key][0] != candidate]
+    if outstanding:
+        raise ValueError(f"{len(outstanding)} 项缺少该候选通过证据，首项 {outstanding[0]}")
+
+
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", help="Require every row to pass on this exact build identifier")
+    args = parser.parse_args()
     report = ROOT / "docs/ACCEPTANCE.md"
-    current = render(json.loads((ROOT / "docs/results.json").read_text(encoding="utf-8")))
-    if "--check" in sys.argv:
+    results = json.loads((ROOT / "docs/results.json").read_text(encoding="utf-8"))
+    current = render(results)
+    if args.check or args.candidate:
         if report.read_text(encoding="utf-8") != current:
             sys.exit("验收表未更新")
+        if args.candidate:
+            try:
+                require_candidate(results, args.candidate)
+            except ValueError as exc:
+                sys.exit(str(exc))
     else:
         report.write_text(current, encoding="utf-8")
-    print(f"{len(CASES)} 项")
+    print(f"{len(CASES)} 项", *(f"{s} {sum(row[2] == s for row in results.values())}"
+          for s in ("通过", "失败", "阻塞")), f"未测 {len(CASES)-sum(r[2] != '未测' for r in results.values())}")
