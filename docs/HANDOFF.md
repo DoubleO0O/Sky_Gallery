@@ -77,3 +77,19 @@ bash tools/arch_profiles.sh
 在专用来宾安装核验过的 Harbor、Mirror 与 Gallery，保留原默认程序。用上文的 `arch_session.sh` 入口在私有 Sway 桌面运行 `python3 -B tools/peer_journey.py "$run/journey" --installed`。依赖实际安装的两个对端、可用的登录会话、AT-SPI、Wayland 工具及 XKB。运行前确认没有其他桌面客户端连接本次专属总线。输出包含合成图、接收序号、屏幕和原件摘要。该流程使用物理键位的虚拟键盘，只连接本轮隔离桌面，禁止在日常桌面运行。
 
 同一入口另跑 `tools/list_journey.py`，验证列表替换、跨窗口编辑保护和另存副本。每轮使用独立新目录。在 Linux 运行 `python3 -B tools/acceptance.py --check` 核对已登记证据，放行条件参见 [TEST_REPORT.md](TEST_REPORT.md)。
+
+## 混合长稳
+
+仅在专用来宾执行。先按上文生成本地 12 MP JPEG 和大图样本，安装并核验同一批包。使用 `--pilot 90` 短测，正式测试去掉该参数。每轮使用新的证据目录，保留进程号和开始时间。不要与同一来宾的安装、重启或其他基准并行。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/mixed-01"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/endurance.py \
+    "$run/journey" --photos "$HOME/fixtures/perf-01" --large "$HOME/fixtures/large-01"
+python3 -B tools/endurance_report.py "$run/journey"
+```
+
+测试驱动导入已安装的 GTK 应用并使用成品解码器，在同一进程中持续运行。方向键经私有合成器发送。每次 12 MP 翻图同时核对画面尺寸、中心色、合成器实际像素与细线对比度。每轮混合动作包含开关标签、跨标签保留草稿、旋转、另存复开和像素核对、停用与恢复组件、查看 9600 万像素图片、损坏图与恢复。单独记录这些动作，不计入有效翻图次数。
+
+`activity.jsonl` 和 `resources.jsonl` 边运行边写入。独立线程每五秒采样进程树，附最近一次界面计数的时间。正式运行至少八小时，目标 11520 次，不能用多个短测拼接。结束后还要检查空闲回收。复核脚本会拒绝中途退出、每分钟缺少采样、缓存超限、步骤错序、导出不符及试跑。试跑只可用 `--inspect-pilot` 查阅。最终须另看八段空闲样本的内存、线程和句柄趋势，人工复核异常和宿主负载，不自动判定无泄漏。
