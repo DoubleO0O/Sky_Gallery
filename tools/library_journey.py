@@ -4,11 +4,11 @@ import json
 import os
 from pathlib import Path
 import subprocess as sp
+import sys
 
 from PIL import Image
 
 from gtk_journey import Journey, check, digest
-from probes import video
 
 
 def player():
@@ -24,6 +24,9 @@ def player():
 
 class LibraryJourney(Journey):
     def prepare(self):
+        # probes imports gallery.formats. Select the installed package in
+        # Journey first so a source checkout cannot shadow the real worker.
+        from probes import video
         import gi
         gi.require_version("GioUnix", "2.0")
         from gi.repository import GioUnix
@@ -170,12 +173,79 @@ class LibraryJourney(Journey):
         row[1].emit("clicked")
         yield from self.wait(lambda: not win.pending and win.view.current == self.paths[1], "open result")
         check(win.view.stamps and self.clip not in win.view.files, "wrong open scope")
-        win.panels.set_position(304)
-        win.bottom.set_position(win.bottom.get_height()-132)
+        # A result can rebuild the tab bar. Wait for mapped handles and GTK
+        # allocation, then use actual pointer events from the private seat.
+        from seat_input import Seat
+        yield from self.wait(lambda: settled(win), "mapped panes")
+        with Seat() as seat:
+            for pane, target, axis in ((win.panels, 304, 0), (win.bottom, win.bottom.get_height()-132, 1)):
+                ok, bounds = pane.compute_bounds(win)
+                check(ok, "pane bounds")
+                point = [int(bounds.get_x()+bounds.get_width()/2),
+                         int(bounds.get_y()+bounds.get_height()/2)]
+                point[axis] = int((bounds.get_x(), bounds.get_y())[axis])+pane.get_position()
+                delta = target-pane.get_position()
+                check(abs(delta) >= 12, "nontrivial pointer movement")
+                seat.point(*point)
+                yield from self.delay(.13)
+                seat.button(True)
+                for step in range(1, 6):
+                    dest = point.copy()
+                    dest[axis] += round(delta*step/5)
+                    seat.point(*dest)
+                    yield from self.delay(.09)
+                seat.button(False)
+                yield from self.delay(.2)
+                self.record("pointer-resize", axis=axis, delta=delta, actual=pane.get_position(), target=target)
+                check(pane.get_position() == target, "dragged pane")
+                yield from self.wait(lambda: settled(win), "layout after drag")
         yield from self.wait(lambda: settings.read().get("library_width") == 304
                              and settings.read().get("strip_height") == 132, "panel geometry saved")
         for path, value in self.digests.items():
             check(digest(path) == value, "source changed")
+        self.record("saved", left=304, strip=132, unchanged=len(self.digests), process=os.getpid())
+        yield from self.capture("06-adjusted")
+        win.close()
+        self.finished = True
+
+
+def settled(win):
+    return (win.is_active() and win.left.get_mapped() and win.filmstrip.root.get_mapped()
+            and not win.commands.idle and win.pane_sizes() == win.pane_geometry
+            and win.can_save_pane(0) and win.can_save_pane(2))
+
+
+class Reopened(Journey):
+    def __init__(self, root, installed):
+        super().__init__(root/"reopened", installed, profile=root, initialize=False)
+        self.paths = [root/"桌面试图"/ref["name"] for ref in self.refs]
+        check(all(digest(p) == r["sha256"] for p, r in zip(self.paths, self.refs)), "original inputs")
+
+    def exercise(self):
+        from gallery.app import Window
+        yield from self.wait(lambda: isinstance(self.app.get_active_window(), Window), "window")
+        win = self.app.get_active_window()
+        yield from self.wait(lambda: settled(win) and win.library and not win.pending and win.canvas.frame
+                             and win.library.active and not win.library.jobs, "reopened library")
+        lib = win.library
+        check(win.panels.get_position() == 304 and win.bottom.get_height()-win.bottom.get_position() == 132,
+              "reopened sizes")
+        check(win.view.current == self.paths[0] == lib.active.path and lib.active.favorite
+              and lib.active.rating == lib.rating.get_selected() == 4, "reopened marks")
+        check(len(lib.data["root"]) == 1 and len(lib.rows) == 6 and lib.video.get_active(), "reopened scope")
+        lib.refine.set_expanded(True)
+        for slug, name in (("album", "远足"), ("tag", "青蓝")):
+            check(len(lib.data[slug]) == 1 and lib.data[slug][0]["name"] == name, "saved name")
+            lib.filters[slug].set_selected(1)
+            yield from self.wait(lambda: not lib.jobs and len(lib.rows) == 1, "saved membership")
+            check(lib.rows[0][0].path == self.paths[0], "wrong saved member")
+            lib.filters[slug].set_selected(0)
+            yield from self.wait(lambda: not lib.jobs and len(lib.rows) == 6, "unfiltered")
+        color = lib.data["tag"][0]["color"]
+        check(color == "#397acc" and not player(), "color and playback")
+        self.record("restored", left=304, strip=132, favorite=True, rating=4, color=color,
+                    collections=2, roots=1, items=6, process=os.getpid())
+        yield from self.capture("07-restored")
         win.close()
         self.finished = True
 
@@ -184,7 +254,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("evidence", type=Path)
     p.add_argument("--installed", action="store_true")
+    p.add_argument("--phase", choices=("first", "reopen"))
     args = p.parse_args()
-    case = LibraryJourney(args.evidence, args.installed)
-    case.prepare()
-    case.run()
+    if args.phase == "first":
+        case = LibraryJourney(args.evidence, args.installed)
+        case.prepare()
+        case.run()
+    elif args.phase:
+        Reopened(args.evidence.resolve(), args.installed).run()
+    else:
+        for phase in ("first", "reopen"):
+            sp.run([sys.executable, "-B", __file__, args.evidence, "--phase", phase,
+                    *(["--installed"] if args.installed else [])], check=True, timeout=180)

@@ -50,7 +50,7 @@ systemd-run --user --scope -p MemoryHigh=300M -p MemoryMax=1200M \
 
 在独立 Arch 会话中运行 `tools/inspect_journey.py`，加 `--matrix` 指向 `tools/fixture_matrix.py` 的已核验样本。需要 ExifTool、ImageMagick、Ghostscript 的系统 ICC 配置、RAW、HDR 和专业信息组件。检查方向、定位符号、直方图、颜色与透明度、RAW 两条解码路径及 SDR 标识。生成的定位值为合成数据，日志只记断言结果。
 
-`tools/library_journey.py` 使用相同隔离入口，验证拒绝与批准索引、相册、标签、收藏、评分、组合筛选、重复与相似、缩略图和播放器启动。只在隔离证据目录配置临时 FFplay 关联。两条图形流程验证成品时均加 `--installed`。仅在专用来宾中用 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py` 检查私有挂载空间中的实际卸载、同名替换和重新挂载。内存卷测试与可移动设备测试分别记录。
+`tools/library_journey.py` 使用相同隔离入口，验证拒绝与批准索引、相册、标签、收藏、评分、组合筛选、重复与相似、缩略图和播放器启动。只在隔离证据目录配置临时 FFplay 关联。测试在专属 Wayland 席位拖动两个分隔条，随后用同一配置启动第二个进程，核对面板尺寸、影片缩略图选项、收藏、星级、相册和标签成员。两个进程的证据分别保存在输出目录及其 `reopened` 子目录。两条图形流程验证成品时均加 `--installed`。仅在专用来宾中用 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py` 检查私有挂载空间中的实际卸载、同名替换和重新挂载。内存卷测试与可移动设备测试分别记录。
 
 ## 组件与授权
 
