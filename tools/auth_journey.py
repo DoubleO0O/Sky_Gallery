@@ -85,6 +85,17 @@ class Authorization(Journey):
         check(self.top(title), "missing review: "+self.dialog.message.get_text())
         review = self.top(title)
         yield from self.wait(review.is_active, "confirm dialog active")
+        if action.startswith("remove"):
+            area = review.get_child()
+            scroll = area.get_first_child().get_next_sibling()
+            detail = scroll.get_child()
+            if isinstance(detail, self.Gtk.Viewport):
+                detail = detail.get_child()
+            text = detail.get_text()
+            check(all(word in text for word in ("影响本机所有用户", "不会删除图片", "个人配置", "共享依赖",
+                                               "python-pillow", "openjpeg2", "sky-gallery-extra")),
+                  "removal consequences")
+            self.record("removal-scope", action=action, other_users=True, retained=["python-pillow", "openjpeg2"])
         yield from self.capture("review-"+action)
         proceed = review.get_child().get_last_child().get_last_child()
         check(proceed.get_label() == ("确认卸载" if action.startswith("remove") else "下载并安装"),
@@ -104,6 +115,8 @@ class Authorization(Journey):
         original = digest(self.paths[0])
         initial = installed()
         check(initial, "extra must be installed at the beginning")
+        self.record("setup", source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
+                    installed=True, version=initial.split()[1])
         win.manage_modules()
         self.dialog = dialog = win.modules_window
         yield from self.wait(dialog.is_active, "management")

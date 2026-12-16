@@ -60,7 +60,29 @@ def verified_build(root, build):
     return ref, commit, version, extra, artifacts, suffix
 
 
-def review(root, build, run):
+def desktop_fault(folder, receipt):
+    case = receipt["case"]
+    action = receipt["action"]
+    events = read(folder/"events.json")
+    require([e["event"] for e in events] == ["setup", "diagnostic", "checked", "finished"]
+            and events[-1]["status"] == 0, case+" incomplete diagnostic")
+    setup, screen, checked, _ = events
+    require(setup["source"] == receipt["commit"] and setup["installed"] is True
+            and setup["version"] == receipt["version"] and setup["package_sha256"] == receipt["package_sha256"],
+            case+" diagnostic build")
+    require(screen["screenshot"], case+" missing screenshot")
+    screenshots(folder, events)
+    observed = action["desktop"]
+    require(checked == {"event": "checked", **observed} and observed["copied"] == action["diagnostic"]
+            and observed["sibling"] and observed["originals"], case+" clipboard or sample")
+    error = observed["copied"]
+    require(set(error) == {"module", "stage", "code", "next", "details"}
+            and all(s in observed["message"] for s in (error["code"], error["stage"], error["next"]))
+            and not any(s in str(error) for s in ("Authorization:", "://", "/tmp/", "/run/", "127.0.0.1")),
+            case+" public diagnostic")
+
+
+def review(root, build, run, *, desktop=False):
     require(re.fullmatch(r"[a-z0-9-]+", run), "run")
     ref, commit, version, extra, artifacts, suffix = verified_build(root, build)
     evidence = root / "evidence"
@@ -119,10 +141,24 @@ def review(root, build, run):
             note = "响应前缺少下载阶段，待修正并验剪贴板"
         if n in (15, 16, 17):
             note = "客户端中断，未终止包管理器，整机重启与剪贴板另验"
-        add(case, f"extra {diag['stage']} {code}{detail}，一次安装，两样本可读", path, note, "未测")
+        actual = f"extra {diag['stage']} {code}{detail}，一次安装，两样本可读"
+        if desktop and n not in (15, 16, 17):
+            desktop_fault((evidence/path).parent/"desktop", receipt)
+            if n <= 3:
+                require(diag["stage"] == "下载中" and action["stages"][0] == "下载中", case+" network phase")
+            add(case, actual+"，剪贴板读回一致", path)
+            if n == 18:
+                add("M2-07", "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功", path)
+                add("M3-09", "验证失败后保留安装与设置，说明未自动回退和修复方法", path,
+                    "已测不自动回退，未注入实际回退失败", "未测")
+        else:
+            add(case, actual, path, note, "未测")
 
     def ui(group):
         stem = f"{group}-real-{run}/journey"
+        if desktop:
+            require(read(evidence/stem/"installed.json") == {"source": commit, "version": version},
+                    group+" wrong installed build")
         return journey(evidence / stem), stem + "/events.json"
 
     auth, ap = ui("auth")
@@ -131,8 +167,17 @@ def review(root, build, run):
             and denial["error"]["stage"] == "等待授权" and auth["removed"]["preferences"]
             and auth["removed"]["preserved"] == "raster" and auth["reinstalled"]["verified"]
             and auth["reinstalled"]["sibling"], "Polkit")
-    add("M4-06", "等待授权 M-AUTH，旧包未变，手动重试后卸装并实开两样本", ap,
-        "复制按钮可见，待剪贴板读回", "未测")
+    if desktop:
+        require(denial["copied"] is True and auth["setup"]["source"] == commit
+                and auth["setup"]["version"] == version and auth["setup"]["installed"] is True
+                and denial["error"]["module"] == "extra" and denial["error"]["next"]
+                and auth["removal-scope"]["other_users"] is True
+                and auth["removal-scope"]["retained"] == ["python-pillow", "openjpeg2"], "authorization UI")
+        add("M4-06", "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本", ap)
+        add("M2-09", "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖", ap)
+    else:
+        add("M4-06", "等待授权 M-AUTH，旧包未变，手动重试后卸装并实开两样本", ap,
+            "复制按钮可见，待剪贴板读回", "未测")
     for case, actual in {
         "M1-02": "本地普通用户通过 Polkit 执行卸装",
         "M2-10": "移除 extra 后保留位图、偏好、共享依赖与原图",
@@ -170,6 +215,10 @@ def review(root, build, run):
         "M3-01": "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求",
     }.items():
         add(case, actual, ep)
+    if desktop:
+        require(external["01-removed"]["screenshot"], "missing uninstalled UI")
+        add("M2-01", "组件移除后仍保留选择，探测到未安装并在列表显示", ep,
+            "外部移除实测，首次仅核心安装另验", "未测")
     add("M1-04", "签名仓下载、安装和功能验证，两样本可读", tx + "/M3-03/result.json")
     for case, label in (("PKG-01", "核心"), ("PKG-02", "12 个独立模块"), ("M1-05", "清单及允许的内容")):
         add(case, label + "审核及 SHA-256 复核通过", f"logs/pkg-audit-{build}.log")
@@ -182,5 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("private_root", type=Path)
     parser.add_argument("build")
     parser.add_argument("run")
+    parser.add_argument("--desktop", action="store_true", help="Require live clipboard and installed UI receipts")
     args = parser.parse_args()
-    print(json.dumps(review(args.private_root, args.build, args.run), ensure_ascii=False, indent=2, sort_keys=True))
+    print(json.dumps(review(args.private_root, args.build, args.run, desktop=args.desktop),
+                     ensure_ascii=False, indent=2, sort_keys=True))

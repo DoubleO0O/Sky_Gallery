@@ -271,7 +271,7 @@ def evidence(failure, stage, events, http, progress):
     return dict(diagnostic=public, stages=events, requests=http, progress=progress)
 
 
-def attempt(case, folder):
+def attempt(case, folder, *, desktop=False):
     from gallery.transactions import Control, Failure, classify
     control = Control()
     events, http, progress = [], [], []
@@ -324,7 +324,15 @@ def attempt(case, folder):
         failure = exc if isinstance(exc, Failure) else classify(exc)
         if failure.code == "M-UNKNOWN" and case != 19:
             raise
-        return evidence(failure, events[-1] if events else "检查", events, http, progress)
+        stage = events[-1] if events else "检查"
+        receipt = evidence(failure, stage, events, http, progress)
+        if desktop:
+            # Hand the live failure to the installed settings dialog before
+            # leaving the private mount or network namespace. No log replay.
+            sys.path.insert(1, str(SCRIPT.parent))
+            from fault_journey import present
+            receipt["desktop"] = present(folder, failure, stage, INFO, receipt["diagnostic"])
+        return receipt
     require(case in (0, 20, 21), f"unexpected transaction success in {case}")
     require("校验中" in events and "安装中" in events and events[-1] == "验证中",
             "missing signed verification or install stage")
@@ -343,13 +351,21 @@ def attempt(case, folder):
                 reusable=sorted(plan.reusable))
 
 
-def isolated_child(case, folder):
+def isolated_child(case, folder, *, desktop=False):
     argv = ["/usr/bin/python3", "-IB", SCRIPT, folder, "--child", str(case)]
+    seat = []
+    if desktop and case in ERRORS and case not in CRASH:
+        argv.append("--desktop")
+        # Do not pass the user's full environment through the namespace. These
+        # values are restored only after dropping to the disposable test UID.
+        seat = [name+"="+os.environ[name] for name in (
+            "GALLERY_RUN", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY",
+            "SWAYSOCK", "GDK_BACKEND", "GSK_RENDERER", "GTK_A11Y", "WLR_BACKENDS", "WLR_RENDERER")]
     if case in ISOLATED:
         argv = ["sudo", "-n", "unshare", "--mount", "--propagation", "private",
                 *(["--net"] if case == 1 else []), "--", "setpriv", "--reuid=1000", "--regid=1000",
                 "--init-groups", "env", "HOME="+str(Path.home()), "LANG=C.UTF-8", "LC_ALL=C",
-                "GALLERY_TEST_GUEST=dedicated", *argv]
+                "GALLERY_TEST_GUEST=dedicated", *seat, *argv]
     run = sp.run(argv, timeout=120, text=True, start_new_session=True)
     require(run.returncode == (73 if case in CRASH else 0), f"child exit {run.returncode} in {case}")
     if case in CRASH:
@@ -367,7 +383,7 @@ def set_paths(folder):
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
 
-def run_case(case, directory):
+def run_case(case, directory, *, desktop=False):
     from gallery.transactions import resolve, Control
     name = f"M4-{case:02}" if case < 20 else f"M3-{case-17:02}"
     folder = directory/name
@@ -382,7 +398,9 @@ def run_case(case, directory):
         require(not installed() and verify(False), "clean crash baseline required")
     start = count()
     db_digest = hashlib.sha256(DB.read_bytes()).hexdigest()
-    result = isolated_child(case, folder)
+    result = isolated_child(case, folder, desktop=desktop)
+    if desktop and case in ERRORS and case not in CRASH:
+        require(result["desktop"]["copied"] == result["diagnostic"], "clipboard does not match failure")
     if case in (15, 17):
         wait_until(lambda: count() == start+1 and not LOCK.exists() and installed() == INFO[1],
                    60, "system commit not observed")
@@ -434,21 +452,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     parser.add_argument("--child", type=int, choices=[*ERRORS, 20, 21])
+    parser.add_argument("--desktop", action="store_true", help="Require the private Wayland test seat")
     parser.add_argument("--cases", nargs="+", type=int, choices=[*ERRORS, 20, 21])
     options = parser.parse_args()
     path = options.directory.resolve()
     require(path.is_relative_to(Path.home()/"runs") and not options.directory.is_symlink(), "output boundary")
     sys.path.insert(0, str(LIB))
     INFO = package_info()
+    if options.desktop:
+        sys.path.insert(1, str(SCRIPT.parent))
+        from bench_support import private_seat
+        seat_root = private_seat()
+        require(path.is_relative_to(seat_root.resolve()), "faults outside the current seat")
     if options.child:
         require(path.is_dir() and path.stat().st_uid == 1000 and path.stat().st_mode & 0o077 == 0,
                 "child output boundary")
         set_paths(path)
         prepare(options.child, path)
-        answer = attempt(options.child, path)
+        answer = attempt(options.child, path, desktop=options.desktop)
         with (path/"attempt.json").open("x") as output:
             json.dump(answer, output, ensure_ascii=False)
     else:
         path.mkdir(mode=0o700)
         for number in options.cases or [*ERRORS, 20, 21]:
-            run_case(number, path)
+            run_case(number, path, desktop=options.desktop)

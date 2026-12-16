@@ -97,3 +97,18 @@ python3 -B tools/endurance_report.py "$run/journey"
 隔离图形会话还可运行 `tools/lifetime_journey.py`，指定新证据目录和 `--rounds 8`。验证安装版时加 `--installed`。每轮检查标签、编辑像素、取消和成功导出、批处理、偏好、组件页，以及空窗口和已打开图片的窗口。最终用弱引用复核关闭后是否仍有存活对象。调用垃圾回收仅用于这一专项检查，混合长稳不会主动回收。
 
 `tools/transfer_journey.py` 仅限临时签名仓和专用 Wayland 来宾。运行前核验核心与全部模块的版本，确保只有本次测试使用系统包事务。它从签名索引取得计划，将下载地址换成来宾回环 HTTP，核验阶段、进度、速度、剩余量、暂停、继续、取消、外部剪贴板读回和真实签名包提交。系统助手仍会独立解析版本并核验签名。该脚本在隔离测试用户下使用 sudo，授权交互用独立的 Polkit 流程验证。
+
+## 逐项读取故障诊断
+
+在上述临时签名仓与私有会话中使用新的输出目录。以下命令会多次重装测试用其他位图组件，请勿在个人桌面执行。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/tx-13c"
+LC_ALL=C dbus-run-session -- bash tools/arch_session.sh "$run" \
+    python3 -IB tools/arch_faults.py "$run/journey" --desktop
+```
+
+在故障子进程内把实际捕获的异常交给已安装的组件页，使用专用 Wayland 键盘激活复制按钮，独立读回并逐字段核对。故障条件解除后由外层驱动发起恢复并复验。该组不模拟管理员批准，使用专有账号的 sudo。实际授权拒绝、重试和安装通过独立 Polkit 会话验证。中断时不会继续创建测试窗口。需另查新进程读到的恢复记录。
+
+将本轮 `journey` 下面的逐项结果、实装标识和画面复制到独立证据目录的 `tx-13c`，另保存 `auth-real-13c`、`system-real-13c`、`modules-real-13c` 和两个用户的 `system.txt`。在证据宿主上执行 `python3 -B tools/record_modules.py "$PRIVATE_ROOT" 13 13c --desktop`。后续构建同时换用新的包号和目录名。不能把两轮回执合并算作一次安装。

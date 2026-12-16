@@ -47,6 +47,11 @@ class Journey:
         from gallery.engine import binary
         self.GLib, self.Gtk = GLib, Gtk
         check((binary() == "/usr/bin/sky-gallery") == installed, "wrong worker")
+        if installed and self.wayland:
+            stamp = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip()
+            version = subprocess.check_output(["pacman", "-Q", "sky-gallery"], text=True, timeout=12).split()
+            check(len(version) == 2 and version[0] == "sky-gallery" and len(stamp) == 40, "package identity")
+            (self.folder/"installed.json").write_text(json.dumps(dict(source=stamp, version=version[1])))
         if initialize:
             settings.write({"features": ["editor", "metadata", "library"], "formats": sorted(choices(5))})
         self.app = Gallery()
