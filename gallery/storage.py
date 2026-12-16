@@ -318,9 +318,10 @@ class Outcome:
     row: BatchRow
     status: str
     code: str = ""
+    stamp: str = ""
 
 
-def batch_plan(inputs, directory, prefix, start=1, extension=None):
+def batch_plan(inputs, directory, prefix, start=1, extension=None, *, stamps=None):
     if (not prefix or prefix in (".", "..") or "/" in prefix or "\\" in prefix
             or len(prefix.encode()) > 200 or any(ord(c) < 32 for c in prefix)
             or not 0 <= start <= 99999999 or (extension and extension not in OUTPUT)):
@@ -339,7 +340,9 @@ def batch_plan(inputs, directory, prefix, start=1, extension=None):
                 conflict = "来源不是普通文件"
             else:
                 expected = identity(st)
-            if os.path.lexists(target) or target in used:
+                if stamps and source in stamps and stamps[source] != ",".join(map(str, expected)):
+                    conflict = "来源已变化，请重新选择"
+            if not conflict and (os.path.lexists(target) or target in used):
                 conflict = "名称冲突"
         except OSError:
             conflict = "来源不可用"
@@ -361,7 +364,7 @@ def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=No
             continue
         try:
             if action == "rename":
-                safe_rename(row.source, row.target, row.expected)
+                result = safe_rename(row.source, row.target, row.expected)
             else:
                 kind = identify(row.source)
                 if not kind or (allowed is not None and kind.key not in allowed):
@@ -371,11 +374,11 @@ def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=No
                     raise SaveError("WRITE-CHANGED")
                 if allowed is not None and identify(row.source, frame.info).key not in allowed:
                     raise DecodeError("SG-MODULE")
-                export(row.source, row.target, apply_edits(frame, edits, cancel),
-                       quality=quality, cancel=cancel)
+                result = export(row.source, row.target, apply_edits(frame, edits, cancel),
+                                quality=quality, cancel=cancel)
         except (SaveError, DecodeError, InterruptedError, ValueError, OSError) as err:
             code = err.code if isinstance(err, SaveError) else str(err) if isinstance(err, DecodeError) else "WRITE-IO"
             stopped = cancel and cancel.is_set()
             yield Outcome(row, "取消" if stopped else "失败", "WRITE-CANCEL" if stopped else code)
         else:
-            yield Outcome(row, "成功")
+            yield Outcome(row, "成功", stamp=",".join(map(str, result)))

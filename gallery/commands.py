@@ -28,6 +28,13 @@ class Commands:
         host.header.pack_end(self.more)
         host.header.pack_end(tools(self.right))
         self.add("open", "打开图片", "Ctrl+O", "document-open", host.choose, "选择文件")
+        self.add("paste", "粘贴图片列表", "Ctrl+V", "edit-paste", lambda: host.desktop.paste(), "文件管理器 Harbor")
+        self.add("reveal", "在文件管理器中显示", "Ctrl+J", "folder-open", lambda: host.desktop.reveal(),
+                 "定位 原文件 Harbor")
+        self.add("follow", "跟随或停止 Harbor 选图", "Ctrl+G", "view-list", lambda: host.desktop.toggle_follow(),
+                 "联动 搜索结果 Sky Harbor")
+        self.add("capture_order", "按拍摄时间从新到旧", "Ctrl+D", "view-sort-descending",
+                 lambda: host.desktop.order(), "倒序 排序 EXIF")
         self.add("previous", "上一张", "←", "go-previous", lambda: host.navigate(-1))
         self.add("next", "下一张", "→", "go-next", lambda: host.navigate(1))
         self.add("out", "缩小", "−", "zoom-out", lambda: host.zoom(.8))

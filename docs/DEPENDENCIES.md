@@ -7,6 +7,7 @@
 | rust | 1:1.100.1-1 | Apache-2.0 OR MIT | 启动器、命令边界，标准库，无 Cargo 外部下载 |
 | glibc、libgcc | 系统 ABI | LGPL 系列、GPL-3.0-or-later WITH GCC-exception-3.1 等 | 原生二进制运行时 |
 | gtk4 | 1:4.24.2-1 | LGPL-2.1-or-later | Wayland、原生窗口、辅助功能和 GIO |
+| at-spi2-core | 2.62.2-1 | LGPL-2.1-or-later | GTK 依赖。只在用户主动开启跟随时读取同一登录会话中 Harbor 选中行的名称和原目录 |
 | python、python-gobject、python-cairo | 3.14.10、3.58.2、1.29.2 | PSF-2.0、LGPL-2.1-or-later、LGPL/MPL | 系统 GTK 绑定与绘制。受限来宾中避免重复构建 GTK 绑定，已在 4.14 进行窗口实测 |
 | python-pillow | 13.0.0-1 | MIT-CMU | 独立进程按内容解码，实际编译特性另验 |
 | libwebp、libjpeg-turbo、lcms2 | 1.6.0、3.2.1、2.20 | BSD-3-Clause、BSD-3-Clause/IJG、MIT | 编解码和配置转换，按系统库使用 |

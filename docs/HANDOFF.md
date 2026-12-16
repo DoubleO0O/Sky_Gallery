@@ -59,3 +59,9 @@ bash tools/arch_profiles.sh
 `arch_faults.py` 用受控回环 HTTP 传输已签名包，保留系统助手对计划、摘要、签名与包管理器策略的核验。管理员操作由来宾专用的非交互 sudo 执行，实际 Polkit 拒绝和重试单列于 `auth_journey.py`。故障复验包含私有网络、4 KiB 临时分区、包管理器持锁、仅在独立挂载空间可见的测试签名索引、分段续传及模拟助手异常返回。M4-15 至 17 的进程级测试终止发起事务的客户端，再启动新进程核验真实包记录和图像。没有杀死 pacman。这些结果与完整来宾重启分列。每项的 result.json 记录版本、包摘要、阶段、错误码、分段偏移、重试和提交次数。失败时先只读核对包锁、版本、事务日志和上次记录。不得强删锁或盲目重装。
 
 用同一 Wayland 入口运行 `tools/system_journey.py`，在窗口打开时执行外部 pacman 卸载、安装、同版本替换与重装核心。核对安装计划、取消、偏好、重复请求和需重启提示。两个 UID 的偏好检查使用独立目录且不创建持久登录。测试不覆盖 yay 或真实发行版。
+
+## 文件管理器与四格
+
+在专用来宾安装核验过的 Harbor、Mirror 与 Gallery，保留原默认程序。用上文的 `arch_session.sh` 入口在私有 Sway 桌面运行 `python3 -B tools/peer_journey.py "$run/journey" --installed`。依赖实际安装的两个对端、可用的登录会话、AT-SPI、Wayland 工具及 XKB。运行前确认没有其他桌面客户端连接本次专属总线。输出包含合成图、接收序号、屏幕和原件摘要。该流程使用物理键位的虚拟键盘，只连接本轮隔离桌面，禁止在日常桌面运行。
+
+同一入口另跑 `tools/list_journey.py`，验证列表替换、跨窗口编辑保护和另存副本。每轮使用独立新目录。在 Linux 运行 `python3 -B tools/acceptance.py --check` 核对已登记证据，放行条件参见 [TEST_REPORT.md](TEST_REPORT.md)。

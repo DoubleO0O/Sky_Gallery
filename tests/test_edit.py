@@ -225,6 +225,39 @@ export(p, p, decode(p), replace_source=True, before_commit=lambda: os._exit(17))
             batch_plan(inputs, self.root, "../outside")
         self.unchanged()
 
+    def test_stale_selection_never_renames_or_exports_a_replacement(self):
+        from gallery.exchange import prepare
+        selected = prepare([self.src])
+        other = self.root/"replacement.png"
+        other.write_bytes(self.src.read_bytes())
+        other.replace(self.src)
+        for operation in ("rename", "export"):
+            with self.subTest(operation=operation):
+                plan = batch_plan(selected.files, self.root, "result-", stamps=selected.stamps)
+                result = next(process_batch(plan, operation))
+                self.assertEqual(result.status, "跳过")
+                self.assertIn("已变化", result.code)
+                self.assertFalse(plan[0].target.exists())
+                self.unchanged()
+
+    def test_replacement_after_review_and_identity_after_rename(self):
+        from gallery.exchange import prepare, same_file
+        selected = prepare([self.src])
+        plan = batch_plan(selected.files, None, "result-", stamps=selected.stamps)
+        fresh = self.root/"other.png"
+        fresh.write_bytes(self.src.read_bytes())
+        fresh.replace(self.src)
+        result = next(process_batch(plan, "rename"))
+        self.assertEqual((result.status, result.code), ("失败", "WRITE-CHANGED"))
+        self.unchanged()
+        self.assertFalse(plan[0].target.exists())
+        updated = prepare([self.src])
+        plan = batch_plan(updated.files, None, "accepted-", stamps=updated.stamps)
+        result = next(process_batch(plan, "rename"))
+        self.assertEqual(result.status, "成功")
+        self.assertTrue(same_file(result.row.target, result.stamp))
+        self.assertEqual(sha(result.row.target), self.initial)
+
     def test_no_trash_never_falls_back_to_unlink(self):
         with self.assertRaises(SaveError):
             checked_trash(self.src, self.frame.identity, lambda _: False)

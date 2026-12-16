@@ -31,6 +31,7 @@ class Gallery(Gtk.Application):
         self.preference_writer = settings.Preferences()
         self.preference_timer = 0
         self.saving_modules = False
+        self.writing = set()
         self.registry = Registry(self.prefs)
         self.cache = Cache()
         self.thumb_cache = Cache(24 << 20)
@@ -176,6 +177,7 @@ class Window(Gtk.ApplicationWindow):
         self.notice_timer = 0
         self.direction = 1
         self.modules_window = None
+        self._desktop = None
         self.inspector = None
         self.library = None
         self.pane_geometry = None
@@ -529,11 +531,20 @@ class Window(Gtk.ApplicationWindow):
         dialog.connect("response", response)
         dialog.show()
 
+    @property
+    def desktop(self):
+        if self._desktop is None:
+            from .desktop import Desktop
+            self._desktop = Desktop(self)
+        return self._desktop
+
     def dropped(self, _target, files, _x, _y):
-        paths = [Path(f.get_path()) for f in files.get_files() if f.get_path()]
-        if paths:
-            self.open_here(paths)
-        return bool(paths)
+        paths = [f.get_path() for f in files.get_files()]
+        if not paths or not all(paths) or len(paths) > 20_000:
+            self.notify_user("请拖入本地文件，最多 20,000 项")
+            return False
+        self.desktop.import_files(lambda: [Path(path) for path in paths])
+        return True
 
     def open_here(self, paths, **opts):
         if self.view and self.settings.get("mode") == "window":
@@ -544,8 +555,8 @@ class Window(Gtk.ApplicationWindow):
         self.accept(paths, **opts)
         return self
 
-    def accept(self, paths, *, force_tab=False, exact=False, index=0, stamps=None):
-        tab = View(list(paths), index=index, stamps=stamps or {})
+    def accept(self, paths, *, force_tab=False, exact=False, index=0, stamps=None, selection=None):
+        tab = selection.view() if selection else View(list(paths), index=index, stamps=stamps or {})
         if (self.view and not self.view.edits and not self.editor.busy and not self.saving
                 and not force_tab and self.settings.get("mode") != "tab"):
             self.tabs[self.tabs.index(self.view)] = tab
@@ -573,6 +584,8 @@ class Window(Gtk.ApplicationWindow):
                 self.filmstrip.refresh()
 
     def activate_tab(self, tab):
+        if self._desktop:
+            self._desktop.close()
         self.playback.stop(remember=False)
         self.view = tab
         self.rebuild_tabs()
@@ -615,7 +628,7 @@ class Window(Gtk.ApplicationWindow):
             self.tabs.remove(self.view)
             self.activate_tab(self.tabs[-1])
 
-    def paths_changed(self, changes):
+    def paths_changed(self, changes, stamps=None, expected=None):
         self.app.cache.clear()
         self.app.thumb_cache.clear()
         for window in self.app.get_windows():
@@ -624,12 +637,16 @@ class Window(Gtk.ApplicationWindow):
             if window.reference.view and window.reference.view.current in changes:
                 window.reference.close()
             for tab in list(window.tabs):
-                if not any(p in changes for p in tab.files):
+                scoped = {p: changes[p] for p in tab.files if p in changes and
+                          (not expected or not tab.stamps.get(p) or tab.stamps[p] == expected.get(p))}
+                if not scoped:
                     continue
-                new = changes.get(tab.current, tab.current)
-                for path in changes:
+                new = scoped.get(tab.current, tab.current)
+                for path, target in scoped.items():
                     tab.stamps.pop(path, None)
-                tab.files = [changes.get(p, p) for p in tab.files if changes.get(p, p) is not None]
+                    if stamps and target in stamps:
+                        tab.stamps[target] = stamps[target]
+                tab.files = [scoped.get(p, p) for p in tab.files if scoped.get(p, p) is not None]
                 tab.revision += 1
                 if not tab.files:
                     window.tabs.remove(tab)
@@ -642,6 +659,8 @@ class Window(Gtk.ApplicationWindow):
             if window.tabs:
                 window.activate_tab(window.view if window.view in window.tabs else window.tabs[-1])
             else:
+                if window._desktop:
+                    window._desktop.close()
                 window.loader.stop("visible")
                 window.loader.stop("detail")
                 window.loader.stop("prefetch")
@@ -720,6 +739,7 @@ class Window(Gtk.ApplicationWindow):
             frame, error = None, gate
         self.pending = False
         if frame:
+            self.view.stamps.setdefault(self.view.current, ",".join(map(str, frame.identity)))
             size = tuple(frame.info.get("display_size", (frame.width, frame.height)))
             if self.view.lock and self.view.last_size and self.view.last_size != size:
                 self.view.fit()
@@ -795,6 +815,8 @@ class Window(Gtk.ApplicationWindow):
         if not self.view or self.editor.busy or self.saving:
             return
         if self.view.step(amount):
+            if self._desktop:
+                self._desktop.reset()
             self.direction = 1 if amount > 0 else -1
             self.rebuild_tabs()
             self.show_current()
@@ -866,8 +888,14 @@ class Window(Gtk.ApplicationWindow):
         if (isinstance(focus, (Gtk.Entry, Gtk.Text, Gtk.TextView, Gtk.SpinButton))
                 or (focus and focus.get_ancestor(Gtk.Popover))):
             return False
+        if key == Gdk.KEY_Escape and self._desktop and self._desktop.cancel:
+            self._desktop.reset()
+            self.notify_user("已取消文件列表操作")
+            return True
         if state & Gdk.ModifierType.CONTROL_MASK:
             bindings = {Gdk.KEY_o: self.choose, Gdk.KEY_w: self.close_tab,
+                        Gdk.KEY_v: lambda: self.desktop.paste(), Gdk.KEY_j: lambda: self.desktop.reveal(),
+                        Gdk.KEY_g: lambda: self.desktop.toggle_follow(), Gdk.KEY_d: lambda: self.desktop.order(),
                         Gdk.KEY_k: self.commands.open, Gdk.KEY_n: self.new_window,
                         Gdk.KEY_t: lambda: self.choose(force_tab=True),
                         Gdk.KEY_Tab: lambda: self.cycle_tab(1),
@@ -926,6 +954,8 @@ class Window(Gtk.ApplicationWindow):
                         cancel=lambda: setattr(self, "closing_dialog", False))
             return True
         self.alive = False
+        if self._desktop:
+            self._desktop.close()
         if self.commands.idle:
             GLib.source_remove(self.commands.idle)
             self.commands.idle = 0

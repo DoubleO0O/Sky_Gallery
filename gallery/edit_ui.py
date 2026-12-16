@@ -8,6 +8,15 @@ from .gtk import confirm, note
 from .storage import OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
 
 
+def protected(app, paths, *, except_view=None):
+    """Check all windows again when committing a previously reviewed operation."""
+    return bool(app.writing.intersection(paths)) or any(
+        tab is not except_view and tab.current in paths and
+        (tab.edits or (tab is window.view and (window.editor.busy or window.saving)))
+        for window in app.get_windows() for tab in getattr(window, "tabs", ())
+    )
+
+
 def action(text, fn, *, primary=False):
     control = Gtk.Button(label=text)
     if primary:
@@ -212,6 +221,9 @@ class Editor:
         if not self.host.view or not self.host.canvas.frame:
             self.host.notify_user("请先打开一张可读的图片")
             return False
+        if self.host.view.current in self.host.app.writing:
+            self.host.notify_user("其他窗口正在处理此文件，请稍候")
+            return False
         if self.host.canvas.frame.info.get("preview"):
             self.host.notify_user("需要原尺寸画面，当前仅有快速预览")
             return False
@@ -230,6 +242,8 @@ class Editor:
 
     def render(self, edit, *, redo=False):
         win, view = self.host, self.host.view
+        if win._desktop:
+            win._desktop.stop()
         win.pause_motion()
         original = view.original or win.canvas.frame
         ops = list(view.edits)
@@ -288,7 +302,7 @@ class Editor:
 
     def batch(self):
         if self.host.require("editor") and self.ready():
-            if any(v.edits for v in self.host.tabs):
+            if any(v.edits for v in self.host.tabs) or protected(self.host.app, set(self.host.view.files)):
                 self.host.notify_user("批量处理前请先另存或放弃草稿")
                 return
             self.host.pause_motion()
@@ -440,6 +454,11 @@ class ExportDialog(Gtk.Window):
     def write(self, target, replace):
         if self.busy:
             return
+        if replace and protected(self.host.app, {self.source}, except_view=self.view):
+            self.error.set_text("其他窗口正在编辑或处理原图，请先保存草稿。")
+            return
+        if replace:
+            self.host.app.writing.add(self.source)
         self.busy = self.host.saving = True
         self.set_focus(None)
         self.area.set_sensitive(False)
@@ -449,8 +468,10 @@ class ExportDialog(Gtk.Window):
 
         def finish(future):
             self.host.saving = self.busy = False
+            if replace:
+                self.host.app.writing.discard(self.source)
             try:
-                future.result()
+                saved = ",".join(map(str, future.result()))
             except Exception as err:
                 self.error.set_text(str(err) if isinstance(err, SaveError) else "导出未完成，请核对目标文件。")
                 self.area.set_sensitive(True)
@@ -458,9 +479,17 @@ class ExportDialog(Gtk.Window):
             self.destroy()
             self.view.clear_history()
             self.host.app.cache.clear()
+            if replace:
+                self.view.stamps[target] = saved
+                self.view.revision += 1
             if self.host.view is self.view:
+                if not replace and self.view.session:
+                    self.host.accept([target], exact=True, force_tab=True, stamps={target: saved})
+                    self.host.notify_user("副本已在新标签中打开，原列表保留")
+                    return
                 if not replace:
                     self.view.revision += 1
+                    self.view.stamps[target] = saved
                     self.view.files = list(self.view.files)
                     if target not in self.view.files:
                         self.view.files.insert(self.view.index+1, target)
@@ -479,6 +508,7 @@ class BatchDialog(Gtk.Window):
                          default_width=620, default_height=580)
         self.host = win
         self.inputs = list(win.view.files)
+        self.stamps = dict(win.view.stamps)
         self.folder = win.view.current.parent
         self.plan = []
         self.results = []
@@ -556,13 +586,15 @@ class BatchDialog(Gtk.Window):
         self.run.set_sensitive(not busy and bool(self.plan))
 
     def review(self):
+        self.plan = []
         self.block(True)
         self.summary.set_text("正在检查文件名和目录…")
         self.operation = "rename" if self.mode.get_selected() else "export"
         extension = None if self.operation == "rename" else self.formats[self.fmt.get_selected()]
         job = self.host.app.io.submit(batch_plan, self.inputs,
                                       None if self.operation == "rename" else self.folder,
-                                      self.prefix.get_text(), self.start.get_value_as_int(), extension)
+                                      self.prefix.get_text(), self.start.get_value_as_int(), extension,
+                                      stamps=dict(self.stamps))
 
         def reviewed(future):
             try:
@@ -587,6 +619,11 @@ class BatchDialog(Gtk.Window):
             self.execute()
 
     def execute(self):
+        writing = {r.source for r in self.plan if not r.conflict}
+        if protected(self.host.app, writing):
+            self.summary.set_text("其他窗口正在编辑或处理列表中的文件，请先保存草稿。")
+            return
+        self.host.app.writing.update(writing)
         self.block(True)
         self.results = []
         self.token.clear()
@@ -601,6 +638,7 @@ class BatchDialog(Gtk.Window):
                 GLib.idle_add(self.record, result)
 
         def finish(future):
+            self.host.app.writing.difference_update(writing)
             self.stop.set_visible(False)
             self.plan = []
             self.block(False)
@@ -609,7 +647,12 @@ class BatchDialog(Gtk.Window):
                                   ("    处理异常，请核对未报告项目" if future.exception() else ""))
             if self.operation == "rename":
                 moved = {r.row.source: r.row.target for r in self.results if r.status == "成功"}
-                self.host.paths_changed(moved)
+                stamps = {r.row.target: r.stamp for r in self.results if r.status == "成功"}
+                expected = {r.row.source: ",".join(map(str, r.row.expected))
+                            for r in self.results if r.status == "成功"}
+                if moved:
+                    self.host.paths_changed(moved, stamps=stamps, expected=expected)
+                    self.stamps = {p: s for p, s in self.stamps.items() if p not in moved} | stamps
                 self.inputs = [moved.get(p, p) for p in self.inputs]
         self.host.app.io.submit(run).add_done_callback(lambda f: GLib.idle_add(finish, f))
 
@@ -633,15 +676,20 @@ def trash_current(win):
     win.pause_motion()
 
     def proceed():
+        if protected(win.app, {path}):
+            win.notify_user("图片仍有未完成的编辑或写入，已停止删除")
+            return
+        win.app.writing.add(path)
         win.saving = True
         def done(future):
+            win.app.writing.discard(path)
             win.saving = False
             try:
                 future.result()
             except Exception as err:
                 win.notify_user(str(err) if isinstance(err, SaveError) else "无法移到回收站，已停止删除")
             else:
-                win.paths_changed({path: None})
+                win.paths_changed({path: None}, expected={path: ",".join(map(str, expected))})
                 win.notify_user("已移到回收站")
         win.app.io.submit(checked_trash, path, expected).add_done_callback(lambda f: GLib.idle_add(done, f))
 
