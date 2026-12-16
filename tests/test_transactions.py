@@ -145,3 +145,15 @@ class Transactions(unittest.TestCase):
                              (socket.gaierror(), "M-DNS"), (ConnectionResetError(), "M-DISCONNECT"),
                              (OSError(errno.ENOSPC, ""), "M-CACHE"), (RuntimeError(), "M-UNKNOWN")]:
             self.assertEqual(classify(reason).code, code)
+
+    def test_arch_reports_unsatisfied_version_constraints_separately(self):
+        for item, code in [("openjpeg2", "M-DEPEND"), ("sky-gallery=1.0-5", "M-CONFLICT"),
+                           ("libwebp>=2:2.1-4", "M-CONFLICT"), ("libraw<5", "M-CONFLICT")]:
+            message = ("error: failed to prepare transaction (could not satisfy dependencies)\n"
+                       f":: unable to satisfy dependency '{item}' required by sky-gallery-extra")
+            failure = pacman_error(message, 1)
+            self.assertEqual(failure.code, code)
+            self.assertEqual(failure.details["dependency"], item)
+            self.assertIn(item, failure.public("extra", "检查"))
+        failure = pacman_error("unable to satisfy dependency '/private/name' required by test", 1)
+        self.assertNotIn("private", failure.public("extra", "检查"))

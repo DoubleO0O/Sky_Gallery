@@ -225,6 +225,7 @@ class Modules(Gtk.Window):
             self.statuses[key].set_text(f"{state} {version}    {module.note}")
         self.stack.set_sensitive(not self.busy and not self.registry.restart)
         self.save.set_sensitive(not self.busy and not self.registry.restart)
+        self.refresh.set_sensitive(not self.busy and not self.registry.restart)
         self.updating = False
 
     def redetect(self):
@@ -478,6 +479,8 @@ class Modules(Gtk.Window):
             text += f"  需要 {size(d['required'])}，可用 {size(d['free'])}，差 {size(d['short'])}。"
         if "http" in error.details:
             text += f" HTTP {error.details['http']}"
+        if "dependency" in error.details:
+            text += f"  需要 {error.details['dependency']}。"
         if error.code in ("M-DEPEND", "M-URL", "M-UNKNOWN"):
             text += f"  可手动安装同版本 {MODULES[key].package}，再点重新检测。"
         self.message.set_text(text)

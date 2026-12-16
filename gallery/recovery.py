@@ -35,6 +35,7 @@ class Outcome:
         messages = {
             "retry": "未安装目标版本。分段保留，可手动重试下载。",
             "verified": "已核对目标版本，实际样本验证通过，没有重复安装。",
+            "unconfirmed": "当前与原版本相同，样本可用。无法确定上次提交结果，请核对系统记录。",
             "broken": "已安装但无法验证。请检查依赖并点击修复。未自动卸载或回退。",
             "removed": "包已移除，个人配置保留。",
             "unchanged": "仍为原版本。请核对当前选择，必要时手动重试。",
@@ -142,7 +143,8 @@ class Journal:
         elif version == record.target:
             try:
                 verify(record.key)
-                status = "verified"
+                status = ("unconfirmed" if version == record.previous and record.stage != "验证中"
+                          else "verified")
             except Failure as exc:
                 if exc.code != "M-LOADER":
                     raise

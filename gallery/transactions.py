@@ -47,6 +47,7 @@ MESSAGES = {
 }
 STATES = ("未安装", "下载中", "已暂停", "校验中", "等待授权", "安装中", "卸载中", "验证中",
           "已安装停用", "启用", "故障", "需重启")
+DEPENDENCY = re.compile(r"([a-zA-Z0-9_+][a-zA-Z0-9_+.-]{0,79})([<>=]{1,2}[a-zA-Z0-9+_.:-]{1,80})?")
 
 
 class Failure(Exception):
@@ -55,6 +56,9 @@ class Failure(Exception):
         self.code = code if code in MESSAGES else "M-UNKNOWN"
         self.details = {k: v for k, v in details.items()
                         if k in {"required", "free", "short", "http", "exit"} and type(v) is int}
+        constraint = details.get("dependency")
+        if self.code in ("M-DEPEND", "M-CONFLICT") and isinstance(constraint, str) and DEPENDENCY.fullmatch(constraint):
+            self.details["dependency"] = constraint
 
     def public(self, key, stage):
         return json.dumps({"module": key if key in MODULES else "unknown",
@@ -84,6 +88,9 @@ def classify(error):
 
 def pacman_error(output, status):
     text = output.lower()
+    missing = re.search(r"(?:unable to satisfy dependency|cannot resolve) ['\"]([^'\"\n]+)['\"]", text)
+    if missing and (constraint := DEPENDENCY.fullmatch(missing[1])):
+        return Failure("M-CONFLICT" if constraint[2] else "M-DEPEND", exit=status, dependency=constraint[0])
     for code, indicators in (
         ("M-LOCK", ("unable to lock", "could not lock", "database is locked")),
         ("M-SIGN", ("pgp signature", "signature from", "unknown trust", "unknown public key",

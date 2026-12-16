@@ -81,6 +81,17 @@ class Recovery(unittest.TestCase):
             tx.assert_not_called()
         self.assertFalse(self.record.exists())
 
+    def test_same_version_after_unknown_exit_is_not_a_success_receipt(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, self.version)
+        registry.journal.progress("等待授权")
+        with patch.object(Registry, "verify") as verify:
+            result = self.registry().reconcile()
+            self.assertEqual(result.status, "unconfirmed")
+            self.assertNotIn("成功", result.message)
+            verify.assert_called_once_with("extra")
+
     def test_loader_failure_does_not_claim_a_rollback(self):
         self.registry().journal.begin(self.plan, "")
         self.install()

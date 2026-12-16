@@ -98,7 +98,7 @@ class ModuleWatch:
             reg.recovery = outcome
             if outcome.status == "broken":
                 reg.problems[outcome.key] = "M-LOADER"
-            elif outcome.status == "verified":
+            elif outcome.status in ("verified", "unconfirmed"):
                 reg.problems.pop(outcome.key, None)
                 reg.accepted(outcome.key)
             self.display(outcome.message, notify=True)
@@ -149,7 +149,11 @@ class ModuleWatch:
             if dialog and not dialog.disposed and not dialog.busy:
                 dialog.sync()
                 if message:
-                    dialog.message.set_text(message)
+                    if dialog.last_error and dialog.copy.get_visible():
+                        summary = dialog.message.get_text().split("\n", 1)[0]
+                        dialog.message.set_text(summary+"\n"+message)
+                    else:
+                        dialog.message.set_text(message)
             elif notify and getattr(window, "alive", False):
                 window.notify_user(message)
 
