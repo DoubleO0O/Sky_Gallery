@@ -2,7 +2,7 @@
 from pathlib import Path
 import threading
 
-from .gtk import Gio, GLib, Gtk, box, button, label
+from .gtk import Gio, GLib, Gtk, box, button, label, Dialog, on
 from .edits import Edit, apply_edits, loss_notes
 from .gtk import confirm, note
 from .storage import OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
@@ -21,7 +21,7 @@ def action(text, fn, *, primary=False):
     control = Gtk.Button(label=text)
     if primary:
         control.add_css_class("suggested-action")
-    control.connect("clicked", lambda *_: fn())
+    on(control, "clicked", lambda *_: fn())
     return control
 
 
@@ -118,7 +118,7 @@ class Editor:
         self.palette = field(self.marks, "颜色", Gtk.DropDown.new_from_strings(
             ["朱红", "琥珀", "天蓝", "青绿", "白色", "黑色"]))
         self.radius = field(self.marks, "大小", spin(8, 1, 512))
-        self.tool.connect("notify::selected", self.tool_changed)
+        on(self.tool, "notify::selected", self.tool_changed)
         self.tool_changed()
         self.dimensions = {}
         for key, name, names in [("crop", "精确裁剪", ("起点 X", "起点 Y", "宽度", "高度")),
@@ -134,7 +134,7 @@ class Editor:
                 part.append(self.keep)
                 self.linked = False
                 for i, item in enumerate(self.dimensions[key]):
-                    item.connect("value-changed", self.proportional, i)
+                    on(item, "value-changed", self.proportional, i)
             part.append(action("应用" + name, lambda k=key: self.numeric(k)))
             setattr(self, key+"_expander", expander)
             panel.append(expander)
@@ -385,7 +385,7 @@ class Editor:
         self.apply(Edit(mode, args))
 
 
-class ExportDialog(Gtk.Window):
+class ExportDialog(Dialog):
     def __init__(self, win):
         super().__init__(title="另存与压缩", transient_for=win, modal=True, default_width=470)
         self.host, self.view = win, win.view
@@ -393,7 +393,7 @@ class ExportDialog(Gtk.Window):
         self.source = self.view.current
         self.folder = self.source.parent
         self.busy = False
-        self.connect("close-request", lambda *_: self.busy)
+        on(self, "close-request", lambda *_: self.busy)
         self.area = box(True, 12, 18)
         self.set_child(self.area)
         self.area.append(note(f"{self.frame.width} × {self.frame.height} 像素 · 默认保存为副本"))
@@ -425,7 +425,7 @@ class ExportDialog(Gtk.Window):
         actions.append(action("取消", self.close))
         self.submit = action("另存副本", self.save_as, primary=True)
         actions.append(self.submit)
-        self.fmt.connect("notify::selected", self.changed)
+        on(self.fmt, "notify::selected", self.changed)
         self.changed()
 
     def destination(self, path):
@@ -507,7 +507,7 @@ class ExportDialog(Gtk.Window):
         job.add_done_callback(lambda f: GLib.idle_add(finish, f))
 
 
-class BatchDialog(Gtk.Window):
+class BatchDialog(Dialog):
     def __init__(self, win):
         super().__init__(title="批量处理", transient_for=win, modal=True,
                          default_width=620, default_height=580)
@@ -519,7 +519,7 @@ class BatchDialog(Gtk.Window):
         self.results = []
         self.token = threading.Event()
         self.busy = False
-        self.connect("close-request", lambda *_: self.busy)
+        on(self, "close-request", lambda *_: self.busy)
         root = box(True, 10, 16)
         self.set_child(root)
         self.form = box(True, 7)
@@ -560,7 +560,7 @@ class BatchDialog(Gtk.Window):
         for widget, signal in [(self.mode, "notify::selected"), (self.fmt, "notify::selected"),
                                (self.prefix, "changed"), (self.start, "value-changed"),
                                (self.quality, "value-changed")]:
-            widget.connect(signal, self.reset)
+            on(widget, signal, self.reset)
         self.reset()
 
     def destination(self, folder):

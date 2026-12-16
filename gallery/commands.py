@@ -1,5 +1,5 @@
 """One ordered set of actions for the toolbar, overflow menu and command search."""
-from .gtk import GLib, Gtk, box, button, label
+from .gtk import GLib, Gtk, box, button, label, Dialog, on
 from .edits import Edit
 from .edit_ui import trash_current
 from .layout import normalize_order, visible_tools
@@ -93,15 +93,15 @@ class Commands:
         self.more.set_popover(self.popover)
         self.search = Gtk.SearchEntry(placeholder_text="搜索命令  Ctrl+K", width_request=245)
         self.search.update_property([Gtk.AccessibleProperty.LABEL], ["搜索命令"])
-        self.search.connect("search-changed", lambda *_: self.filter())
-        self.search.connect("activate", self.first)
-        self.search.connect("stop-search", lambda *_: self.popover.popdown())
+        on(self.search, "search-changed", lambda *_: self.filter())
+        on(self.search, "activate", self.first)
+        on(self.search, "stop-search", lambda *_: self.popover.popdown())
         area.append(self.search)
         self.quick = box(False, 4)
         self.quick.set_homogeneous(True)
         for key in ("preferences", "modules"):
             control = Gtk.Button(label=self.actions[key][0])
-            control.connect("clicked", lambda _, name=key: self.run(name))
+            on(control, "clicked", lambda _, name=key: self.run(name))
             self.quick.append(control)
         area.append(self.quick)
         commands = box(True, 1)
@@ -119,12 +119,12 @@ class Commands:
             control = Gtk.Button(child=row)
             control.add_css_class("flat")
             control.update_property([Gtk.AccessibleProperty.LABEL], [text+" "+shortcut])
-            control.connect("clicked", lambda _, name=key: self.run(name))
+            on(control, "clicked", lambda _, name=key: self.run(name))
             commands.append(control)
             self.rows[key] = control
         self.none = label("没有匹配命令", margin_top=12, margin_bottom=12)
         commands.append(self.none)
-        self.popover.connect("show", self.opened)
+        on(self.popover, "show", self.opened)
 
     def opened(self, *_):
         self.scroll.set_max_content_height(max(120, min(425, self.win.get_height()-188)))
@@ -200,7 +200,7 @@ def color_scheme(window, prefs):
             window.remove_css_class(css)
 
 
-class PreferencesDialog(Gtk.Window):
+class PreferencesDialog(Dialog):
     def __init__(self, host):
         super().__init__(title="偏好与工具栏", transient_for=host, modal=True, default_width=450,
                          default_height=560)
@@ -245,15 +245,15 @@ class PreferencesDialog(Gtk.Window):
         self.reset_layout = False
         actions = box()
         self.restore = Gtk.Button(label="恢复默认布局")
-        self.restore.connect("clicked", lambda *_: self.reset())
+        on(self.restore, "clicked", lambda *_: self.reset())
         actions.append(self.restore)
         actions.append(label(hexpand=True))
         self.discard = Gtk.Button(label="取消")
-        self.discard.connect("clicked", lambda *_: self.close())
+        on(self.discard, "clicked", lambda *_: self.close())
         actions.append(self.discard)
         self.apply = Gtk.Button(label="应用")
         self.apply.add_css_class("suggested-action")
-        self.apply.connect("clicked", lambda *_: self.save())
+        on(self.apply, "clicked", lambda *_: self.save())
         actions.append(self.apply)
         root.append(actions)
 

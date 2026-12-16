@@ -1,5 +1,5 @@
 """GTK playback controls with one cancellable look-ahead frame per window."""
-from .gtk import GLib, Gtk, box, button, label
+from .gtk import GLib, Gtk, box, button, label, on
 from .engine import ERRORS
 from .sequence import next_part, translated_transform
 from .canvas import Canvas
@@ -238,7 +238,7 @@ class Comparison:
         self.caption.set_max_width_chars(24)
         bar.append(self.caption)
         self.link = Gtk.CheckButton(label="同步缩放", active=True)
-        self.link.connect("toggled", lambda *_: self.from_primary())
+        on(self.link, "toggled", lambda *_: self.from_primary())
         bar.append(self.link)
         bar.append(button("window-close-symbolic", "退出并排", self.close))
         self.widget.append(bar)

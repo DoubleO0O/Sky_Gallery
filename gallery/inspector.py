@@ -2,7 +2,7 @@
 import math
 
 from .formats import identify
-from .gtk import GLib, Gtk, Pango, box, button, label
+from .gtk import GLib, Gtk, Pango, box, button, label, on
 from .inspection import field_groups, histogram
 from .gtk import note
 
@@ -37,7 +37,7 @@ class Inspector:
         self.graph_caption = label("", xalign=0)
         self.graph_caption.add_css_class("meta")
         self.chart = Gtk.CheckButton(label="RGB 直方图", active=host.settings.get("histogram", True))
-        self.chart.connect("toggled", self.toggle_histogram)
+        on(self.chart, "toggled", self.toggle_histogram)
         content.append(self.chart)
         content.append(self.graph)
         content.append(self.graph_caption)
@@ -46,15 +46,15 @@ class Inspector:
         self.background = Gtk.DropDown.new_from_strings(["棋盘格", "纯白", "纯黑"])
         self.background.update_property([Gtk.AccessibleProperty.LABEL], ["透明背景"])
         self.background.set_selected(BACKGROUNDS.index(host.canvas.background))
-        self.background.connect("notify::selected", self.change_background)
+        on(self.background, "notify::selected", self.change_background)
         row.append(self.background)
         content.append(row)
         self.icc = Gtk.CheckButton(label="将嵌入 ICC 转为 sRGB")
-        self.icc.connect("toggled", self.toggle_color)
+        on(self.icc, "toggled", self.toggle_color)
         content.append(self.icc)
         self.raw = Gtk.DropDown.new_from_strings(["RAW · 原片显影", "RAW · 内嵌预览"])
         self.raw.update_property([Gtk.AccessibleProperty.LABEL], ["相机原片查看方式"])
-        self.raw.connect("notify::selected", self.change_raw)
+        on(self.raw, "notify::selected", self.change_raw)
         content.append(self.raw)
         self.fields = box(True, 8)
         content.append(self.fields)
@@ -62,7 +62,7 @@ class Inspector:
         self.explanation.add_css_class("meta")
         content.append(self.explanation)
         self.enable = Gtk.Button(label="选择专业信息组件")
-        self.enable.connect("clicked", lambda *_: host.manage_modules())
+        on(self.enable, "clicked", lambda *_: host.manage_modules())
         content.append(self.enable)
 
     def change_background(self, selector, *_):

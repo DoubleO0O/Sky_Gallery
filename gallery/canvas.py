@@ -1,7 +1,7 @@
 """GTK drawing area with anchored zoom and independent view transforms."""
 import math
 import cairo
-from .gtk import Gdk, Gtk, pixbuf
+from .gtk import Gdk, Gtk, pixbuf, on
 from .tiles import Tiles
 
 
@@ -11,7 +11,7 @@ class Canvas(Gtk.DrawingArea):
         self.parent = parent
         self.update_property([Gtk.AccessibleProperty.LABEL], ["图片画布"])
         self.set_draw_func(self.draw)
-        self.connect("resize", self.resized)
+        on(self, "resize", self.resized)
         self.frame = self.bitmap = None
         self.tiles = Tiles(self)
         self.pointer = None
@@ -19,30 +19,30 @@ class Canvas(Gtk.DrawingArea):
         self.pan = (0, 0)
         self.background = "checker"
         scroll = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
-        scroll.connect("scroll", self.scroll)
+        on(scroll, "scroll", self.scroll)
         self.add_controller(scroll)
         drag = Gtk.GestureDrag.new()
-        drag.connect("drag-begin", self.begin_drag)
-        drag.connect("drag-update", self.move_drag)
-        drag.connect("drag-end", self.end_drag)
+        on(drag, "drag-begin", self.begin_drag)
+        on(drag, "drag-update", self.move_drag)
+        on(drag, "drag-end", self.end_drag)
         self.edit_drag = False
         self.add_controller(drag)
         motion = Gtk.EventControllerMotion.new()
-        motion.connect("motion", self.motion)
-        motion.connect("leave", self.leave)
+        on(motion, "motion", self.motion)
+        on(motion, "leave", self.leave)
         self.add_controller(motion)
         pinch = Gtk.GestureZoom.new()
-        pinch.connect("begin", self.begin_zoom)
-        pinch.connect("scale-changed", self.pinch)
+        on(pinch, "begin", self.begin_zoom)
+        on(pinch, "scale-changed", self.pinch)
         self.add_controller(pinch)
         click = Gtk.GestureClick.new()
         click.set_button(2)
-        click.connect("pressed", lambda *_: self.magnify(True))
-        click.connect("released", lambda *_: self.magnify(False))
+        on(click, "pressed", lambda *_: self.magnify(True))
+        on(click, "released", lambda *_: self.magnify(False))
         self.add_controller(click)
         inspect = Gtk.GestureClick.new()
         inspect.set_button(1)
-        inspect.connect("pressed", self.inspect_pixel)
+        on(inspect, "pressed", self.inspect_pixel)
         self.add_controller(inspect)
 
     def inspect_pixel(self, _gesture, _count, x, y):
@@ -64,6 +64,12 @@ class Canvas(Gtk.DrawingArea):
         if self.frame:
             self.tiles.update()
             self.parent.update_status()
+
+    def detach(self):
+        # Native drawing areas can outlive their window. No frame or back
+        # reference should survive a confirmed close.
+        self.tiles.clear()
+        self.tiles = self.parent = self.frame = self.bitmap = self.temporary = None
 
     def scale(self):
         if not self.frame:

@@ -3,7 +3,7 @@ from pathlib import Path
 import threading
 
 from .catalog import Catalog, CatalogError
-from .gtk import Gdk, Gio, GLib, Gtk, box, button, label
+from .gtk import Gdk, Gio, GLib, Gtk, box, button, label, Dialog, on, release
 from .gtk import note
 
 
@@ -80,7 +80,7 @@ class Library:
         panel.append(self.filters["root"])
         self.search = Gtk.SearchEntry(placeholder_text="按文件名搜索", hexpand=True)
         self.search.update_property([Gtk.AccessibleProperty.LABEL], ["按文件名搜索"])
-        self.search.connect("search-changed", self.search_changed)
+        on(self.search, "search-changed", self.search_changed)
         panel.append(self.search)
         self.refine = Gtk.Expander(label="相册、标签和筛选")
         panel.append(self.refine)
@@ -91,11 +91,11 @@ class Library:
             self.filters[key] = selector(caption)
             extra.append(self.filters[key])
         for key, control in self.filters.items():
-            control.connect("notify::selected", self.search_changed)
+            on(control, "notify::selected", self.search_changed)
             self.data[key] = []
         self.taken = Gtk.Entry(placeholder_text="拍摄日期，如 2025-10", max_length=19)
         self.taken.update_property([Gtk.AccessibleProperty.LABEL], ["拍摄日期或时间"])
-        self.taken.connect("changed", self.search_changed)
+        on(self.taken, "changed", self.search_changed)
         extra.append(self.taken)
         self.minimum = Gtk.DropDown.new_from_strings(["不限评分", "至少 1 星", "至少 2 星", "至少 3 星",
                                                       "至少 4 星", "5 星"])
@@ -103,17 +103,17 @@ class Library:
         self.minimum.update_property([Gtk.AccessibleProperty.LABEL], ["最低评分"])
         self.order.update_property([Gtk.AccessibleProperty.LABEL], ["排序方式"])
         for control in (self.minimum, self.order):
-            control.connect("notify::selected", self.search_changed)
+            on(control, "notify::selected", self.search_changed)
             extra.append(control)
         self.only_favorite = Gtk.CheckButton(label="只看收藏")
         self.offline = Gtk.CheckButton(label="保留离线与旧版本记录")
         self.video = Gtk.CheckButton(label="显示视频缩略图",
                                      active=host.app.registry.enabled("video") and host.settings.get("videos", False))
         for control in (self.only_favorite, self.offline, self.video):
-            control.connect("toggled", self.search_changed)
+            on(control, "toggled", self.search_changed)
             extra.append(control)
         self.duplicates = Gtk.Button(label="检查重复与相似图片…")
-        self.duplicates.connect("clicked", lambda *_: self.compare())
+        on(self.duplicates, "clicked", lambda *_: self.compare())
         extra.append(self.duplicates)
         current = box(False, 4)
         self.favorite = button("non-starred-symbolic", "收藏当前图片", self.toggle_favorite)
@@ -121,17 +121,17 @@ class Library:
         self.rating = Gtk.DropDown.new_from_strings(["未评分", "1 星", "2 星", "3 星", "4 星", "5 星"])
         self.rating.update_property([Gtk.AccessibleProperty.LABEL], ["当前图片评分"])
         self.rating.set_hexpand(True)
-        self.rating.connect("notify::selected", self.rate)
+        on(self.rating, "notify::selected", self.rate)
         current.append(self.rating)
         self.organize = Gtk.Button(label="整理…")
-        self.organize.connect("clicked", lambda *_: self.organizer())
+        on(self.organize, "clicked", lambda *_: self.organizer())
         current.append(self.organize)
         panel.append(current)
         self.status = note("")
         self.status.add_css_class("meta")
         panel.append(self.status)
         self.stop = Gtk.Button(label="取消任务", visible=False)
-        self.stop.connect("clicked", lambda *_: self.cancel.set() if self.cancel else None)
+        on(self.stop, "clicked", lambda *_: self.cancel.set() if self.cancel else None)
         panel.append(self.stop)
         self.list = box(True, 3)
         self.list.set_vexpand(True)
@@ -157,6 +157,7 @@ class Library:
 
     def close(self):
         self.disposed = True
+        release(self.root)
         if self.cancel:
             self.cancel.set()
         for ident in self.connections:
@@ -232,7 +233,7 @@ class Library:
         if self.busy:
             self.host.notify_user("请等待当前图库任务完成")
             return
-        dialog = Gtk.Window(title="添加到本地图库", transient_for=self.host, modal=True, default_width=425)
+        dialog = Dialog(title="添加到本地图库", transient_for=self.host, modal=True, default_width=425)
         area = box(True, 12, 18)
         dialog.set_child(area)
         area.append(note("仅在本机保存路径、摘要、尺寸、拍摄时间和个人标记。不会修改原图。"))
@@ -245,7 +246,7 @@ class Library:
         row = box()
         row.set_halign(Gtk.Align.END)
         no = Gtk.Button(label="返回")
-        no.connect("clicked", lambda *_: dialog.close())
+        on(no, "clicked", lambda *_: dialog.close())
         row.append(no)
         yes = Gtk.Button(label="添加目录并收藏" if favorite else "添加并扫描")
         yes.add_css_class("suggested-action")
@@ -256,7 +257,7 @@ class Library:
             if include:
                 self.video.set_active(True)
             self.scan([(folder, recurse, include)], favorite=favorite)
-        yes.connect("clicked", scan)
+        on(yes, "clicked", scan)
         row.append(yes)
         area.append(row)
         dialog.present()
@@ -432,7 +433,7 @@ class Library:
             if self.host.view and self.host.view.current == item.path and item.available:
                 control.add_css_class("selected")
             control.set_sensitive(item.available)
-            control.connect("clicked", lambda _, entry=item: self.activate(entry))
+            on(control, "clicked", lambda _, entry=item: self.activate(entry))
             control.update_property([Gtk.AccessibleProperty.LABEL], [item.path.name+" "+caption])
             self.rows.append((item, control, picture))
             self.list.append(control)
@@ -567,7 +568,7 @@ class Library:
             exact, similar = groups
             text = f"{len(exact)} 组内容相同，{len(similar)} 对视觉相似"
             self.status.set_text(text)
-            modal = Gtk.Window(transient_for=self.host, modal=True, default_width=560, default_height=530,
+            modal = Dialog(transient_for=self.host, modal=True, default_width=560, default_height=530,
                                title="核对重复和相似图片")
             self.dialog = modal
             root = box(True, 12, 16)
@@ -585,7 +586,7 @@ class Library:
                 else:
                     self.comparison_page(modal, body, groups_, 0)
             back = Gtk.Button(label="返回", halign=Gtk.Align.END)
-            back.connect("clicked", lambda *_: modal.close())
+            on(back, "clicked", lambda *_: modal.close())
             root.append(back)
             modal.present()
         self.run("scan", lambda: self.catalog.duplicates(token), done, failed)
@@ -596,7 +597,7 @@ class Library:
         pager = box()
         for caption, step in (("上一页", -chunk), ("下一页", chunk)):
             control = Gtk.Button(label=caption, sensitive=0 <= start+step < len(groups))
-            control.connect("clicked", lambda _, delta=step:
+            on(control, "clicked", lambda _, delta=step:
                             self.comparison_page(modal, body, groups, start+delta))
             pager.append(control)
         pager.append(label(f"{start//chunk+1} / {(len(groups)+chunk-1)//chunk}", hexpand=True))
@@ -609,11 +610,11 @@ class Library:
             def view(_control, members=group):
                 modal.close()
                 self.activate(members[0], members)
-            choice.connect("clicked", view)
+            on(choice, "clicked", view)
             body.append(choice)
 
 
-class Organizer(Gtk.Window):
+class Organizer(Dialog):
     def __init__(self, library, item):
         super().__init__(title="整理图片", transient_for=library.host, modal=True,
                          default_width=410, default_height=510)
@@ -621,7 +622,7 @@ class Organizer(Gtk.Window):
         self.item = item
         self.busy = False
         self.live = True
-        self.connect("close-request", self.closing)
+        on(self, "close-request", self.closing)
         self.lists = {}
         self.checks = {}
         root = box(True, 10, 16)
@@ -647,16 +648,16 @@ class Organizer(Gtk.Window):
         self.color.set_rgba(blue)
         row.append(self.color)
         self.color.set_visible(False)
-        self.tabs.connect("notify::visible-child-name", lambda *_:
+        on(self.tabs, "notify::visible-child-name", lambda *_:
                           self.color.set_visible(self.tabs.get_visible_child_name() == "tag"))
         self.add = Gtk.Button(label="新建并加入")
-        self.add.connect("clicked", lambda *_: self.create())
-        self.name.connect("activate", lambda *_: self.create())
+        on(self.add, "clicked", lambda *_: self.create())
+        on(self.name, "activate", lambda *_: self.create())
         row.append(self.add)
         self.note = note("勾选即加入，取消勾选只会移除关联，原图不变。")
         root.append(self.note)
         self.done = Gtk.Button(label="完成", halign=Gtk.Align.END)
-        self.done.connect("clicked", lambda *_: self.close())
+        on(self.done, "clicked", lambda *_: self.close())
         self.done.add_css_class("suggested-action")
         root.append(self.done)
         self.reload()
@@ -715,7 +716,7 @@ class Organizer(Gtk.Window):
                 for info in items:
                     row = box()
                     toggle = Gtk.CheckButton(label=info["name"], active=bool(info["selected"]), hexpand=True)
-                    toggle.connect("toggled", self.set_membership, key, info["id"])
+                    on(toggle, "toggled", self.set_membership, key, info["id"])
                     self.checks[(key, info["id"])] = toggle
                     row.append(toggle)
                     if key == "tag":

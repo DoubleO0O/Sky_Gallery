@@ -1,5 +1,5 @@
 """Small, disposable previews for the visible strip and current library page."""
-from .gtk import Gdk, GLib, Gtk, box, button, label, pixbuf
+from .gtk import Gdk, GLib, Gtk, box, button, label, pixbuf, on
 from .formats import identify, VIDEO
 from .loader import Loader
 
@@ -136,7 +136,7 @@ class Filmstrip:
                 if i == view.index:
                     control.add_css_class("selected")
                 control.update_property([Gtk.AccessibleProperty.LABEL], [f"第 {i+1} 张  {path.name}"])
-                control.connect("clicked", lambda _, target=i: self.select(view, target))
+                on(control, "clicked", lambda _, target=i: self.select(view, target))
                 self.items[i] = control
                 self.list.append(control)
                 stamp = view.stamps.get(path)

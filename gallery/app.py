@@ -4,7 +4,7 @@ import math
 import os
 from pathlib import Path
 
-from .gtk import Gdk, Gio, GLib, Gtk, box, button, label
+from .gtk import Gdk, Gio, GLib, Gtk, box, button, label, disconnect, on, release
 from .canvas import Canvas
 from .inspector import Inspector, BACKGROUNDS
 from .thumbnails import Filmstrip, Thumbnails
@@ -48,7 +48,7 @@ class Gallery(Gtk.Application):
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.apply_layout()
         self.monitor = Gio.MemoryMonitor.dup_default()
-        self.monitor.connect("low-memory-warning", self.release_cache)
+        self.memory_signal = self.monitor.connect("low-memory-warning", self.release_cache)
         self.idle_sweep = GLib.timeout_add_seconds(15, self.expire_unused)
         self.module_watch = ModuleWatch(self)
         if metrics.FD is not None:
@@ -113,6 +113,7 @@ class Gallery(Gtk.Application):
 
     def do_shutdown(self):
         GLib.source_remove(self.idle_sweep)
+        self.monitor.disconnect(self.memory_signal)
         self.module_watch.stop()
         if self.preference_timer:
             GLib.source_remove(self.preference_timer)
@@ -204,7 +205,7 @@ class Window(Gtk.ApplicationWindow):
         self.add_css_class("sky")
         color_scheme(self, self.settings)
         self.set_default_size(1140, 760)
-        self.connect("close-request", self.close_request)
+        on(self, "close-request", self.close_request)
         self.header = Gtk.HeaderBar()
         self.set_titlebar(self.header)
         self.title_text = label("Sky Gallery")
@@ -239,7 +240,7 @@ class Window(Gtk.ApplicationWindow):
         self.split.set_end_child(self.side)
         self.split.set_resize_end_child(False)
         self.split.set_shrink_end_child(False)
-        self.split.connect("notify::position", self.side_moved)
+        on(self.split, "notify::position", self.side_moved)
         self.left = box(True, 0)
         self.left.set_visible(False)
         self.panels = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
@@ -247,14 +248,14 @@ class Window(Gtk.ApplicationWindow):
         self.panels.set_end_child(self.split)
         self.panels.set_resize_start_child(False)
         self.panels.set_shrink_start_child(True)
-        self.panels.connect("notify::position", self.library_moved)
+        on(self.panels, "notify::position", self.library_moved)
         self.filmstrip = Filmstrip(self)
         self.bottom = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self.bottom.set_start_child(self.panels)
         self.bottom.set_end_child(self.filmstrip.root)
         self.bottom.set_resize_end_child(False)
         self.bottom.set_shrink_end_child(False)
-        self.bottom.connect("notify::position", self.filmstrip.moved)
+        on(self.bottom, "notify::position", self.filmstrip.moved)
         self.body.append(self.bottom)
         self.prompt = box(True, 12, 16)
         self.prompt.set_halign(Gtk.Align.CENTER)
@@ -270,11 +271,11 @@ class Window(Gtk.ApplicationWindow):
         self.prompt.append(self.explanation)
         opening = Gtk.Button(label="打开图片", halign=Gtk.Align.CENTER, margin_top=8)
         opening.add_css_class("open")
-        opening.connect("clicked", lambda _: self.choose())
+        on(opening, "clicked", lambda _: self.choose())
         self.prompt.append(opening)
         manage = Gtk.Button(label="选择格式与组件", halign=Gtk.Align.CENTER)
         manage.add_css_class("flat")
-        manage.connect("clicked", lambda _: self.manage_modules())
+        on(manage, "clicked", lambda _: self.manage_modules())
         self.prompt.append(manage)
         if not self.app.registry.active_formats:
             self.explanation.set_text("尚未启用图片格式，请先选择需要的组件")
@@ -296,17 +297,17 @@ class Window(Gtk.ApplicationWindow):
         self.status.set_visible(False)
         keys = Gtk.EventControllerKey.new()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        keys.connect("key-pressed", self.key)
-        keys.connect("key-released", self.release)
+        on(keys, "key-pressed", self.key)
+        on(keys, "key-released", self.release)
         self.add_controller(keys)
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop.connect("drop", self.dropped)
+        on(drop, "drop", self.dropped)
         self.add_controller(drop)
         self.commands = Commands(self)
         self.more = self.commands.more
         self.favorite_button = self.commands.controls["favorite"]
-        self.canvas.connect("resize", self.commands.defer_resize)
-        self.connect("map", self.commands.defer_resize)
+        on(self.canvas, "resize", self.commands.defer_resize)
+        on(self, "map", self.commands.defer_resize)
         self.rebuild_tabs()
         if self.settings.get("information"):
             self.show_side("info")
@@ -610,7 +611,7 @@ class Window(Gtk.ApplicationWindow):
                               width_chars=12, max_width_chars=25))
             b.set_tooltip_text(tab.current.name)
             b.update_property([Gtk.AccessibleProperty.LABEL], [("未保存  " if tab.edits else "") + tab.current.name])
-            b.connect("clicked", lambda _, t=tab: self.activate_tab(t))
+            on(b, "clicked", lambda _, t=tab: self.activate_tab(t))
             self.tabbar.append(b)
         self.tabbar.append(button("window-close-symbolic", "关闭标签", self.close_tab))
 
@@ -987,7 +988,13 @@ class Window(Gtk.ApplicationWindow):
         if self.notice_timer:
             GLib.source_remove(self.notice_timer)
             self.notice_timer = 0
-        self.canvas.tiles.clear()
-        self.reference.canvas.tiles.clear()
         self.loader.close()
+        self.more.set_create_popup_func(None)
+        if self.commands.popover:
+            release(self.commands.popover)
+        for control in self.commands.controls.values():
+            disconnect(control)
+        release(self)
+        self.canvas.detach()
+        self.reference.canvas.detach()
         return False
