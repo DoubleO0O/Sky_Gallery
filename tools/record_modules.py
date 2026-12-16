@@ -38,8 +38,11 @@ def journey(root):
 def screenshots(root, events):
     for event in events:
         if "screenshot" in event:
-            require(re.fullmatch(r"[a-z0-9-]+", event["event"]), "screenshot name")
-            require(digest(root / (event["event"] + ".png")) == event["screenshot"], "screenshot")
+            name = event["event"]
+            require(re.fullmatch(r"[A-Za-z0-9一-龥-]+(?:\.[0-9]+)?", name), "screenshot name")
+            path = root / (name + ".png")
+            require(not path.is_symlink() and path.is_file() and digest(path) == event["screenshot"],
+                    "screenshot")
 
 
 def verified_build(root, build):

@@ -128,3 +128,18 @@ python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-14a"
 ```
 
 把结果、清单、安装标识和 `edges.json` 保存在证据目录中对应的两组子目录。在证据宿主运行 `python3 -B tools/record_formats.py "$PRIVATE_ROOT" 14 14a`。原始样本、来源清单和复核前的 JSON 均留在私有目录，不随包分发。版本、原件与输出摘要须对应同一批。对另一次构建更换全部路径与标识。
+
+## 复核桌面操作
+
+每一组使用新的独立目录，确认已安装包只来自同一个源码提交和构建号。用 `arch_session.sh` 和上面的流程保存原始 `outputs.json`、`versions.txt`、`test.log`、`journey` 到私有证据目录。各组测试代码及命令参数如下。
+
+| 证据组 | 实装操作 |
+|---|---|
+| edit | `gtk_journey.py --installed` |
+| load | `load_journey.py --installed --photos 样本目录` |
+| media | `media_journey.py --installed --matrix 格式目录` |
+| inspect | `inspect_journey.py --installed --matrix 格式目录` |
+| layout | `layout_journey.py --installed` |
+| library | `library_journey.py --installed` |
+
+每个脚本在选项前还要传入新的 `$run/journey`。按 `组名-real-轮次` 命名父目录。证据宿主运行 `python3 -B tools/record_ui.py "$PRIVATE_ROOT" 14 14a layout`，核对该轮实际安装标识、进程结束、图像和事件。仅在人工查看浅深主题、键盘焦点与分数缩放截图后，为该组附加 `--reviewed-layout`。调整版本、轮次和组别时保留原始证据。导出的行需复核后再更新验收表。不能用分数缩放截图推定物理面板通过。
