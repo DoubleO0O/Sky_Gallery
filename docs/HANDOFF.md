@@ -12,3 +12,18 @@
 编辑流程在独立桌面执行 `python3 tools/gtk_journey.py 新证据目录`。用 `--installed` 验证已安装模块。检查输出原图摘要、撤销重做、草稿保护和批处理。存储故障脚本 `tools/arch_write_faults.sh` 仅限一次性 Arch 测试来宾。Windows 共享目录可能不支持 Linux 原子交换，应在 Linux 原生文件系统上同时验证允许覆盖和安全拒绝。
 
 尚待完成图库、专业浏览、桌面联动和最终候选的性能、长稳及包生命周期验证。请勿在日常系统启用临时测试仓。
+
+## 图片加载与计时
+
+测试来宾先运行 `python3 tools/photos.py "$HOME/fixtures/perf-01"`。使用专用的无头 Wayland 会话，不在日常桌面发键或取图。示例中的会话和证据目录每次应使用新名称。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/gallery-perf-01"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark.py \
+    "$run/journey" --photos "$HOME/fixtures/perf-01" --viewer installed --starts 30 --flips 240
+```
+
+用 `--viewer imv` 在相同配置对照。开发态使用 `--viewer dev`。精确区分进程冷启动与文件页驻留，后者依据 mincore 的实际结果。计时从创建进程或发出按键开始，直到合成器画面中的颜色匹配。全尺寸另查解码尺寸及线条对比度。imv 无内部事件，只记录首次正确画面，不能单独推断其解码时序。进程树每约 50 毫秒采样，RSS 为进程总和，可能重复计算共享页，CPU 时间包含已回收子进程。短时尖峰可能漏采。分位数用最近秩。匿名管道仅输出数字事件，正常启动不开启。预取命中要求上一请求确已完成该方向的预取，回看缓存单列。
+
+同一会话脚本还可改用 `tools/large_directory.py` 或 `tools/load_journey.py`，保留证据和样本参数，实装验证用 `--installed`。前者创建一万个真实文件核对加载顺序。后者单独阻塞枚举，验证首图、快速预览保护、缩放连续性和连续切换后的最终像素。均需在独立测试用户下执行。

@@ -269,8 +269,7 @@ class Comparison:
         try:
             dst = target.parent.view
             dst.zoom, dst.dx, dst.dy = translated_transform(
-                source.parent.view, (source.frame.width, source.frame.height),
-                (target.frame.width, target.frame.height))
+                source.parent.view, source.logical_size(), target.logical_size())
             target.queue_draw()
             if target is self.host.canvas:
                 self.host.update_status()

@@ -50,22 +50,26 @@ class Canvas(Gtk.DrawingArea):
     def scale(self):
         if not self.frame:
             return 1
-        return self.parent.view.zoom or min(max(1, self.get_width())/self.frame.width,
-                                            max(1, self.get_height())/self.frame.height, 1)
+        w, h = self.logical_size()
+        return self.parent.view.zoom or min(max(1, self.get_width())/w, max(1, self.get_height())/h, 1)
+
+    def logical_size(self):
+        return self.frame.info.get("display_size", (self.frame.width, self.frame.height))
 
     def geometry(self):
         scale = self.scale()
         view = self.parent.view
-        return ((self.get_width()-self.frame.width*scale)/2+view.dx,
-                (self.get_height()-self.frame.height*scale)/2+view.dy, scale)
+        w, h = self.logical_size()
+        return ((self.get_width()-w*scale)/2+view.dx, (self.get_height()-h*scale)/2+view.dy, scale)
 
     def draw(self, _area, ctx, _width, _height):
         if not self.bitmap:
             return
         x, y, scale = self.geometry()
+        w, h = self.logical_size()
         ctx.save()
         ctx.translate(round(x), round(y))
-        ctx.rectangle(0, 0, self.frame.width*scale, self.frame.height*scale)
+        ctx.rectangle(0, 0, w*scale, h*scale)
         ctx.clip()
         if self.frame.info.get("alpha"):
             if self.background == "checker":
@@ -80,13 +84,15 @@ class Canvas(Gtk.DrawingArea):
             else:
                 ctx.set_source_rgb(*((1 if self.background == "white" else 0,) * 3))
                 ctx.paint()
-        ctx.scale(scale, scale)
+        ctx.scale(scale*w/self.frame.width, scale*h/self.frame.height)
         Gdk.cairo_set_source_pixbuf(ctx, self.bitmap, 0, 0)
         ctx.get_source().set_filter(cairo.FILTER_NEAREST if scale >= 1 else cairo.FILTER_BILINEAR)
         ctx.paint()
         if hasattr(self.parent, "editor"):
             self.parent.editor.preview(ctx, scale)
         ctx.restore()
+        if hasattr(self.parent, "painted"):
+            self.parent.painted(self.frame)
 
     def set_zoom(self, target, pointer=None):
         if not self.frame:

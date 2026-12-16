@@ -93,8 +93,18 @@ def standard(stream, request, header):
                   plays=total_plays(im.format, global_loop), route="Pillow · " + im.format,
                   media=("pages" if im.format == "TIFF" else "animation") if pages > 1 else "still",
                   meta=metadata(im), embedded_metadata=bool(im.info.get("exif") or im.info.get("xmp")))
-    if request["edge"]:
-        im.draft("RGB", (request["edge"], request["edge"]))
+    if im.format == "JPEG" and (request["edge"] or request.get("quick")):
+        # Let libjpeg downsample during IDCT rather than expanding a full
+        # sensor image and resizing it on the UI thread afterwards.
+        long_edge = request["edge"] or 1000
+        ratio = max(im.size)/long_edge
+        if ratio >= 2:
+            target = tuple(max(1, int(n/ratio)) for n in im.size)
+            im.draft("RGB", target)
+        if not request["edge"] and list(im.size) != header["source"]:
+            header["preview"] = True
+            header["display_size"] = (header["source"][::-1] if exif_orientation in (5,6,7,8)
+                                      else header["source"])
     if im.width * im.height > 40_000_000:
         raise FormatError("SG-LIMIT")
     im.load()
@@ -142,7 +152,7 @@ def read_image(request):
             raise FormatError("SG-MODULE")
         if im.width * im.height > 40_000_000:
             raise FormatError("SG-LIMIT")
-        if request.get("metadata"):
+        if request.get("metadata") and not header.get("preview"):
             try:
                 header["meta"].update(exiftool(stream))
                 header["extended"] = True

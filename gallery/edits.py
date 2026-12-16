@@ -117,6 +117,8 @@ def _apply(im, operation):
 
 
 def apply_edits(frame, edits, cancel=None):
+    if frame.info.get("preview"):
+        raise ValueError("快速预览不能用于编辑，请等待原图")
     if not edits:
         return frame
     from PIL import Image

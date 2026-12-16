@@ -204,6 +204,8 @@ def _publish(directory, name, dst, new, original, expected_digest):
 
 def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None):
     """Save as a new file by default. Replacement only applies to the opened source."""
+    if frame.info.get("preview"):
+        raise SaveError("WRITE-VERIFY")
     source, target = _path(source), _path(target)
     fmt = OUTPUT.get(target.suffix.lower()[1:])
     if not fmt:

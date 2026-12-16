@@ -15,7 +15,7 @@ from .module_ui import Modules, confirm
 from .edit_ui import Editor, trash_current
 from .edits import Edit
 from .playback import Playback, Comparison
-from . import settings
+from . import settings, metrics
 
 APP_ID = "io.github.DoubleO0O.SkyGallery"
 
@@ -37,6 +37,16 @@ class Gallery(Gtk.Application):
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.monitor = Gio.MemoryMonitor.dup_default()
         self.monitor.connect("low-memory-warning", lambda *_: self.cache.clear())
+        if metrics.FD is not None:
+            GLib.timeout_add_seconds(5, self.counters)
+
+    def counters(self):
+        windows = [w for w in self.get_windows() if isinstance(w, Window) and w.alive]
+        metrics.emit("sample", cache=self.cache.bytes, limit=self.cache.limit,
+                     tasks=sum(len(w.loader.requests) for w in windows),
+                     tabs=sum(len(w.tabs) for w in windows), windows=len(windows),
+                     edits=sum(len(t.edits) for w in windows for t in w.tabs))
+        return metrics.FD is not None
 
     def do_shutdown(self):
         self.io.shutdown(wait=False, cancel_futures=True)
@@ -68,6 +78,9 @@ class Window(Gtk.ApplicationWindow):
         self.view = None
         self.alive = True
         self.pending = False
+        self.render_hit = False
+        self.drawn_frame = None
+        self.load_number = 0
         self.saving = False
         self.closing_dialog = False
         self.notice_timer = 0
@@ -265,6 +278,7 @@ class Window(Gtk.ApplicationWindow):
             self.tabs.append(tab)
         self.activate_tab(tab)
         if len(paths) == 1 and not exact:
+            metrics.emit("scan_begin", number=self.load_number)
             future = self.app.io.submit(scan_directory, paths[0], extensions(self.app.registry.active_formats))
             future.add_done_callback(lambda f: GLib.idle_add(self.scanned, tab, f))
 
@@ -272,6 +286,7 @@ class Window(Gtk.ApplicationWindow):
         if self.alive and any(t is tab for t in self.tabs) and not tab.revision and not future.cancelled():
             try:
                 tab.files, tab.index = future.result()
+                metrics.emit("scan_end", count=len(tab.files), index=tab.index)
             except OSError:
                 self.notify_user("目录暂时不可读，仍可查看当前文件")
             if self.view is tab:
@@ -338,6 +353,7 @@ class Window(Gtk.ApplicationWindow):
                 window.activate_tab(window.view if window.view in window.tabs else window.tabs[-1])
             else:
                 window.loader.stop("visible")
+                window.loader.stop("detail")
                 window.loader.stop("prefetch")
                 window.pause_motion()
                 window.view = None
@@ -354,8 +370,12 @@ class Window(Gtk.ApplicationWindow):
                 window.rebuild_tabs()
 
     def show_current(self):
+        self.load_number += 1
+        self.drawn_frame = None
+        metrics.emit("request", index=self.view.index, number=self.load_number, count=len(self.view.files))
         self.playback.reset_image()
         self.loader.stop("visible")
+        self.loader.stop("detail")
         self.loader.stop("prefetch")
         self.pending = True
         self.title_text.set_text(self.view.current.name)
@@ -371,22 +391,26 @@ class Window(Gtk.ApplicationWindow):
             self.loaded(None, error, False)
             return
         self.loader.load("visible", self.view.current, self.loaded, self.view.part,
-                         **self.decode_options(self.view.current))
+                         **self.decode_options(self.view.current, quick=True))
 
-    def decode_options(self, path):
+    def decode_options(self, path, *, quick=False):
         fmt = identify(path)
-        return dict(kind=fmt.key if fmt else "", metadata=self.app.registry.enabled("metadata"))
+        options = dict(kind=fmt.key if fmt else "", metadata=self.app.registry.enabled("metadata"))
+        if quick and fmt and fmt.key == "jpeg":
+            options["quick"] = True
+        return options
 
     def loaded(self, frame, error, hit):
         if frame and (gate := self.app.registry.gate(self.view.current, frame.info)):
             frame, error = None, gate
         self.pending = False
         if frame:
-            size = frame.width, frame.height
+            size = tuple(frame.info.get("display_size", (frame.width, frame.height)))
             if self.view.lock and self.view.last_size and self.view.last_size != size:
                 self.view.fit()
             self.view.last_size = size
         self.canvas.display(frame)
+        self.render_hit = hit
         if error:
             self.headline.set_text("暂时无法打开")
             self.symbol.set_from_icon_name("image-missing-symbolic")
@@ -404,10 +428,30 @@ class Window(Gtk.ApplicationWindow):
             fmt = identify(self.view.current, frame.info)
             if fmt:
                 self.app.registry.accepted(fmt.module)
+            if frame.info.get("preview"):
+                self.refine(frame)
             self.prefetch()
         self.update_status()
         self.update_panels()
         self.playback.on_image()
+
+    def refine(self, preview):
+        view, source = self.view, self.view.current
+
+        def detailed(frame, error, _hit):
+            if self.view is not view or view.current != source or self.canvas.frame is not preview:
+                return
+            if error == "SG-CHANGED" or (frame and frame.identity != preview.identity):
+                self.loaded(None, "SG-CHANGED", False)
+                return
+            if error:
+                self.notify_user("保留快速预览 · " + ERRORS.get(error, "无法加载原图"))
+                return
+            self.canvas.display(frame)
+            self.update_status()
+            self.update_panels()
+
+        self.loader.load("detail", source, detailed, view.part, **self.decode_options(source))
 
     def prefetch(self):
         if self.pending or not self.view:
@@ -416,7 +460,18 @@ class Window(Gtk.ApplicationWindow):
         if 0 <= neighbour < len(self.view.files):
             path = self.view.files[neighbour]
             if not self.app.registry.gate(path):
-                self.loader.load("prefetch", path, **self.decode_options(path))
+                def ready(frame, error, hit):
+                    if frame:
+                        metrics.emit("prefetch", index=neighbour, number=self.load_number, hit=hit)
+                self.loader.load("prefetch", path, ready, **self.decode_options(path, quick=True))
+
+    def painted(self, frame):
+        if metrics.FD is not None and frame is not self.drawn_frame:
+            self.drawn_frame = frame
+            metrics.emit("paint", index=self.view.index, number=self.load_number,
+                         count=len(self.view.files), part=self.view.part, cache=self.app.cache.bytes,
+                         hit=self.render_hit, preview=bool(frame.info.get("preview")),
+                         width=frame.width, height=frame.height, edited=bool(self.view.edits))
 
     def navigate(self, amount):
         if not self.view or self.editor.busy or self.saving:
@@ -437,7 +492,8 @@ class Window(Gtk.ApplicationWindow):
         frame = self.canvas.frame
         if frame:
             w, h = frame.info.get("rendered", frame.info["source"])
-            self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB")
+            suffix = "    快速预览" if frame.info.get("preview") else ""
+            self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB{suffix}")
             self.zoom_text.set_text(f"{self.canvas.scale():.0%}")
             self.reference.from_primary()
         else:
@@ -446,6 +502,9 @@ class Window(Gtk.ApplicationWindow):
 
     def pixel(self, x, y, canvas=None):
         canvas = canvas or self.canvas
+        if canvas.frame.info.get("preview"):
+            self.pixel_text.set_text("快速预览 · 像素检查需原图")
+            return
         ox, oy, scale = canvas.geometry()
         px, py = math.floor((x-ox)/scale), math.floor((y-oy)/scale)
         try:

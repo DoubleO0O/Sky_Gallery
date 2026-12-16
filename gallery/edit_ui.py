@@ -202,6 +202,9 @@ class Editor:
         if not self.host.view or not self.host.canvas.frame:
             self.host.notify_user("请先打开一张可读的图片")
             return False
+        if self.host.canvas.frame.info.get("preview"):
+            self.host.notify_user("需要原尺寸画面，当前仅有快速预览")
+            return False
         return True
 
     def apply(self, op):
