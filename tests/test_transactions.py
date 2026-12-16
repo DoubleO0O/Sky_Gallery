@@ -4,12 +4,13 @@ import hashlib
 import http.server
 from pathlib import Path
 import socket
+import subprocess
 import tempfile
 import threading
 import unittest
 from unittest.mock import patch
 
-from gallery.transactions import (Control, Failure, Package, check_space, classify, pacman_error,
+from gallery.transactions import (Control, Failure, Package, check_space, classify, invoke, pacman_error,
                                   require_module, retrieve, validate_url)
 
 
@@ -157,3 +158,12 @@ class Transactions(unittest.TestCase):
             self.assertIn(item, failure.public("extra", "检查"))
         failure = pacman_error("unable to satisfy dependency '/private/name' required by test", 1)
         self.assertNotIn("private", failure.public("extra", "检查"))
+
+    def test_pacman_places_the_constraint_on_stdout_and_generic_failure_on_stderr(self):
+        detail = ":: unable to satisfy dependency 'sky-gallery=99.99.99-99' required by sky-gallery-extra\n"
+        generic = "error: failed to prepare transaction (could not satisfy dependencies)\n"
+        result = subprocess.CompletedProcess(["pacman"], 1, detail, generic)
+        with patch("subprocess.run", return_value=result), self.assertRaises(Failure) as ctx:
+            invoke(["/usr/bin/pacman", "-Sp", "sky-gallery-extra"])
+        self.assertEqual(ctx.exception.code, "M-CONFLICT")
+        self.assertEqual(ctx.exception.details, {"exit": 1, "dependency": "sky-gallery=99.99.99-99"})

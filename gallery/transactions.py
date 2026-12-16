@@ -105,11 +105,18 @@ def pacman_error(output, status):
     return Failure("M-UNKNOWN", exit=status)
 
 
+def command_error(proc):
+    # pacman puts the explanatory "::" lines on stdout even on failure.
+    # Never publish raw output, which may also contain URLs or filenames.
+    details = [line for line in proc.stdout.splitlines() if line.startswith(":: ")]
+    return pacman_error("\n".join([proc.stderr, *details]), proc.returncode)
+
+
 def invoke(args, timeout=45):
     proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                           errors="replace", timeout=timeout, env={"LC_ALL": "C", "PATH": "/usr/bin"})
     if proc.returncode:
-        raise pacman_error(proc.stderr, proc.returncode)
+        raise command_error(proc)
     return proc.stdout
 
 
