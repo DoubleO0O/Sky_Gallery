@@ -28,6 +28,22 @@ class View:
     def fit(self):
         self.zoom = self.dx = self.dy = 0.0
 
+    def edit(self, operation):
+        self.edits.append(operation)
+        self.redo.clear()
+
+    def undo(self):
+        if not self.edits:
+            return False
+        self.redo.append(self.edits.pop())
+        return True
+
+    def redo_edit(self):
+        if not self.redo:
+            return False
+        self.edits.append(self.redo.pop())
+        return True
+
     def step(self, change):
         target = self.index + change
         if self.edits or target == self.index or not 0 <= target < len(self.files):

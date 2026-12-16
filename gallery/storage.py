@@ -1,0 +1,378 @@
+"""Verified saves, collision-free batch operations and trash-only deletion.
+
+Use directory file descriptors throughout. The encoded temporary is decoded by
+the isolated reader before publication. No check-then-replace on a new name.
+"""
+from contextlib import contextmanager
+import ctypes as C
+from dataclasses import dataclass
+import errno
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import secrets
+import stat
+
+from .engine import DecodeError, decode, identity
+from .formats import identify
+
+OUTPUT = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP", "tiff": "TIFF", "tif": "TIFF"}
+MESSAGES = {
+    "WRITE-CHANGED": "文件或目录已被替换，请核实原件后重新打开。",
+    "WRITE-BUSY": "文件正在被占用，请关闭其他编辑程序后再试。",
+    "WRITE-EXISTS": "目标已存在，请选择新名称。",
+    "WRITE-READONLY": "目标为只读或没有写入权限。",
+    "WRITE-SPACE": "目标空间不足，已停止写入。",
+    "WRITE-OFFLINE": "目录或设备不可用，请重新连接。",
+    "WRITE-VERIFY": "输出文件复开校验失败，已停止保存。",
+    "WRITE-UNSAFE": "无法安全操作此路径或文件系统，请另存到本地普通目录。",
+    "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
+    "WRITE-CANCEL": "操作已取消。",
+    "WRITE-TRASH": "回收站不可用，已停止删除。",
+    "WRITE-CONFLICT": "写入期间发生冲突，请检查目录中的原件与隐藏的 .sky-gallery- 文件。",
+    "WRITE-SYNC": "文件已写入，但设备未确认持久保存。请检查文件后再断开设备。",
+    "WRITE-IO": "写入未完成，请核对目录、可用空间和权限。",
+}
+
+
+class SaveError(Exception):
+    def __init__(self, code):
+        super().__init__(MESSAGES[code])
+        self.code = code
+
+
+def _error(error):
+    if isinstance(error, DecodeError):
+        return SaveError("WRITE-VERIFY")
+    code = {
+        errno.EEXIST: "EXISTS", errno.EACCES: "READONLY", errno.EROFS: "READONLY",
+        errno.EPERM: "READONLY", errno.EAGAIN: "BUSY", errno.ENOSPC: "SPACE",
+        errno.EDQUOT: "SPACE", errno.ELOOP: "UNSAFE", errno.ENOTDIR: "UNSAFE",
+        errno.ENODEV: "OFFLINE", errno.ENOENT: "OFFLINE", errno.ESTALE: "OFFLINE",
+        errno.EXDEV: "UNSAFE", errno.ENOSYS: "UNSAFE", errno.ENOTSUP: "UNSAFE",
+        errno.EINVAL: "UNSAFE",
+    }.get(error.errno, "IO")
+    return SaveError("WRITE-" + code)
+
+
+def _cancelled(token):
+    if token and token.is_set():
+        raise SaveError("WRITE-CANCEL")
+
+
+def _path(value):
+    path = Path(value)
+    if not path.name or ".." in path.parts or "\0" in str(path):
+        raise SaveError("WRITE-UNSAFE")
+    return path.absolute()
+
+
+@contextmanager
+def _directory(path):
+    """Do not follow symlinks, including in parents of a writable filename."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | os.O_CLOEXEC
+    fd = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def _same_dir(path, fd):
+    with _directory(path) as current:
+        if not os.path.samestat(os.fstat(current), os.fstat(fd)):
+            raise SaveError("WRITE-CHANGED")
+
+
+def _current(directory, name):
+    return os.stat(name, dir_fd=directory, follow_symlinks=False)
+
+
+def _ensure(directory, path, expected):
+    _same_dir(path.parent, directory)
+    if identity(_current(directory, path.name)) != expected:
+        raise SaveError("WRITE-CHANGED")
+
+
+@contextmanager
+def _original(path, expected, *, exclusive=True):
+    with _directory(path.parent) as directory:
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+                     dir_fd=directory)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or identity(st) != expected:
+                raise SaveError("WRITE-CHANGED")
+            fcntl.flock(fd, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+            _ensure(directory, path, expected)
+            yield directory, fd, st
+        finally:
+            os.close(fd)
+
+
+def _rename(directory, before, after, *, exchange=False):
+    # Linux RENAME_NOREPLACE and RENAME_EXCHANGE. Refuse filesystems which
+    # cannot provide the requested primitive instead of relaxing guarantees.
+    libc = C.CDLL(None, use_errno=True)
+    if not hasattr(libc, "renameat2"):
+        raise SaveError("WRITE-UNSAFE")
+    rename = libc.renameat2
+    rename.argtypes = [C.c_int, C.c_char_p, C.c_int, C.c_char_p, C.c_uint]
+    rename.restype = C.c_int
+    if rename(directory, os.fsencode(before), directory, os.fsencode(after), 2 if exchange else 1):
+        reason = C.get_errno()
+        if exchange or reason not in {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP}:
+            raise OSError(reason, "renameat2")
+        # Some shared filesystems implement atomic hard links but not
+        # RENAME_NOREPLACE. link() cannot overwrite a competing destination.
+        # A crash can leave two names for the same data, never zero names.
+        first = _current(directory, before)
+        os.link(before, after, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+        if not (os.path.samestat(first, _current(directory, after))
+                and os.path.samestat(first, _current(directory, before))):
+            raise SaveError("WRITE-CONFLICT")
+        _sync_dir(directory)
+        os.unlink(before, dir_fd=directory)
+
+
+def _sync_dir(directory):
+    try:
+        os.fsync(directory)
+    except OSError:
+        raise SaveError("WRITE-SYNC") from None
+
+
+def _hash(fd):
+    with os.fdopen(os.dup(fd), "rb") as stream:
+        stream.seek(0)
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
+def _encode(output, frame, fmt, quality):
+    from PIL import Image
+    if not 1 <= quality <= 100:
+        raise SaveError("WRITE-FORMAT")
+    im = Image.frombytes("RGBA", (frame.width, frame.height), frame.rgba)
+    args = {}
+    if fmt == "JPEG":
+        base = Image.new("RGB", im.size, "white")
+        base.paste(im, mask=im.getchannel("A"))
+        im = base
+        args.update(quality=quality, subsampling=0)
+    elif fmt == "WEBP":
+        args.update(quality=quality, method=4)
+    elif fmt == "PNG":
+        args.update(compress_level=6)
+    elif fmt == "TIFF":
+        args.update(compression="tiff_deflate")
+    im.save(output, format=fmt, **args)
+
+
+def _validate(fd, frame, fmt):
+    check = decode(Path(f"/proc/self/fd/{fd}"), kind=fmt.lower())
+    if (check.info["format"] != fmt or check.width != frame.width or
+            check.height != frame.height or check.info["parts"] != 1):
+        raise SaveError("WRITE-VERIFY")
+    if fmt in ("PNG", "TIFF") and frame.rgba != check.rgba:
+        raise SaveError("WRITE-VERIFY")
+
+
+def _publish(directory, name, dst, new, original, expected_digest):
+    """On a late replacement, recover the displaced file instead of deleting it."""
+    _rename(directory, name, dst, exchange=original is not None)
+    if original is None:
+        return
+    # A rename itself changes ctime, so verify the inode, size, mtime and bytes.
+    prior = _current(directory, name)
+    original_fd, previous = original
+    unchanged = (identity(prior)[:4] == identity(previous)[:4] and
+                 _hash(original_fd) == expected_digest)
+    if not unchanged:
+        if os.path.samestat(_current(directory, dst), new) and os.path.samestat(_current(directory, name), prior):
+            _rename(directory, name, dst, exchange=True)
+            raise SaveError("WRITE-CHANGED")
+        raise SaveError("WRITE-CONFLICT")
+    if not os.path.samestat(_current(directory, dst), new):
+        raise SaveError("WRITE-CONFLICT")
+    os.unlink(name, dir_fd=directory)
+
+
+def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None):
+    """Save as a new file by default. Replacement only applies to the opened source."""
+    source, target = _path(source), _path(target)
+    fmt = OUTPUT.get(target.suffix.lower()[1:])
+    if not fmt:
+        raise SaveError("WRITE-FORMAT")
+    if replace_source and (source != target or frame.info.get("parts", 1) != 1 or frame.info["format"] != fmt):
+        raise SaveError("WRITE-UNSAFE")
+    if source == target and not replace_source:
+        raise SaveError("WRITE-EXISTS")
+    _cancelled(cancel)
+    try:
+        with _original(source, frame.identity, exclusive=replace_source) as (origin, src, old):
+            if replace_source and (old.st_nlink != 1 or old.st_uid != os.getuid()
+                                   or not old.st_mode & stat.S_IWUSR or not os.access(source, os.W_OK)):
+                raise SaveError("WRITE-READONLY")
+            digest = _hash(src) if replace_source else None
+            with _directory(target.parent) as directory:
+                if not replace_source:
+                    try:
+                        _current(directory, target.name)
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        raise SaveError("WRITE-EXISTS")
+                name = ".sky-gallery-" + secrets.token_hex(16) + ".part"
+                fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                             0o600, dir_fd=directory)
+                with os.fdopen(fd, "w+b") as output:
+                    created = os.fstat(fd)
+                    try:
+                        _encode(output, frame, fmt, quality)
+                        output.flush()
+                        if replace_source:
+                            os.fchmod(fd, old.st_mode & 0o777)
+                        os.fsync(fd)
+                        _cancelled(cancel)
+                        _validate(fd, frame, fmt)
+                        verified = identity(os.fstat(fd))
+                        if before_commit:
+                            before_commit()
+                        _cancelled(cancel)
+                        _ensure(origin, source, frame.identity)
+                        _same_dir(target.parent, directory)
+                        if identity(_current(directory, name)) != verified:
+                            raise SaveError("WRITE-CHANGED")
+                        _publish(directory, name, target.name, created,
+                                 (src, old) if replace_source else None, digest)
+                        _sync_dir(directory)
+                    finally:
+                        try:
+                            if os.path.samestat(_current(directory, name), created):
+                                os.unlink(name, dir_fd=directory)
+                        except FileNotFoundError:
+                            pass
+                # Shared filesystems can finalize ctime only at the last
+                # writable close. Return the same identity a reopen will see.
+                saved = _current(directory, target.name)
+                if not os.path.samestat(saved, created):
+                    raise SaveError("WRITE-CONFLICT")
+                return identity(saved)
+    except (DecodeError, OSError) as error:
+        raise _error(error) from None
+
+
+def safe_rename(source, target, expected):
+    source, target = _path(source), _path(target)
+    if source.parent != target.parent:
+        raise SaveError("WRITE-UNSAFE")
+    try:
+        with _original(source, expected) as (directory, fd, original):
+            digest = _hash(fd)
+            _ensure(directory, source, expected)
+            _rename(directory, source.name, target.name)
+            if (not os.path.samestat(_current(directory, target.name), original)
+                    or _hash(fd) != digest):
+                raise SaveError("WRITE-CONFLICT")
+            _sync_dir(directory)
+            return identity(os.fstat(fd))
+    except OSError as error:
+        raise _error(error) from None
+
+
+def checked_trash(path, expected, trash=None):
+    path = _path(path)
+    if trash is None:
+        from gi.repository import Gio, GLib
+
+        def trash(p):
+            try:
+                return Gio.File.new_for_path(os.fspath(p)).trash(None)
+            except GLib.Error:
+                return False
+    try:
+        with _original(path, expected):
+            if not trash(path):
+                raise SaveError("WRITE-TRASH")
+    except OSError as error:
+        raise _error(error) from None
+
+
+@dataclass(frozen=True)
+class BatchRow:
+    source: Path
+    target: Path
+    expected: tuple
+    conflict: str
+
+
+@dataclass(frozen=True)
+class Outcome:
+    row: BatchRow
+    status: str
+    code: str = ""
+
+
+def batch_plan(inputs, directory, prefix, start=1, extension=None):
+    if (not prefix or prefix in (".", "..") or "/" in prefix or "\\" in prefix
+            or len(prefix.encode()) > 200 or any(ord(c) < 32 for c in prefix)
+            or not 0 <= start <= 99999999 or (extension and extension not in OUTPUT)):
+        raise ValueError("请使用可用的文件名前缀、编号和导出格式")
+    rows = []
+    used = set()
+    for n, item in enumerate(inputs, start):
+        source = _path(item)
+        target = _path(Path(directory) / f"{prefix}{n:03}.{extension or source.suffix[1:]}")
+        conflict = ""
+        expected = ()
+        try:
+            st = source.lstat()
+            if not stat.S_ISREG(st.st_mode):
+                conflict = "来源不是普通文件"
+            else:
+                expected = identity(st)
+            if os.path.lexists(target) or target in used:
+                conflict = "名称冲突"
+        except OSError:
+            conflict = "来源不可用"
+        rows.append(BatchRow(source, target, expected, conflict))
+        used.add(target)
+    return rows
+
+
+def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=None):
+    if action not in ("rename", "export"):
+        raise ValueError("未知批量操作")
+    from .edits import apply_edits
+    for row in rows:
+        if cancel and cancel.is_set():
+            yield Outcome(row, "取消", "WRITE-CANCEL")
+            continue
+        if row.conflict:
+            yield Outcome(row, "跳过", row.conflict)
+            continue
+        try:
+            if action == "rename":
+                safe_rename(row.source, row.target, row.expected)
+            else:
+                kind = identify(row.source)
+                if not kind or (allowed is not None and kind.key not in allowed):
+                    raise DecodeError("SG-MODULE")
+                frame = decode(row.source, kind=kind.key, cancel=cancel)
+                if frame.identity != row.expected:
+                    raise SaveError("WRITE-CHANGED")
+                if allowed is not None and identify(row.source, frame.info).key not in allowed:
+                    raise DecodeError("SG-MODULE")
+                export(row.source, row.target, apply_edits(frame, edits, cancel),
+                       quality=quality, cancel=cancel)
+        except (SaveError, DecodeError, InterruptedError, ValueError, OSError) as err:
+            code = err.code if isinstance(err, SaveError) else str(err) if isinstance(err, DecodeError) else "WRITE-IO"
+            stopped = cancel and cancel.is_set()
+            yield Outcome(row, "取消" if stopped else "失败", "WRITE-CANCEL" if stopped else code)
+        else:
+            yield Outcome(row, "成功")
