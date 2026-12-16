@@ -112,3 +112,19 @@ LC_ALL=C dbus-run-session -- bash tools/arch_session.sh "$run" \
 在故障子进程内把实际捕获的异常交给已安装的组件页，使用专用 Wayland 键盘激活复制按钮，独立读回并逐字段核对。故障条件解除后由外层驱动发起恢复并复验。该组不模拟管理员批准，使用专有账号的 sudo。实际授权拒绝、重试和安装通过独立 Polkit 会话验证。中断时不会继续创建测试窗口。需另查新进程读到的恢复记录。
 
 将本轮 `journey` 下面的逐项结果、实装标识和画面复制到独立证据目录的 `tx-13c`，另保存 `auth-real-13c`、`system-real-13c`、`modules-real-13c` 和两个用户的 `system.txt`。在证据宿主上执行 `python3 -B tools/record_modules.py "$PRIVATE_ROOT" 13 13c --desktop`。后续构建同时换用新的包号和目录名。不能把两轮回执合并算作一次安装。
+
+## 成品解码检查
+
+在专用来宾用 `tools/raw_samples.py` 保存经校验的 CC0 样本与来源。为每轮使用新目录。下列命令从已安装路径加载程序。
+
+```sh
+matrix="$HOME/fixtures/formats-01"
+out="$HOME/runs/matrix-real-14a"
+mkdir "$out"
+python3 -B tools/fixture_matrix.py "$matrix" --raw "$HOME/fixtures/raw" --generate-only
+cp "$matrix/manifest.json" "$out/manifest.json"
+python3 -B tools/fixture_matrix.py "$matrix" --installed --output "$out/results.json"
+python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-14a"
+```
+
+把结果、清单、安装标识和 `edges.json` 保存在证据目录中对应的两组子目录。在证据宿主运行 `python3 -B tools/record_formats.py "$PRIVATE_ROOT" 14 14a`。原始样本、来源清单和复核前的 JSON 均留在私有目录，不随包分发。版本、原件与输出摘要须对应同一批。对另一次构建更换全部路径与标识。
