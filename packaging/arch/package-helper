@@ -50,6 +50,7 @@ def install(plan, directory, src):
     # Force pacman to enforce its configured trust policy in addition to the
     # independent signature and digest checks. No refresh or implicit removal.
     module = require_module(plan.key, plan.action)
+    print("SG-COMMIT", flush=True)
     run_pacman(["--cachedir", str(directory), "-S", "--", module.package])
 
 
@@ -68,11 +69,13 @@ def main():
         except BlockingIOError:
             raise Failure("M-LOCK") from None
         plan = resolve(key, action)
-        if sys.stdin.buffer.readline(66) != (plan.fingerprint + "\n").encode():
+        if sys.stdin.buffer.readline(70) != ("SG2 " + plan.fingerprint + "\n").encode():
             raise Failure("M-CHANGED")
         if action == "remove":
+            print("SG-COMMIT", flush=True)
             run_pacman(["-R", "--", module.package])
         else:
+            print("SG-VERIFY", flush=True)
             with tempfile.TemporaryDirectory(dir="/var/cache/pacman", prefix="sky-gallery-") as directory:
                 install(plan, Path(directory), sys.stdin.buffer)
     print("OK")

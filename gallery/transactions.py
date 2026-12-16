@@ -218,14 +218,22 @@ class Control:
         self.paused = threading.Event()
         self.cancelled = threading.Event()
         self.committed = False
+        self._lock = threading.Lock()
 
     def check(self):
         if self.cancelled.is_set() and not self.committed:
             raise Failure("M-CANCEL")
 
     def stop(self):
-        if not self.committed:
-            self.cancelled.set()
+        with self._lock:
+            if not self.committed:
+                self.cancelled.set()
+                self.paused.clear()
+
+    def authorize(self):
+        with self._lock:
+            self.check()
+            self.committed = True
             self.paused.clear()
 
 
@@ -349,25 +357,57 @@ def transact(plan, control, report, helper=None):
                             lambda stage, n, rate: report(stage, done+n, rate))
             pass_files.append(path)
             done += package.size
-        control.check()
+        control.authorize()
         report("等待授权", done, 0)
-        control.committed = True
-        with subprocess.Popen([*helper, plan.action, plan.key], stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        try:
+            process = subprocess.Popen([*helper, plan.action, plan.key], stdin=subprocess.PIPE,
+                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        except (PermissionError, FileNotFoundError):
+            raise Failure("M-AUTH") from None
+        with process as proc:
+            exchange(proc, plan, pass_files, lambda stage: report(stage, done, 0))
+        report("验证中", done, 0)
+
+
+def exchange(proc, plan, files, report):
+    """Only the helper can acknowledge authorization, verification and commit."""
+    def read():
+        return proc.stdout.readline(128).decode("ascii", "replace").strip()
+
+    def finish(reply):
+        if not proc.stdin.closed:
             try:
-                proc.stdin.write((plan.fingerprint + "\n").encode("ascii"))
-                for path in pass_files:
-                    with path.open("rb") as data:
-                        shutil.copyfileobj(data, proc.stdin, length=2**17)
                 proc.stdin.close()
             except BrokenPipeError:
                 pass
-            stage = "安装中" if plan.action == "install" else "卸载中"
-            report(stage, done, 0)
-            answer = proc.stdout.read(2048).decode("ascii", "replace").strip()
-            status = proc.wait()
-            if status in (126, 127):
-                raise Failure("M-AUTH")
-            if status or answer != "OK":
-                raise Failure(answer, exit=status)
-        report("验证中", done, 0)
+        status = proc.wait()
+        if status in (126, 127):
+            raise Failure("M-AUTH")
+        if reply in MESSAGES:
+            raise Failure(reply, exit=status)
+        if status:
+            raise Failure("M-UNKNOWN", exit=status)
+        raise Failure("M-CHANGED")
+
+    try:
+        # An older helper rejects the versioned request before touching pacman.
+        proc.stdin.write(("SG2 "+plan.fingerprint+"\n").encode("ascii"))
+        proc.stdin.flush()
+        if plan.action == "install":
+            verified = read()
+            if verified != "SG-VERIFY":
+                finish(verified)
+            report("校验中")
+            for path in files:
+                with path.open("rb") as source:
+                    shutil.copyfileobj(source, proc.stdin, length=2**17)
+        proc.stdin.close()
+    except BrokenPipeError:
+        finish(read())
+    receipt = read()
+    if receipt != "SG-COMMIT":
+        finish(receipt)
+    report("安装中" if plan.action == "install" else "卸载中")
+    answer = read()
+    if answer != "OK" or proc.wait():
+        finish(answer)

@@ -325,8 +325,12 @@ class Modules(Gtk.Window):
         details = f"  {size(amount)} / {size(self.total)}"
         if rate > 0:
             details += f" · {size(rate)}/秒 · 剩余 {size(max(0, self.total-amount))}"
-        if self.control.committed:
+        if stage == "等待授权":
+            details = "  请在系统授权窗口中确认或返回。"
+        elif stage in ("安装中", "卸载中"):
             details = "  已进入系统事务，请等待安全停止点。"
+        elif stage == "校验中" and self.control.committed:
+            details = "  正在核对软件包的签名与完整性。"
         self.message.set_text(MODULES[self.current[0]].title + " · " + stage + details)
 
     def installed(self, plan):
