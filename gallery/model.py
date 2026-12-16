@@ -18,6 +18,10 @@ class View:
     revision: int = 0
     original: object = None
     preview: object = None
+    paused: bool = False
+    rounds: int = 0
+    raw_preview: bool = False
+    last_size: tuple = ()
 
     def clear_history(self):
         self.edits.clear()
@@ -57,6 +61,9 @@ class View:
             return False
         self.index = target
         self.part = 0
+        self.rounds = 0
+        self.paused = False
+        self.raw_preview = False
         self.clear_history()
         if not self.lock:
             self.fit()

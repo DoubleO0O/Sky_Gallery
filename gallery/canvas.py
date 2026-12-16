@@ -50,8 +50,8 @@ class Canvas(Gtk.DrawingArea):
     def scale(self):
         if not self.frame:
             return 1
-        return self.parent.view.zoom or min(self.get_width()/self.frame.width,
-                                            self.get_height()/self.frame.height, 1)
+        return self.parent.view.zoom or min(max(1, self.get_width())/self.frame.width,
+                                            max(1, self.get_height())/self.frame.height, 1)
 
     def geometry(self):
         scale = self.scale()

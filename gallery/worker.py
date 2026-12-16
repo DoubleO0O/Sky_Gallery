@@ -81,6 +81,7 @@ def standard(stream, request, header):
     if not 0 <= request["part"] < pages:
         raise FormatError("SG-PART")
     global_loop = im.info.get("loop")
+    header["first_animation_frame"] = int(bool(im.info.get("default_image", False)))
     if im.format == "AVIF" and pages > 1:
         global_loop = avif_repeats(stream)
     im.seek(request["part"])
@@ -101,6 +102,27 @@ def standard(stream, request, header):
     if exif_orientation not in (0, 1):
         im = ImageOps.exif_transpose(im)
     return im
+
+
+def upcoming(image, header, request):
+    """Keep a small run of frames in one decoder, never a whole unbounded movie."""
+    pixels = image.width * image.height
+    if (not request.get("preload") or header.get("media") != "animation" or
+            request["edge"] or header["orientation"] not in (0, 1) or request.get("histogram")):
+        return []
+    count = min(120, header["parts"] - request["part"], (12 * 1024 * 1024) // pixels)
+    extras, timing = [], []
+    for step in range(1, count):
+        image.seek(request["part"]+step)
+        image.load()
+        if image.size != (header["width"], header["height"]):
+            break
+        details = {}
+        result = managed(image, details, request.get("color", True))
+        extras.append(result.convert("RGBA").tobytes())
+        timing.append([int(image.info.get("duration", 0) or 0), details["alpha"]])
+    header["following"] = timing
+    return extras
 
 
 def read_image(request):
@@ -128,14 +150,18 @@ def read_image(request):
                 header["extended"] = False
         if edge := request["edge"]:
             im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+        sequence = im
         im = managed(im, header, request.get("color", True))
         result = im if im.mode == "RGBA" else im.convert("RGBA")
         if request.get("histogram"):
             header["histogram"] = result.convert("RGB").histogram()
         header.update(width=result.width, height=result.height)
         data = result.tobytes()
+        extras = upcoming(sequence, header, request)
         reply(header)
         sys.stdout.buffer.write(data)
+        for rgba in extras:
+            sys.stdout.buffer.write(rgba)
 
 
 if __name__ == "__main__":

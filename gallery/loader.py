@@ -75,8 +75,12 @@ class Loader:
                 frame = self.cache.get(key)
                 hit = frame is not None
                 if frame is None:
-                    frame = decode(path, part=part, edge=edge, cancel=cancel, **options)
+                    following = []
+                    frame = decode(path, part=part, edge=edge, cancel=cancel,
+                                   following=following if not edge else None, **options)
                     if not cancel.is_set() and before == frame.identity:
+                        for other in following:
+                            self.cache.put((key[0], before, other.info["part"], *key[3:]), other)
                         self.cache.put(key, frame)
                 result = (frame, None, hit)
             except (DecodeError, OSError) as err:

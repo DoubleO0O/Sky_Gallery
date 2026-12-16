@@ -29,3 +29,7 @@ window.sky { background: #1d1f24; color: #edeff3; }
 .sky:not(.light) .panel button.suggested-action { background: #91baff; color: #14243d; border: 0; text-shadow: none; }
 .sky .panel button { padding: 6px 9px; }
 .sky .panel button.flat { padding: 4px; }
+.sky .sequence { background: alpha(#19212f,.94); color: #f6f8fd; border-radius: 20px; padding: 2px 9px; }
+.sky .sequence label { font-weight: 600; }
+.sky .sequence button { color: #f6f8fd; }
+.sky .sequence button:disabled { opacity: .4; }

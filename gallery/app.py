@@ -14,6 +14,7 @@ from .modules import Registry
 from .module_ui import Modules, confirm
 from .edit_ui import Editor, trash_current
 from .edits import Edit
+from .playback import Playback, Comparison
 from . import settings
 
 APP_ID = "io.github.DoubleO0O.SkyGallery"
@@ -69,8 +70,6 @@ class Window(Gtk.ApplicationWindow):
         self.pending = False
         self.saving = False
         self.closing_dialog = False
-        self.motion_timer = 0
-        self.slide_timer = 0
         self.notice_timer = 0
         self.direction = 1
         self.modules_window = None
@@ -106,8 +105,14 @@ class Window(Gtk.ApplicationWindow):
         self.canvas = Canvas(self)
         self.overlay.set_child(self.canvas)
         self.editor = Editor(self)
+        self.playback = Playback(self)
+        self.overlay.add_overlay(self.playback.strip)
+        self.reference = Comparison(self)
+        self.pair = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True, hexpand=True)
+        self.pair.set_start_child(self.overlay)
+        self.pair.set_end_child(self.reference.widget)
         self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
-        self.split.set_start_child(self.overlay)
+        self.split.set_start_child(self.pair)
         self.split.set_end_child(self.editor.widget)
         self.split.set_resize_end_child(False)
         self.split.set_shrink_end_child(False)
@@ -184,10 +189,12 @@ class Window(Gtk.ApplicationWindow):
             self.split.set_position(max(80, self.get_width()-300))
 
     def pause_motion(self):
-        for timer in (self.motion_timer, self.slide_timer):
-            if timer:
-                GLib.source_remove(timer)
-        self.motion_timer = self.slide_timer = 0
+        self.playback.stop()
+
+    def lock_zoom(self):
+        if self.view:
+            self.view.lock = not self.view.lock
+            self.notify_user("已锁定同尺寸图片的检查区域" if self.view.lock else "已解除倍率锁定")
 
     def update_panels(self):
         self.editor.refresh()
@@ -197,6 +204,7 @@ class Window(Gtk.ApplicationWindow):
         for win in self.app.get_windows():
             if isinstance(win, Window) and win.alive:
                 win.loader.stop("prefetch")
+                win.reference.close()
                 if not self.app.registry.enabled("editor"):
                     win.editor.hide()
                 if win.view:
@@ -210,6 +218,12 @@ class Window(Gtk.ApplicationWindow):
         popover = Gtk.Popover(child=panel)
         self.more.set_popover(popover)
         for name, action in [("打开图片…", self.choose), ("原始大小    1", lambda: self.canvas.set_zoom(1)),
+                             ("锁定检查区域    L", self.lock_zoom),
+                             ("并排对照    C", self.reference.toggle),
+                             ("开始或停止幻灯片    F5", self.playback.toggle_slides),
+                             ("播放或暂停动图    P", self.playback.toggle),
+                             ("上一帧或页    Page Up", lambda: self.playback.step(-1)),
+                             ("下一帧或页    Page Down", lambda: self.playback.step(1)),
                              ("轻编辑    Ctrl+E", self.editor.show),
                              ("另存与压缩…    Ctrl+S", self.editor.save),
                              ("批量处理…    Ctrl+B", self.editor.batch),
@@ -265,7 +279,7 @@ class Window(Gtk.ApplicationWindow):
                 self.prefetch()
 
     def activate_tab(self, tab):
-        self.pause_motion()
+        self.playback.stop(remember=False)
         self.view = tab
         self.rebuild_tabs()
         self.show_current()
@@ -304,6 +318,8 @@ class Window(Gtk.ApplicationWindow):
         for window in self.app.get_windows():
             if not isinstance(window, Window) or not window.alive:
                 continue
+            if window.reference.view and window.reference.view.current in changes:
+                window.reference.close()
             for tab in list(window.tabs):
                 if not any(p in changes for p in tab.files):
                     continue
@@ -338,6 +354,7 @@ class Window(Gtk.ApplicationWindow):
                 window.rebuild_tabs()
 
     def show_current(self):
+        self.playback.reset_image()
         self.loader.stop("visible")
         self.loader.stop("prefetch")
         self.pending = True
@@ -364,6 +381,11 @@ class Window(Gtk.ApplicationWindow):
         if frame and (gate := self.app.registry.gate(self.view.current, frame.info)):
             frame, error = None, gate
         self.pending = False
+        if frame:
+            size = frame.width, frame.height
+            if self.view.lock and self.view.last_size and self.view.last_size != size:
+                self.view.fit()
+            self.view.last_size = size
         self.canvas.display(frame)
         if error:
             self.headline.set_text("暂时无法打开")
@@ -385,6 +407,7 @@ class Window(Gtk.ApplicationWindow):
             self.prefetch()
         self.update_status()
         self.update_panels()
+        self.playback.on_image()
 
     def prefetch(self):
         if self.pending or not self.view:
@@ -416,15 +439,17 @@ class Window(Gtk.ApplicationWindow):
             w, h = frame.info.get("rendered", frame.info["source"])
             self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB")
             self.zoom_text.set_text(f"{self.canvas.scale():.0%}")
+            self.reference.from_primary()
         else:
             self.details.set_text("正在载入…" if self.pending else "无法显示")
             self.zoom_text.set_text("")
 
-    def pixel(self, x, y):
-        ox, oy, scale = self.canvas.geometry()
+    def pixel(self, x, y, canvas=None):
+        canvas = canvas or self.canvas
+        ox, oy, scale = canvas.geometry()
         px, py = math.floor((x-ox)/scale), math.floor((y-oy)/scale)
         try:
-            color = self.canvas.frame.pixel(px, py)
+            color = canvas.frame.pixel(px, py)
             self.pixel_text.set_text(f"{px}, {py}    #" + bytes(color).hex().upper())
         except IndexError:
             self.pixel_text.set_text("")
@@ -464,6 +489,10 @@ class Window(Gtk.ApplicationWindow):
                         Gdk.KEY_comma: self.manage_modules}
         else:
             bindings = {Gdk.KEY_Right: lambda: self.navigate(1), Gdk.KEY_Left: lambda: self.navigate(-1),
+                        Gdk.KEY_p: self.playback.toggle, Gdk.KEY_F5: self.playback.toggle_slides,
+                        Gdk.KEY_Page_Up: lambda: self.playback.step(-1),
+                        Gdk.KEY_Page_Down: lambda: self.playback.step(1),
+                        Gdk.KEY_c: self.reference.toggle, Gdk.KEY_l: self.lock_zoom,
                         Gdk.KEY_r: lambda: self.editor.apply(Edit("rotate", (90,))),
                         Gdk.KEY_Delete: lambda: trash_current(self),
                         Gdk.KEY_0: lambda: self.canvas.set_zoom(0), Gdk.KEY_1: lambda: self.canvas.set_zoom(1),

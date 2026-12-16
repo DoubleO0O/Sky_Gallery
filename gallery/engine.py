@@ -58,8 +58,9 @@ def checked_input(path):
     return stream, identity(st)
 
 
-def decode(path, *, part=0, edge=0, cancel=None, **options):
-    request = json.dumps(dict(part=part, edge=edge, **options), separators=(",", ":"))
+def decode(path, *, part=0, edge=0, cancel=None, following=None, **options):
+    request = json.dumps(dict(part=part, edge=edge, preload=following is not None, **options),
+                         separators=(",", ":"))
     stream, before = checked_input(path)
     with stream:
         try:
@@ -103,11 +104,29 @@ def decode(path, *, part=0, edge=0, cancel=None, **options):
                 if not 1 <= int(info["parts"]) <= MAX_PARTS:
                     raise DecodeError("SG-LIMIT")
                 expected = width * height * 4
-                data = child.stdout.read(expected + 1)
-                if len(data) != expected or child.wait() != 0:
+                timing = info.pop("following", [])
+                if not isinstance(timing, list) or (timing and (
+                        following is None or len(timing) >= 120 or part + len(timing) >= info["parts"]
+                        or (len(timing)+1)*expected > 48*1024*1024 or info["media"] != "animation")):
+                    raise DecodeError("SG-WIRE")
+                data = child.stdout.read(expected)
+                if len(data) != expected:
+                    raise DecodeError("SG-WIRE")
+                extra = []
+                for index, (delay, alpha) in enumerate(timing, part+1):
+                    if type(delay) is not int or type(alpha) is not bool or delay < 0:
+                        raise DecodeError("SG-WIRE")
+                    pixels = child.stdout.read(expected)
+                    if len(pixels) != expected:
+                        raise DecodeError("SG-WIRE")
+                    more = dict(info, part=index, delay=delay, alpha=alpha)
+                    extra.append(Frame(width, height, pixels, more, before))
+                if child.stdout.read(1) or child.wait() != 0:
                     raise DecodeError("SG-WIRE")
                 if identity(os.fstat(stream.fileno())) != before or identity(os.stat(path)) != before:
                     raise DecodeError("SG-CHANGED")
+                if following is not None:
+                    following.extend(extra)
                 return Frame(width, height, data, info, before)
             except (ValueError, KeyError, TypeError, RecursionError, OSError):
                 raise DecodeError("SG-WIRE") from None
