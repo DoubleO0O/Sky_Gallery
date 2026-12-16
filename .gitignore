@@ -1,0 +1,16 @@
+/target/
+/dist/
+/lab/
+/build/
+__pycache__/
+*.py[cod]
+*.pkg.tar.*
+*.src.tar.*
+*.log
+*.sqlite*
+*.qcow2
+*.key
+*.pem
+*.sig
+*.part
+/.venv/
