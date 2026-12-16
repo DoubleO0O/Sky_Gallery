@@ -4,7 +4,7 @@ import threading
 
 from .gtk import Gio, GLib, Gtk, box, button, label
 from .edits import Edit, apply_edits, loss_notes
-from .module_ui import confirm, note
+from .gtk import confirm, note
 from .storage import OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
 
 
@@ -68,6 +68,11 @@ class Editor:
         self.widget = Gtk.ScrolledWindow(visible=False, min_content_width=235,
                                          hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.widget.add_css_class("panel")
+        self.built = False
+
+    def build_panel(self):
+        if self.built:
+            return
         panel = box(True, 12, 14)
         self.widget.set_child(panel)
         heading = box()
@@ -135,6 +140,7 @@ class Editor:
         panel.append(action("另存与压缩…", self.save, primary=True))
         panel.append(action("批量处理…", self.batch))
         panel.append(action("放弃本图编辑", self.discard))
+        self.built = True
 
     def tool_changed(self, *_):
         mode = self.tool.get_selected()
@@ -151,6 +157,7 @@ class Editor:
     def show(self, tool=None):
         if not self.host.require("editor") or not self.ready():
             return
+        self.build_panel()
         self.host.pause_motion()
         self.host.show_side("editor")
         self.refresh()
@@ -164,10 +171,13 @@ class Editor:
         self.host.canvas.grab_focus()
 
     def hide(self):
-        self.tool.set_selected(0)
+        if self.built:
+            self.tool.set_selected(0)
         self.host.show_side(None)
 
     def refresh(self):
+        if not self.built or not self.widget.get_visible():
+            return
         frame, view = self.host.canvas.frame, self.host.view
         self.undo.set_sensitive(bool(view and view.edits and not self.busy))
         self.redo.set_sensitive(bool(view and view.redo and not self.busy))
@@ -230,7 +240,8 @@ class Editor:
         else:
             ops.pop()
         self.busy = True
-        self.status.set_text("正在更新预览…")
+        if self.built:
+            self.status.set_text("正在更新预览…")
 
         def done(future):
             self.busy = False

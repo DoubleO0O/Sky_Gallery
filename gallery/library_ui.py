@@ -4,7 +4,7 @@ import threading
 
 from .catalog import Catalog, CatalogError
 from .gtk import Gdk, Gio, GLib, Gtk, box, button, label
-from .module_ui import note
+from .gtk import note
 
 
 ERRORS = {

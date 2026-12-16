@@ -48,6 +48,9 @@ def observe(viewer, index, sample, start, reference=False, require_full=True):
                 inputs = [e for e in events if e["event"] == "request"]
                 if inputs:
                     row["dispatch_ms"] = elapsed(start, inputs[0]["ns"])
+                for stage in ("python", "imports", "startup", "widgets", "loaded"):
+                    if event := next((e for e in events if e["event"] == stage), None):
+                        row[stage + "_ms"] = elapsed(start, event["ns"])
         if full:
             if not reference:
                 if (paints[-1]["width"], paints[-1]["height"]) != (4000, 3000):

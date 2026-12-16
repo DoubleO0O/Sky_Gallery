@@ -1,6 +1,6 @@
 """Native settings page and explicit confirmation for each system transaction."""
 from concurrent.futures import CancelledError
-from .gtk import Gdk, GLib, Gtk, box, button, label
+from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note
 from .formats import FORMATS, LEVELS, MODULES, choices, plan_modules, preset
 from .transactions import Control, Failure, MESSAGES, classify, resolve, transact
 
@@ -9,43 +9,6 @@ def size(n):
     if n < 1024:
         return f"{n} B"
     return f"{n / 2**20:.2f} MiB" if n >= 2**20 else f"{n/1024:.1f} KiB"
-
-
-def note(text):
-    return Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=64)
-
-
-def confirm(parent, title, text, yes, callback, *, destructive=False, cancel=None):
-    dialog = Gtk.Window(title=title, modal=True, transient_for=parent, default_width=420)
-    area = box(True, 12, 20)
-    dialog.set_child(area)
-    heading = note(title)
-    heading.add_css_class("title-3")
-    area.append(heading)
-    details = note(text)
-    scroll = Gtk.ScrolledWindow(child=details, propagate_natural_height=True, max_content_height=350)
-    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-    area.append(scroll)
-    row = box()
-    row.set_halign(Gtk.Align.END)
-    area.append(row)
-    stop = Gtk.Button(label="返回")
-    stop.connect("clicked", lambda _: dialog.close())
-    row.append(stop)
-    accept = Gtk.Button(label=yes)
-    accept.add_css_class("destructive-action" if destructive else "suggested-action")
-
-    def proceed(*_):
-        dialog.destroy()
-        callback()
-
-    accept.connect("clicked", proceed)
-    if cancel:
-        dialog.connect("close-request", lambda *_: (cancel(), False)[1])
-    row.append(accept)
-    dialog.present()
-    stop.grab_focus()
-    return dialog
 
 
 class Modules(Gtk.Window):

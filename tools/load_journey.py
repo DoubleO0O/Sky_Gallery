@@ -15,6 +15,41 @@ class Loading(Journey):
         yield from self.wait(lambda: isinstance(self.app.get_active_window(), Window), "window")
         win = self.app.get_active_window()
         yield from self.wait(lambda: bool(win.canvas.frame), "first frame")
+        import sys
+        check("gallery.transactions" not in sys.modules and "gallery.module_ui" not in sys.modules,
+              "module management imported on first paint")
+        check(not win.editor.widget.get_child() and not win.more.get_popover(),
+              "hidden controls constructed on startup")
+        self.record("lazy-controls", editor=False, transactions=False, commands=False)
+        # A synchronous format gate can finish before the first widget exists.
+        # It must reach the window it belongs to and still allow navigation.
+        omitted = self.files/"禁用.webp"
+        from PIL import Image
+        Image.new("RGB", (16, 12), (1, 2, 3)).save(omitted)
+        old = self.app.prefs["formats"]
+        self.app.prefs["formats"] = ["png"]
+        try:
+            other = Window(self.app, [omitted, *self.paths])
+            other.present()
+            yield from self.wait(other.is_active, "first error window")
+            check(not other.pending and not other.canvas.frame and other.prompt.get_visible()
+                  and "WebP" in other.explanation.get_text(), "early module gate")
+            yield from self.capture("00-unavailable")
+            other.manage_modules()
+            yield from self.wait(lambda: other.modules_window and other.modules_window.is_active(),
+                                 "manual component management")
+            check("gallery.transactions" in sys.modules, "module page")
+            other.modules_window.close()
+            other.navigate(1)
+            yield from self.wait(lambda: bool(other.canvas.frame), "recovered after unavailable module")
+            check(other.canvas.frame.pixel(480, 320) == tuple(self.refs[0]["rgba"]), "wrong recovery")
+            other.close()
+            yield from self.wait(win.is_active, "original window")
+            check(win.view.index == 0 and win.canvas.frame.pixel(480, 320) == tuple(self.refs[0]["rgba"]),
+                  "first window changed")
+            self.record("early-gate-recovered", original_unchanged=True)
+        finally:
+            self.app.prefs["formats"] = old
         inputs = verify_inputs(self.photos)
         paths = [self.photos/sample["name"] for sample in inputs]
         block, started = threading.Event(), threading.Event()

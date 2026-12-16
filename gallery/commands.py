@@ -71,13 +71,16 @@ class Commands:
         for key in self.order:
             name, shortcut, icon, fn, _ = self.actions[key]
             self.controls[key] = button(icon, (name+"  "+shortcut).strip(), fn)
-        self.build_menu()
+        self.popover = None
+        self.more.set_create_popup_func(self.build_menu)
         self.arrange(410)
 
     def add(self, key, name, shortcut, icon, callback, words=""):
         self.actions[key] = (name, shortcut, icon+"-symbolic", callback, words)
 
-    def build_menu(self):
+    def build_menu(self, *_):
+        if self.popover:
+            return
         area = box(True, 6, 6)
         self.popover = Gtk.Popover(child=area, has_arrow=True)
         self.more.set_popover(self.popover)
@@ -144,7 +147,8 @@ class Commands:
             self.run(matches[0])
 
     def run(self, name):
-        self.popover.popdown()
+        if self.popover:
+            self.popover.popdown()
         self.win.canvas.grab_focus()
         self.actions[name][3]()
 

@@ -6,7 +6,6 @@ import tempfile
 
 from .engine import DecodeError, decode
 from .formats import FORMATS, MODULES, Inventory, choices, identify, matches, plan_modules
-from .transactions import Failure
 
 
 class Registry:
@@ -77,6 +76,7 @@ class Registry:
                 self.verified.pop(key, None)
 
     def verify(self, key):
+        from .transactions import Failure
         if not self.inventory.available(key):
             raise Failure("M-LOADER")
         module = MODULES[key]
@@ -92,6 +92,7 @@ class Registry:
 
     @staticmethod
     def check_sample(key, path):
+        from .transactions import Failure
         try:
             name = MODULES[key].probe
             frame = decode(path, kind="jpeg" if name == "jpg" else name, metadata=key == "metadata")

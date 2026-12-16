@@ -4,7 +4,7 @@ import math
 from .formats import identify
 from .gtk import GLib, Gtk, Pango, box, button, label
 from .inspection import field_groups, histogram
-from .module_ui import note
+from .gtk import note
 
 
 BACKGROUNDS = ("checker", "white", "black")

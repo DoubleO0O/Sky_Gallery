@@ -14,7 +14,7 @@ from .loader import Cache, Loader, scan_directory
 from .model import View
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
-from .module_ui import Modules, confirm
+from .gtk import confirm
 from .edit_ui import Editor, trash_current
 from .edits import Edit
 from .playback import Playback, Comparison
@@ -36,6 +36,7 @@ class Gallery(Gtk.Application):
         self.catalog_io = ThreadPoolExecutor(max_workers=1, thread_name_prefix="catalog")
 
     def do_startup(self):
+        metrics.emit("startup")
         Gtk.Application.do_startup(self)
         GLib.set_application_name("Sky Gallery")
         provider = Gtk.CssProvider()
@@ -145,22 +146,22 @@ class Gallery(Gtk.Application):
     def open_paths(self, paths):
         window = self.get_active_window()
         if not isinstance(window, Window) or self.prefs.get("mode") == "window":
-            window = Window(self)
-        if paths:
+            window = Window(self, paths)
+        elif paths:
             window.accept(paths)
         window.present()
 
 
 class Window(Gtk.ApplicationWindow):
-    def __init__(self, app):
+    def __init__(self, app, initial=()):
         super().__init__(application=app, title="Sky Gallery")
         self.app = app
         self.settings = app.prefs
         self.loader = Loader(app.cache)
-        self.tabs = []
-        self.view = None
+        self.view = View(list(initial)) if initial else None
+        self.tabs = [self.view] if self.view else []
         self.alive = True
-        self.pending = False
+        self.pending = bool(initial)
         self.render_hit = False
         self.drawn_frame = None
         self.load_number = 0
@@ -174,6 +175,13 @@ class Window(Gtk.ApplicationWindow):
         self.pane_geometry = None
         self.adjusting_panes = False
         self.auto_hidden_library = False
+        # Only the registered GApplication owner dispatches the first file.
+        # Start sandboxed work before the toolbar, canvas and panes are built.
+        # A gate error or an early reply waits until all widgets are available.
+        self.constructing = True
+        self.first_result = None
+        if self.view:
+            self.request_frame()
         self.thumbnails = Thumbnails(self)
         self.remember = app.remember
         self.add_css_class("sky")
@@ -289,6 +297,15 @@ class Window(Gtk.ApplicationWindow):
             self.filmstrip.show(True)
         if self.settings.get("library_visible") and app.registry.enabled("library"):
             self.show_library()
+        self.constructing = False
+        metrics.emit("widgets")
+        if self.view:
+            self.reset_display()
+            if self.first_result:
+                result, self.first_result = self.first_result, None
+                self.loaded(*result)
+            if len(initial) == 1:
+                self.scan(self.view)
 
     def get_library(self):
         if self.library is None:
@@ -375,6 +392,7 @@ class Window(Gtk.ApplicationWindow):
             self.get_library().toggle_favorite()
 
     def manage_modules(self):
+        from .module_ui import Modules
         if not self.modules_window or not self.modules_window.get_visible():
             self.modules_window = Modules(self)
         self.modules_window.present()
@@ -392,7 +410,7 @@ class Window(Gtk.ApplicationWindow):
         return False
 
     def show_side(self, name):
-        if name != "editor":
+        if name != "editor" and self.editor.built:
             self.editor.tool.set_selected(0)
         if name == "info" and self.inspector is None:
             self.inspector = Inspector(self)
@@ -520,9 +538,12 @@ class Window(Gtk.ApplicationWindow):
             self.tabs.append(tab)
         self.activate_tab(tab)
         if len(paths) == 1 and not exact:
-            metrics.emit("scan_begin", number=self.load_number)
-            future = self.app.io.submit(scan_directory, paths[0], extensions(self.app.registry.active_formats))
-            future.add_done_callback(lambda f: GLib.idle_add(self.scanned, tab, f))
+            self.scan(tab)
+
+    def scan(self, tab):
+        metrics.emit("scan_begin", number=self.load_number)
+        future = self.app.io.submit(scan_directory, tab.current, extensions(self.app.registry.active_formats))
+        future.add_done_callback(lambda f: GLib.idle_add(self.scanned, tab, f))
 
     def scanned(self, tab, future):
         if self.alive and any(t is tab for t in self.tabs) and not tab.revision and not future.cancelled():
@@ -628,14 +649,16 @@ class Window(Gtk.ApplicationWindow):
                 window.library.paths_changed(changes)
 
     def show_current(self):
-        self.load_number += 1
-        self.drawn_frame = None
-        metrics.emit("request", index=self.view.index, number=self.load_number, count=len(self.view.files))
-        self.playback.reset_image()
         self.loader.stop("visible")
         self.loader.stop("detail")
         self.loader.stop("prefetch")
         self.pending = True
+        self.reset_display()
+        self.request_frame()
+
+    def reset_display(self):
+        self.drawn_frame = None
+        self.playback.reset_image()
         self.title_text.set_text(self.view.current.name)
         self.set_title(self.view.current.name + " — Sky Gallery")
         self.prompt.set_visible(False)
@@ -646,6 +669,10 @@ class Window(Gtk.ApplicationWindow):
         if self.inspector:
             self.inspector.refresh()
         self.update_status()
+
+    def request_frame(self):
+        self.load_number += 1
+        metrics.emit("request", index=self.view.index, number=self.load_number, count=len(self.view.files))
         if self.view.preview is not None:
             self.loaded(self.view.preview, None, True)
             return
@@ -667,6 +694,10 @@ class Window(Gtk.ApplicationWindow):
         return options
 
     def loaded(self, frame, error, hit):
+        if self.constructing:
+            self.first_result = frame, error, hit
+            return
+        metrics.emit("loaded", number=self.load_number, hit=hit, valid=bool(frame))
         expected = self.view.stamps.get(self.view.current)
         if frame and expected and expected != ",".join(map(str, frame.identity)):
             frame, error = None, "SG-CHANGED"
