@@ -11,7 +11,9 @@ from .loader import Cache, Loader, scan_directory
 from .model import View
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
-from .module_ui import Modules
+from .module_ui import Modules, confirm
+from .edit_ui import Editor, trash_current
+from .edits import Edit
 from . import settings
 
 APP_ID = "io.github.DoubleO0O.SkyGallery"
@@ -65,6 +67,10 @@ class Window(Gtk.ApplicationWindow):
         self.view = None
         self.alive = True
         self.pending = False
+        self.saving = False
+        self.closing_dialog = False
+        self.motion_timer = 0
+        self.slide_timer = 0
         self.notice_timer = 0
         self.direction = 1
         self.modules_window = None
@@ -82,6 +88,10 @@ class Window(Gtk.ApplicationWindow):
         self.header.pack_start(button("go-next-symbolic", "下一张  →", lambda: self.navigate(1)))
         self.more = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="更多")
         self.header.pack_end(self.more)
+        self.header.pack_end(button("document-edit-symbolic", "轻编辑  Ctrl+E", lambda: self.editor.show()))
+        self.header.pack_end(button("object-rotate-right-symbolic", "向右旋转  R",
+                                    lambda: self.editor.apply(Edit("rotate", (90,)))))
+        self.header.pack_end(button("user-trash-symbolic", "移到回收站  Delete", lambda: trash_current(self)))
         self.header.pack_end(button("view-fullscreen-symbolic", "全屏  F11", self.toggle_full))
         self.header.pack_end(button("zoom-fit-best-symbolic", "适应窗口  0", lambda: self.canvas.set_zoom(0)))
         self.header.pack_end(button("zoom-in-symbolic", "放大  +", lambda: self.zoom(1.25)))
@@ -93,9 +103,15 @@ class Window(Gtk.ApplicationWindow):
         self.tabbar.add_css_class("panel")
         self.body.append(self.tabbar)
         self.overlay = Gtk.Overlay(hexpand=True, vexpand=True)
-        self.body.append(self.overlay)
         self.canvas = Canvas(self)
         self.overlay.set_child(self.canvas)
+        self.editor = Editor(self)
+        self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
+        self.split.set_start_child(self.overlay)
+        self.split.set_end_child(self.editor.widget)
+        self.split.set_resize_end_child(False)
+        self.split.set_shrink_end_child(False)
+        self.body.append(self.split)
         self.prompt = box(True, 12, 16)
         self.prompt.set_halign(Gtk.Align.CENTER)
         self.prompt.set_valign(Gtk.Align.CENTER)
@@ -150,11 +166,39 @@ class Window(Gtk.ApplicationWindow):
             self.modules_window = Modules(self)
         self.modules_window.present()
 
+    def require(self, key):
+        registry = self.app.registry
+        if registry.enabled(key):
+            return True
+        title = MODULES[key].title
+        if registry.available(key):
+            detail = f"“{title}”已安装但尚未启用。请在“功能与安装”中打开开关并应用。"
+        else:
+            detail = f"这项操作需要“{title}”。请在“功能与安装”中检查并安装组件。"
+        confirm(self, title, detail, "格式与组件", self.manage_modules)
+        return False
+
+    def show_side(self, name):
+        self.editor.widget.set_visible(name == "editor")
+        if name == "editor":
+            self.split.set_position(max(80, self.get_width()-300))
+
+    def pause_motion(self):
+        for timer in (self.motion_timer, self.slide_timer):
+            if timer:
+                GLib.source_remove(timer)
+        self.motion_timer = self.slide_timer = 0
+
+    def update_panels(self):
+        self.editor.refresh()
+
     def modules_changed(self):
         self.app.cache.clear()
         for win in self.app.get_windows():
             if isinstance(win, Window) and win.alive:
                 win.loader.stop("prefetch")
+                if not self.app.registry.enabled("editor"):
+                    win.editor.hide()
                 if win.view:
                     win.show_current()
                 else:
@@ -166,6 +210,10 @@ class Window(Gtk.ApplicationWindow):
         popover = Gtk.Popover(child=panel)
         self.more.set_popover(popover)
         for name, action in [("打开图片…", self.choose), ("原始大小    1", lambda: self.canvas.set_zoom(1)),
+                             ("轻编辑    Ctrl+E", self.editor.show),
+                             ("另存与压缩…    Ctrl+S", self.editor.save),
+                             ("批量处理…    Ctrl+B", self.editor.batch),
+                             ("移到回收站…", lambda: trash_current(self)),
                              ("格式与组件…", self.manage_modules),
                              ("新建窗口", lambda: Window(self.app).present()),
                              ("关闭标签    Ctrl+W", self.close_tab)]:
@@ -196,7 +244,8 @@ class Window(Gtk.ApplicationWindow):
 
     def accept(self, paths, *, force_tab=False, exact=False, index=0):
         tab = View(list(paths), index=index)
-        if self.view and not self.view.edits and not force_tab and self.settings.get("mode") != "tab":
+        if (self.view and not self.view.edits and not self.editor.busy and not self.saving
+                and not force_tab and self.settings.get("mode") != "tab"):
             self.tabs[self.tabs.index(self.view)] = tab
         else:
             self.tabs.append(tab)
@@ -206,7 +255,7 @@ class Window(Gtk.ApplicationWindow):
             future.add_done_callback(lambda f: GLib.idle_add(self.scanned, tab, f))
 
     def scanned(self, tab, future):
-        if self.alive and any(t is tab for t in self.tabs) and not future.cancelled():
+        if self.alive and any(t is tab for t in self.tabs) and not tab.revision and not future.cancelled():
             try:
                 tab.files, tab.index = future.result()
             except OSError:
@@ -216,6 +265,7 @@ class Window(Gtk.ApplicationWindow):
                 self.prefetch()
 
     def activate_tab(self, tab):
+        self.pause_motion()
         self.view = tab
         self.rebuild_tabs()
         self.show_current()
@@ -226,19 +276,66 @@ class Window(Gtk.ApplicationWindow):
         self.tabbar.set_visible(len(self.tabs) > 1)
         for tab in self.tabs:
             b = Gtk.ToggleButton(active=self.view is tab, hexpand=True)
-            b.set_child(label(tab.current.name))
+            b.set_child(label(("●  " if tab.edits else "") + tab.current.name))
             b.connect("clicked", lambda _, t=tab: self.activate_tab(t))
             self.tabbar.append(b)
         self.tabbar.append(button("window-close-symbolic", "关闭标签", self.close_tab))
 
     def close_tab(self):
+        if self.editor.busy or self.saving:
+            self.notify_user("请等待当前操作完成")
+            return
         if not self.view or len(self.tabs) == 1:
             self.close()
         elif self.view.edits:
-            self.notify_user("请先导出或撤销编辑")
+            tab = self.view
+            def discard():
+                if tab in self.tabs:
+                    self.tabs.remove(tab)
+                    self.activate_tab(self.tabs[-1])
+            confirm(self, "关闭未保存的标签？", "返回可继续编辑或另存。放弃后无法恢复草稿。",
+                    "放弃并关闭", discard, destructive=True)
         else:
             self.tabs.remove(self.view)
             self.activate_tab(self.tabs[-1])
+
+    def paths_changed(self, changes):
+        self.app.cache.clear()
+        for window in self.app.get_windows():
+            if not isinstance(window, Window) or not window.alive:
+                continue
+            for tab in list(window.tabs):
+                if not any(p in changes for p in tab.files):
+                    continue
+                new = changes.get(tab.current, tab.current)
+                tab.files = [changes.get(p, p) for p in tab.files if changes.get(p, p) is not None]
+                tab.revision += 1
+                if not tab.files:
+                    window.tabs.remove(tab)
+                else:
+                    tab.index = tab.files.index(new) if new in tab.files else min(tab.index, len(tab.files)-1)
+                    if not new:
+                        tab.part = 0
+                        tab.clear_history()
+                        tab.fit()
+            if window.tabs:
+                window.activate_tab(window.view if window.view in window.tabs else window.tabs[-1])
+            else:
+                window.loader.stop("visible")
+                window.loader.stop("prefetch")
+                window.pause_motion()
+                window.view = None
+                window.pending = False
+                window.canvas.display(None)
+                window.status.set_visible(False)
+                window.headline.set_text("天空画廊")
+                window.explanation.set_text("拖入图片，或从文件夹中选择")
+                window.symbol.set_from_icon_name("image-x-generic-symbolic")
+                window.title_text.set_text("Sky Gallery")
+                window.set_title("Sky Gallery")
+                window.prompt.set_visible(True)
+                window.editor.hide()
+                window.rebuild_tabs()
 
     def show_current(self):
         self.loader.stop("visible")
@@ -250,6 +347,9 @@ class Window(Gtk.ApplicationWindow):
         self.pixel_text.set_text("")
         self.canvas.display(None)
         self.update_status()
+        if self.view.preview is not None:
+            self.loaded(self.view.preview, None, True)
+            return
         if error := self.app.registry.gate(self.view.current):
             self.loaded(None, error, False)
             return
@@ -284,6 +384,7 @@ class Window(Gtk.ApplicationWindow):
                 self.app.registry.accepted(fmt.module)
             self.prefetch()
         self.update_status()
+        self.update_panels()
 
     def prefetch(self):
         if self.pending or not self.view:
@@ -295,7 +396,7 @@ class Window(Gtk.ApplicationWindow):
                 self.loader.load("prefetch", path, **self.decode_options(path))
 
     def navigate(self, amount):
-        if not self.view:
+        if not self.view or self.editor.busy or self.saving:
             return
         if self.view.step(amount):
             self.direction = 1 if amount > 0 else -1
@@ -312,7 +413,7 @@ class Window(Gtk.ApplicationWindow):
         self.position.set_text(f"{self.view.index + 1} / {len(self.view.files)}")
         frame = self.canvas.frame
         if frame:
-            w, h = frame.info["source"]
+            w, h = frame.info.get("rendered", frame.info["source"])
             self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB")
             self.zoom_text.set_text(f"{self.canvas.scale():.0%}")
         else:
@@ -357,9 +458,14 @@ class Window(Gtk.ApplicationWindow):
             return False
         if state & Gdk.ModifierType.CONTROL_MASK:
             bindings = {Gdk.KEY_o: self.choose, Gdk.KEY_w: self.close_tab,
+                        Gdk.KEY_e: self.editor.show, Gdk.KEY_s: self.editor.save,
+                        Gdk.KEY_b: self.editor.batch, Gdk.KEY_z: lambda: self.editor.history(False),
+                        Gdk.KEY_y: lambda: self.editor.history(True),
                         Gdk.KEY_comma: self.manage_modules}
         else:
             bindings = {Gdk.KEY_Right: lambda: self.navigate(1), Gdk.KEY_Left: lambda: self.navigate(-1),
+                        Gdk.KEY_r: lambda: self.editor.apply(Edit("rotate", (90,))),
+                        Gdk.KEY_Delete: lambda: trash_current(self),
                         Gdk.KEY_0: lambda: self.canvas.set_zoom(0), Gdk.KEY_1: lambda: self.canvas.set_zoom(1),
                         Gdk.KEY_plus: lambda: self.zoom(1.25), Gdk.KEY_equal: lambda: self.zoom(1.25),
                         Gdk.KEY_minus: lambda: self.zoom(0.8), Gdk.KEY_F11: self.toggle_full,
@@ -374,9 +480,26 @@ class Window(Gtk.ApplicationWindow):
             self.canvas.magnify(False)
 
     def close_request(self, *_):
-        if any(tab.edits for tab in self.tabs):
-            self.notify_user("请先保存或撤销编辑")
+        if self.editor.busy or self.saving or self.app.registry.running:
+            self.notify_user("请等待操作完成或从任务窗口取消")
+            return True
+        dirty = [tab for tab in self.tabs if tab.edits]
+        if dirty:
+            if not self.closing_dialog:
+                self.closing_dialog = True
+                def discard():
+                    self.closing_dialog = False
+                    for tab in dirty:
+                        tab.clear_history()
+                    self.close()
+                confirm(self, "仍有未保存的编辑", f"此窗口有 {len(dirty)} 个草稿。返回可继续编辑或另存。"
+                        "放弃后无法恢复草稿。", "放弃并退出", discard, destructive=True,
+                        cancel=lambda: setattr(self, "closing_dialog", False))
             return True
         self.alive = False
+        self.pause_motion()
+        if self.notice_timer:
+            GLib.source_remove(self.notice_timer)
+            self.notice_timer = 0
         self.loader.close()
         return False

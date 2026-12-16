@@ -15,3 +15,17 @@ window.sky { background: #1d1f24; color: #edeff3; }
 .sky.light headerbar, .sky.light .panel, .sky.light .strip { background: #fafbfc; color: #1c2530; }
 .sky.light .meta { color: #556072; }
 .sky.compact button.flat { min-height: 22px; min-width: 22px; padding: 2px; }
+.sky headerbar windowcontrols button { color: inherit; }
+.sky:not(.light) .panel button:not(.flat):not(.suggested-action):not(.destructive-action),
+.sky:not(.light) .panel spinbutton, .sky:not(.light) .panel entry {
+  color: #eef2f9; background: #353a43; border: 1px solid #474d58;
+  box-shadow: none; text-shadow: none; border-radius: 7px;
+}
+.sky:not(.light) .panel button:checked { background: #405e88; }
+.sky:not(.light) .panel separator { background-color: #40454e; }
+.sky:not(.light) .panel button:not(.flat):hover { background-color: #495365; }
+.sky:not(.light) .panel popover contents { background: #2c3037; color: #f3f5fa; }
+.sky:not(.light) paned > separator { background: #424852; }
+.sky:not(.light) .panel button.suggested-action { background: #91baff; color: #14243d; border: 0; text-shadow: none; }
+.sky .panel button { padding: 6px 9px; }
+.sky .panel button.flat { padding: 4px; }

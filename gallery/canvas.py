@@ -10,6 +10,7 @@ class Canvas(Gtk.DrawingArea):
         self.parent = parent
         self.update_property([Gtk.AccessibleProperty.LABEL], ["图片画布"])
         self.set_draw_func(self.draw)
+        self.connect("resize", lambda *_: self.parent.update_status() if self.frame else None)
         self.frame = self.bitmap = None
         self.pointer = None
         self.temporary = None
@@ -21,6 +22,8 @@ class Canvas(Gtk.DrawingArea):
         drag = Gtk.GestureDrag.new()
         drag.connect("drag-begin", self.begin_drag)
         drag.connect("drag-update", self.move_drag)
+        drag.connect("drag-end", self.end_drag)
+        self.edit_drag = False
         self.add_controller(drag)
         motion = Gtk.EventControllerMotion.new()
         motion.connect("motion", self.motion)
@@ -37,6 +40,9 @@ class Canvas(Gtk.DrawingArea):
         self.add_controller(click)
 
     def display(self, frame):
+        if self.temporary and frame is not self.frame:
+            original, original.zoom, original.dx, original.dy = self.temporary
+            self.temporary = None
         self.frame = frame
         self.bitmap = pixbuf(frame) if frame else None
         self.queue_draw()
@@ -78,6 +84,8 @@ class Canvas(Gtk.DrawingArea):
         Gdk.cairo_set_source_pixbuf(ctx, self.bitmap, 0, 0)
         ctx.get_source().set_filter(cairo.FILTER_NEAREST if scale >= 1 else cairo.FILTER_BILINEAR)
         ctx.paint()
+        if hasattr(self.parent, "editor"):
+            self.parent.editor.preview(ctx, scale)
         ctx.restore()
 
     def set_zoom(self, target, pointer=None):
@@ -107,16 +115,27 @@ class Canvas(Gtk.DrawingArea):
                 self.set_zoom(self.scale() * pow(1.2, max(-4, min(4, -dy))), self.pointer)
         return True
 
-    def begin_drag(self, _g, _x, _y):
+    def begin_drag(self, _g, x, y):
         self.grab_focus()
         if self.frame:
+            self.start_xy = (x, y)
+            self.edit_drag = hasattr(self.parent, "editor") and self.parent.editor.drag_start(x, y)
             self.pan = self.parent.view.dx, self.parent.view.dy
 
     def move_drag(self, _g, dx, dy):
+        if self.edit_drag:
+            self.parent.editor.drag_to(self.start_xy[0]+dx, self.start_xy[1]+dy)
+            return
         if self.frame:
             self.parent.view.dx = self.pan[0] + dx
             self.parent.view.dy = self.pan[1] + dy
             self.changed()
+
+    def end_drag(self, _g, dx, dy):
+        if self.edit_drag:
+            self.edit_drag = False
+            self.parent.editor.drag_to(self.start_xy[0]+dx, self.start_xy[1]+dy)
+            self.parent.editor.drag_end()
 
     def motion(self, _c, x, y):
         self.pointer = (x, y)

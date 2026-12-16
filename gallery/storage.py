@@ -327,7 +327,8 @@ def batch_plan(inputs, directory, prefix, start=1, extension=None):
     used = set()
     for n, item in enumerate(inputs, start):
         source = _path(item)
-        target = _path(Path(directory) / f"{prefix}{n:03}.{extension or source.suffix[1:]}")
+        folder = source.parent if directory is None else Path(directory)
+        target = _path(folder / f"{prefix}{n:03}.{extension or source.suffix[1:]}")
         conflict = ""
         expected = ()
         try:

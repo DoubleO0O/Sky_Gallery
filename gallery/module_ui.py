@@ -259,6 +259,9 @@ class Modules(Gtk.Window):
             self.apply_checked()
 
     def apply_checked(self):
+        if any(tab.edits for window in self.host.app.get_windows() for tab in getattr(window, "tabs", [])):
+            self.message.set_text("有未保存的草稿，请先另存或放弃编辑，再更改组件。")
+            return
         self.applying = True
         self.registry.probe()
         self.pending = [k for k in plan_modules(self.selection, self.features)[0]

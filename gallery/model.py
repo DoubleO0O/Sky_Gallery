@@ -16,6 +16,13 @@ class View:
     redo: list = field(default_factory=list)
     session: str = ""
     revision: int = 0
+    original: object = None
+    preview: object = None
+
+    def clear_history(self):
+        self.edits.clear()
+        self.redo.clear()
+        self.original = self.preview = None
 
     def __post_init__(self):
         if not 0 <= self.index < len(self.files):
@@ -50,7 +57,7 @@ class View:
             return False
         self.index = target
         self.part = 0
-        self.redo.clear()
+        self.clear_history()
         if not self.lock:
             self.fit()
         return True
