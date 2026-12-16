@@ -125,13 +125,14 @@ def decode(path, *, part=0, edge=0, cancel=None, following=None, **options):
                 if len(data) != expected:
                     raise DecodeError("SG-WIRE")
                 extra = []
-                for index, (delay, alpha) in enumerate(timing, part+1):
-                    if type(delay) is not int or type(alpha) is not bool or delay < 0:
+                for index, (delay, alpha, transparent) in enumerate(timing, part+1):
+                    if (type(delay) is not int or type(alpha) is not bool or delay < 0
+                            or type(transparent) is not bool or transparent and not alpha):
                         raise DecodeError("SG-WIRE")
                     pixels = child.stdout.read(expected)
                     if len(pixels) != expected:
                         raise DecodeError("SG-WIRE")
-                    more = dict(info, part=index, delay=delay, alpha=alpha)
+                    more = dict(info, part=index, delay=delay, alpha=alpha, transparent=transparent)
                     extra.append(Frame(width, height, pixels, more, before))
                 if child.stdout.read(1) or child.wait() != 0:
                     raise DecodeError("SG-WIRE")

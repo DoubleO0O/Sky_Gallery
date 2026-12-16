@@ -21,7 +21,9 @@ import zlib
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gallery.engine import decode, DecodeError
+if __name__ == "__main__" and "--installed" in sys.argv[1:]:
+    sys.path.insert(0, "/usr/lib/sky-gallery")
+from gallery.engine import binary, decode, DecodeError
 from gallery.formats import identify
 from tools.acceptance import LEVELS
 from tools.probes import SIZE, RGB, payload, sample
@@ -124,7 +126,7 @@ def create(folder, name, suffix, raw):
     path = folder / ("valid." + suffix)
     values = dict(origin="tools/fixture_matrix.py", rights="original test data",
                   dimensions=SIZE, count=1, colors=[RGB], tolerance=2,
-                  orientation=1, alpha=False, frames=1, pages=1)
+                  orientation=1, alpha=False, alpha_range=[255, 255], frames=1, pages=1)
     anim = name in ("GIF动画", "APNG", "动态WebP", "动态AVIF")
     multiple = name.startswith("多页")
     archive = suffix in ("zip", "rar", "7z", "cbz", "cbr")
@@ -220,7 +222,11 @@ def create(folder, name, suffix, raw):
             frames[0].putpixel((0, 0), (*RGB, 0))
             values["alpha"] = True
             values["corner_alpha"] = 0
+            values["alpha_range"] = [0, 255]
         frames[0].save(path, format=fmt, **params)
+    # ImageMagick png32 and Ghostscript pngalpha always produce a rendered
+    # alpha channel. Its presence does not mean that the input is translucent.
+    values["rendered_alpha"] = values["alpha"] or suffix in ("psd", "psb", "xcf", "eps", "exr", "hdr")
     bad = folder/("damaged."+suffix)
     bad.write_bytes(path.read_bytes()[:6] + b"\0\xffBROKEN")
     values.update(name=name, suffix=suffix, good=digest(path), bad=digest(bad))
@@ -286,6 +292,15 @@ def verify(path, row):
         data = dict(dimensions=[frame.width, frame.height], rgb=rgb, route=info["route"],
                     count=info["parts"], delay=info["delay"], loop=info["loop"], alpha=info["alpha"],
                     rgba_sha256=hashlib.sha256(frame.rgba).hexdigest())
+        data.update(orientation=info["orientation"], transparent=info["transparent"],
+                    alpha_range=list(Image.frombytes("RGBA", (frame.width, frame.height), frame.rgba)
+                                     .getchannel("A").getextrema()), part=info["part"], media=info["media"])
+        if "item" in info:
+            data["item"] = info["item"]
+        if info["part"] != index or data["alpha_range"] != row["alpha_range"]:
+            raise AssertionError("page identity or transparent pixels")
+        if data["alpha"] != row["rendered_alpha"] or data["transparent"] != (row["alpha_range"][0] < 255):
+            raise AssertionError("alpha channel or flattening warning")
         if list(row["dimensions"]) != data["dimensions"] or row["count"] != info["parts"]:
             raise AssertionError(f"geometry {data['dimensions']} {info['parts']}")
         if row["colors"]:
@@ -326,8 +341,12 @@ def check(dest, manifest, keys, output=None):
         try:
             if row.get("blocked"):
                 raise ValueError("missing fixture")
-            assert digest(path) == row["good"] and digest(bad) == row["bad"]
+            result.update(good=digest(path), bad=digest(bad))
+            if result["good"] != row["good"] or result["bad"] != row["bad"]:
+                raise AssertionError("fixture identity")
             result["valid"] = verify(path, row)
+            if digest(path) != row["good"]:
+                raise AssertionError("modified input")
         except Exception as err:
             result["error"] = type(err).__name__ + " " + str(err)[:120]
         if bad.exists() and not row.get("blocked"):
@@ -337,7 +356,8 @@ def check(dest, manifest, keys, output=None):
             except DecodeError as err:
                 result["corrupt"] = str(err)
                 recovery = decode(dest/"F1-02-1/valid.png", kind="png")
-                result["recover"] = recovery.pixel(48, 32) == (*RGB, 255)
+                result["recovery_rgba"] = recovery.pixel(48, 32)
+                result["recover"] = result["recovery_rgba"] == (*RGB, 255) and digest(bad) == row["bad"]
         results[key] = result
         print(key, row["name"], result.get("error", "valid"), result.get("corrupt", "-"),
               result.get("recover", "-"), flush=True)
@@ -355,6 +375,7 @@ if __name__ == "__main__":
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--generate-only", action="store_true")
+    parser.add_argument("--installed", action="store_true", help="Require the installed application and worker")
     args = parser.parse_args()
     root = args.directory.resolve()
     if args.raw:
@@ -364,4 +385,20 @@ if __name__ == "__main__":
     else:
         rows = json.loads((root/"manifest.json").read_text())
     if not args.generate_only:
+        if args.installed:
+            if binary() != "/usr/bin/sky-gallery" or args.only or not args.output:
+                sys.exit("Use installed packages and a separate output for the entire matrix")
+            stamp = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
+            source = stamp.read_text().strip()
+            version = run("pacman", "-Q", "sky-gallery", capture=True).decode().split()[1]
+            receipt = args.output.with_suffix(".installed.json")
+            if receipt.exists() or args.output.exists():
+                sys.exit("Use new output paths")
+            status = check(root, rows, None, args.output)
+            if stamp.read_text().strip() != source:
+                sys.exit("Installed build changed")
+            receipt.write_text(json.dumps(dict(source=source, version=version, worker=binary(),
+                                                manifest=digest(root/"manifest.json"), results=digest(args.output),
+                                                status=status)))
+            sys.exit(status)
         sys.exit(check(root, rows, args.only, args.output))

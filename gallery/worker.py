@@ -119,6 +119,14 @@ def standard(stream, request, header):
     return im
 
 
+def rendered(im, header):
+    result = im if im.mode == "RGBA" else im.convert("RGBA")
+    # Some renderers always produce an RGBA intermediate. A channel alone
+    # does not imply that exporting this particular frame will flatten pixels.
+    header["transparent"] = bool(header["alpha"] and result.getchannel("A").getextrema()[0] < 255)
+    return result
+
+
 def upcoming(image, header, request):
     """Keep a small run of frames in one decoder, never a whole unbounded movie."""
     pixels = image.width * image.height
@@ -134,8 +142,8 @@ def upcoming(image, header, request):
             break
         details = {}
         result = managed(image, details, request.get("color", True))
-        extras.append(result.convert("RGBA").tobytes())
-        timing.append([int(image.info.get("duration", 0) or 0), details["alpha"]])
+        extras.append(rendered(result, details).tobytes())
+        timing.append([int(image.info.get("duration", 0) or 0), details["alpha"], details["transparent"]])
     header["following"] = timing
     return extras
 
@@ -168,7 +176,7 @@ def read_image(request):
             im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
         sequence = im
         im = managed(im, header, request.get("color", True))
-        result = im if im.mode == "RGBA" else im.convert("RGBA")
+        result = rendered(im, header)
         if request.get("histogram"):
             header["histogram"] = result.convert("RGB").histogram()
         header.update(width=result.width, height=result.height)

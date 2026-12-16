@@ -127,8 +127,9 @@ def apply_edits(frame, edits, cancel=None):
         if cancel is not None and cancel.is_set():
             raise InterruptedError
         im = _apply(im, edit)
+    transparent = im.getchannel("A").getextrema()[0] != 255
     info = dict(frame.info, edited=True, rendered=list(im.size),
-                alpha=im.getextrema()[3][0] != 255)
+                alpha=bool(frame.info.get("alpha") or transparent), transparent=transparent)
     if "histogram" in info:
         info["histogram"] = im.convert("RGB").histogram()
     return replace(frame, width=im.width, height=im.height, rgba=im.tobytes(), info=info)
@@ -137,7 +138,7 @@ def apply_edits(frame, edits, cancel=None):
 def loss_notes(frame, fmt):
     info = frame.info
     loss = []
-    if fmt in ("jpg", "jpeg") and info.get("alpha"):
+    if fmt in ("jpg", "jpeg") and info.get("transparent", info.get("alpha")):
         loss.append("JPEG 不支持透明度，透明区域将铺为白色。")
     if info.get("parts", 1) > 1:
         label = "动画帧" if info.get("media") == "animation" else "页面或条目"

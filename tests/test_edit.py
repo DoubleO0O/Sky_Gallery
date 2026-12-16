@@ -87,6 +87,36 @@ class Editor(unittest.TestCase):
         self.assertLess(dark.pixel(5, 5)[0], 135)
         self.assertEqual(dark.pixel(119, 79)[3], 0)
 
+    def test_opaque_channel_does_not_warn_of_transparent_pixels(self):
+        opaque = self.root/"不透明.png"
+        im = Image.new("RGBA", (120, 80), (7, 40, 120, 255))
+        im.save(opaque)
+        frame = decode(opaque, kind="png")
+        self.assertTrue(frame.info["alpha"])
+        self.assertNotIn("透明区域", "".join(loss_notes(frame, "jpeg")))
+        self.assertFalse(frame.info["transparent"])
+        im.putpixel((2, 2), (1, 2, 3, 250))
+        im.save(opaque)
+        translucent = decode(opaque, kind="png")
+        self.assertTrue(translucent.info["transparent"])
+        self.assertIn("透明区域", "".join(loss_notes(translucent, "jpeg")))
+        cropped = apply_edits(translucent, [Edit("crop", (10, 10, 30, 30))])
+        self.assertFalse(cropped.info["transparent"])
+        self.assertNotIn("透明区域", "".join(loss_notes(cropped, "jpeg")))
+
+    def test_preloaded_animation_checks_alpha_on_each_frame(self):
+        movie = self.root/"逐帧.png"
+        images = [Image.new("RGBA", (16, 12), (i*70, 32, 150, 255)) for i in range(3)]
+        images[1].putpixel((9, 7), (90, 60, 87, 80))
+        images[0].save(movie, save_all=True, append_images=images[1:], duration=150, loop=0)
+        upcoming = []
+        start = decode(movie, kind="apng", following=upcoming)
+        frames = [start, *upcoming]
+        self.assertEqual([f.pixel(9, 7)[3] for f in frames], [255, 80, 255])
+        self.assertEqual([f.info["transparent"] for f in frames], [False, True, False])
+        self.assertEqual(["透明区域" in "".join(loss_notes(f, "jpeg")) for f in frames],
+                         [False, True, False])
+
     def test_quality_metadata_and_alpha_warnings(self):
         self.assertIn("透明", "".join(loss_notes(self.frame, "jpeg")))
         other = dict(self.frame.info, icc="sRGB", parts=3, embedded_metadata=True, media="animation")

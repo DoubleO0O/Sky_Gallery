@@ -80,7 +80,9 @@ def field_groups(frame):
     if info.get("item"):
         details.append(("条目", safe_text(info["item"])))
     yield "图像", details
-    color = [("透明通道", "有" if info["alpha"] else "无")]
+    color = [("画面透明通道", "有" if info["alpha"] else "无")]
+    if "transparent" in info and not info.get("preview"):
+        color.append(("透明像素", "有" if info["transparent"] else "无"))
     if desc := info.get("icc"):
         color.append(("ICC", safe_text(desc)))
     if state := info.get("color"):
