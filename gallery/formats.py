@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from functools import cached_property
 import json
+import re
 import shutil
 
 LEVELS = ("常规", "高级", "专业", "终极", "全部")
@@ -128,29 +129,47 @@ def plan_modules(selected, features=()):
     return sorted(modules), sorted(deps)
 
 
+def file_stamp(path):
+    try:
+        entry = path.stat()
+        return entry.st_dev, entry.st_ino, entry.st_size, entry.st_mtime_ns, entry.st_ctime_ns
+    except OSError:
+        return None
+
+
 class Inventory:
     def __init__(self, directory=None):
         self.directory = directory or Path(__file__).resolve().parent.parent / "modules"
         self.source = (self.directory.parent / "Cargo.toml").is_file() and directory is None
+        self.managed = self.directory == Path("/usr/lib/sky-gallery/modules")
         self.installed = {}
         self.broken = {}
+        self.stamps = {}
         self.probe()
 
     def probe(self):
         installed = {}
         broken = {}
+        stamps = {}
         for module in MODULES.values():
             manifest = self.directory / (module.key + ".json")
-            if manifest.is_file():
+            example = self.directory / (module.key + "." + module.probe)
+            stamps[module.key] = file_stamp(manifest), file_stamp(example)
+            if stamps[module.key][0]:
                 try:
+                    if not manifest.is_file() or manifest.is_symlink() or stamps[module.key][0][2] > 4096:
+                        raise ValueError
                     data = json.loads(manifest.read_text())
-                    if data["module"] != module.key or data["abi"] != 1 or not data["version"]:
+                    if (data["module"] != module.key or data["abi"] != 1
+                            or not re.fullmatch(r"[a-zA-Z0-9._+:-]{1,100}", data["version"])):
                         raise ValueError
                     installed[module.key] = data["version"]
                     missing = [t for f in module.formats for t in f.tools if not shutil.which(t)]
                     if missing:
                         broken[module.key] = "缺少 " + "、".join(sorted(set(missing)))
-                except (ValueError, KeyError, TypeError, OSError):
+                    if self.managed and (not example.is_file() or example.is_symlink()):
+                        broken[module.key] = "验证样本缺失"
+                except (ValueError, KeyError, TypeError, OSError, RecursionError):
                     broken[module.key] = "组件信息不完整"
             elif self.source:
                 # Source builds run the implementations directly. System installs
@@ -158,6 +177,30 @@ class Inventory:
                 installed[module.key] = "源码"
         self.installed = installed
         self.broken = broken
+        self.stamps = stamps
+
+    def system_probe(self):
+        """Use the package database even when a manifest was accidentally removed."""
+        if not self.managed:
+            return
+        from .transactions import Failure, invoke
+        if Path("/var/lib/pacman/db.lck").exists():
+            raise Failure("M-LOCK")
+        rows = invoke(["/usr/bin/pacman", "-Q"]).splitlines()
+        db = dict(line.split(" ", 1) for line in rows if " " in line)
+        if Path("/var/lib/pacman/db.lck").exists():
+            raise Failure("M-LOCK")
+        for key, module in MODULES.items():
+            actual = db.get(module.package)
+            if actual != self.installed.get(key):
+                self.broken[key] = "包数据库与组件文件不一致"
+                if actual:
+                    self.installed[key] = actual
+                else:
+                    self.installed.pop(key, None)
+            elif actual and actual != db.get("sky-gallery"):
+                self.broken[key] = "组件与核心版本不一致"
+        return db.get("sky-gallery")
 
     def available(self, key):
         return key in self.installed and key not in self.broken

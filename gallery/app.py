@@ -14,6 +14,7 @@ from .loader import Cache, Loader, scan_directory
 from .model import View
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
+from .module_watch import ModuleWatch
 from .gtk import confirm
 from .edit_ui import Editor, trash_current
 from .edits import Edit
@@ -29,6 +30,7 @@ class Gallery(Gtk.Application):
         self.prefs = settings.read()
         self.preference_writer = settings.Preferences()
         self.preference_timer = 0
+        self.saving_modules = False
         self.registry = Registry(self.prefs)
         self.cache = Cache()
         self.thumb_cache = Cache(24 << 20)
@@ -46,6 +48,7 @@ class Gallery(Gtk.Application):
         self.apply_layout()
         self.monitor = Gio.MemoryMonitor.dup_default()
         self.monitor.connect("low-memory-warning", self.release_cache)
+        self.module_watch = ModuleWatch(self)
         if metrics.FD is not None:
             GLib.timeout_add_seconds(5, self.counters)
 
@@ -100,6 +103,7 @@ class Gallery(Gtk.Application):
                     w.library.sync_active()
 
     def do_shutdown(self):
+        self.module_watch.stop()
         if self.preference_timer:
             GLib.source_remove(self.preference_timer)
             self.preference_timer = 0
@@ -120,6 +124,8 @@ class Gallery(Gtk.Application):
         self.preference_timer = GLib.timeout_add(350, self.save_preferences)
 
     def save_preferences(self):
+        if self.saving_modules:
+            return GLib.SOURCE_CONTINUE
         self.preference_timer = 0
         self.hold()
 
@@ -393,6 +399,11 @@ class Window(Gtk.ApplicationWindow):
 
     def manage_modules(self):
         from .module_ui import Modules
+        for window in self.app.get_windows():
+            dialog = getattr(window, "modules_window", None)
+            if dialog and dialog.get_visible():
+                dialog.present()
+                return
         if not self.modules_window or not self.modules_window.get_visible():
             self.modules_window = Modules(self)
         self.modules_window.present()
@@ -461,6 +472,10 @@ class Window(Gtk.ApplicationWindow):
         for win in self.app.get_windows():
             if isinstance(win, Window) and win.alive:
                 win.loader.stop("prefetch")
+                if (win.editor.busy or win.saving or any(tab.edits for tab in win.tabs)
+                        or (win.library and {"modify", "organize"} & win.library.jobs.keys())):
+                    win.notify_user("检测到组件变化。已保留草稿与进行中的任务，请在保存后重新检测。")
+                    continue
                 win.filmstrip.clear()
                 win.thumbnails.clear("library")
                 win.reference.close()
@@ -888,6 +903,9 @@ class Window(Gtk.ApplicationWindow):
             self.canvas.magnify(False)
 
     def close_request(self, *_):
+        if self.modules_window and self.modules_window.get_visible():
+            self.modules_window.present()
+            return True
         if self.library and {"modify", "organize"} & self.library.jobs.keys():
             self.notify_user("正在保存图库标记，请稍候再关闭")
             return True

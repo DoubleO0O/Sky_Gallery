@@ -39,3 +39,9 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark
 在独立 Arch 会话中运行 `tools/inspect_journey.py`，加 `--matrix` 指向 `tools/fixture_matrix.py` 的已核验样本。需要 ExifTool、ImageMagick、Ghostscript 的系统 ICC 配置、RAW、HDR 和专业信息组件。检查方向、定位符号、直方图、颜色与透明度、RAW 两条解码路径及 SDR 标识。生成的定位值为合成数据，日志只记断言结果。
 
 `tools/library_journey.py` 使用相同隔离入口，验证拒绝与批准索引、相册、标签、收藏、评分、组合筛选、重复与相似、缩略图和播放器启动。只在隔离证据目录配置临时 FFplay 关联。两条图形流程验证成品时均加 `--installed`。仅在专用来宾中用 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py` 检查私有挂载空间中的实际卸载、同名替换和重新挂载。内存卷测试与可移动设备测试分别记录。
+
+## 组件与授权
+
+在相同的专用会话入口运行 `tools/module_journey.py`，安装态加 `--installed`。检查格式搜索和降级、空选择返回、取消、开关前后的格式子集、图库资源释放、其他窗口草稿保护。用 `tools/auth_journey.py` 在有本地登录和 Polkit 代理的隔离 Arch 桌面检查拒绝、手动重试、移除和重装。临时测试登录仅由测试环境提供，不能提交、打包或写入日志。需要实际执行的系统命令包括 `pacman -Qkk`，还需对照系统事务记录和实际样本。
+
+开发构建 0.1.0-7 的真实授权流程中，拒绝后版本未变。重试批准后系统仅移除和重装指定组件各一次。安装确认显示命中缓存，核验前未跳过摘要和签名检查。检查普通位图组件、共享依赖、原图、个人选择和实图验证均正常。此记录不能替代后续候选重测。

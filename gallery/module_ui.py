@@ -2,7 +2,7 @@
 from concurrent.futures import CancelledError
 from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note
 from .formats import FORMATS, LEVELS, MODULES, choices, plan_modules, preset
-from .transactions import Control, Failure, MESSAGES, classify, resolve, transact
+from .transactions import Control, Failure, MESSAGES, classify, resolve
 
 
 def size(n):
@@ -17,10 +17,13 @@ class Modules(Gtk.Window):
                          default_width=660, default_height=660)
         self.host = parent
         self.registry = parent.app.registry
-        self.registry.probe()
+        self.watch = parent.app.module_watch
         self.io = parent.app.io
         self.selection = self.registry.formats.copy()
         self.features = self.registry.features.copy()
+        self.previous = dict(parent.settings.get("previous_formats", {}))
+        self.removed = set()
+        self.before_choice = None
         self.pending = []
         self.applying = False
         self.control = None
@@ -137,8 +140,11 @@ class Modules(Gtk.Window):
         self.save.connect("clicked", lambda _: self.apply())
         actions.append(self.save)
         self.sync()
+        self.watch.request(150)
         if self.registry.recovery:
-            self.message.set_text(MESSAGES["M-RESTART"])
+            self.message.set_text(self.registry.recovery.message)
+        elif self.registry.restart:
+            self.message.set_text("核心已更新。请先保存草稿，退出所有窗口后重启。")
         elif not self.selection:
             self.message.set_text("还没有选择图片格式。可选常规开始，也可保留空选择。")
         else:
@@ -162,30 +168,40 @@ class Modules(Gtk.Window):
 
     def toggled(self, check, key):
         if not self.updating:
+            before = self.snapshot_choice()
             (self.selection.add if check.get_active() else self.selection.discard)(key)
             self.sync()
+            self.request_missing(FORMATS[key].module, check.get_active(), before)
+
+    def snapshot_choice(self):
+        return self.selection.copy(), self.features.copy(), self.previous.copy()
+
+    def request_missing(self, key, enabled, before):
+        if enabled and not self.registry.available(key):
+            self.before_choice = before
+            self.begin(key, "install")
 
     def feature(self, switch, key):
         if self.updating:
             return
+        before = self.snapshot_choice()
         (self.features.add if switch.get_active() else self.features.discard)(key)
         self.sync()
-        if switch.get_active() and not self.registry.available(key):
-            self.begin(key, "install")
+        self.request_missing(key, switch.get_active(), before)
 
     def toggle_group(self, switch, key):
         if self.updating:
             return
+        before = self.snapshot_choice()
         kinds = {fmt.key for fmt in MODULES[key].formats}
         if switch.get_active():
-            saved = self.host.settings.get("previous_formats", {}).get(key, [])
+            saved = self.previous.get(key, [])
             self.selection.update((set(saved) & kinds) or kinds)
         else:
-            self.host.settings.setdefault("previous_formats", {})[key] = sorted(kinds & self.selection)
+            self.previous[key] = sorted(kinds & self.selection)
             self.selection.difference_update(kinds)
         self.sync()
-        if switch.get_active() and not self.registry.available(key):
-            self.begin(key, "install")
+        self.request_missing(key, switch.get_active(), before)
 
     def sync(self):
         self.updating = True
@@ -203,15 +219,29 @@ class Modules(Gtk.Window):
             switch, verify, remove = self.controls[key]
             switch.set_active(key in modules)
             remove.set_sensitive(bool(version))
-            verify.set_label("验证" if version else "安装")
+            verify.set_label("修复" if state == "故障" else "验证" if version else "安装")
+            if self.busy and self.current and self.current[0] == key:
+                state = self.stage
             self.statuses[key].set_text(f"{state} {version}    {module.note}")
+        self.stack.set_sensitive(not self.busy and not self.registry.restart)
+        self.save.set_sensitive(not self.busy and not self.registry.restart)
         self.updating = False
 
     def redetect(self):
-        self.registry.probe()
-        self.sync()
-        self.message.set_text("已重新查询系统组件。外部卸载不会清除个人选择。")
-        self.host.modules_changed()
+        self.message.set_text("正在核对系统包与验证样本。外部卸载不会清除个人选择。")
+        self.watch.request(1, verify=True)
+
+    def protected(self):
+        for win in self.host.app.get_windows():
+            if not getattr(win, "alive", False):
+                continue
+            if any(tab.edits for tab in win.tabs):
+                self.message.set_text("有未保存的草稿，请先另存或放弃编辑，再更改组件。")
+                return True
+            if win.saving or win.editor.busy or (win.library and {"modify", "organize"} & win.library.jobs.keys()):
+                self.message.set_text("正在处理图片或保存图库数据，请等待任务完成。")
+                return True
+        return False
 
     def apply(self):
         if not self.selection:
@@ -221,13 +251,12 @@ class Modules(Gtk.Window):
             self.apply_checked()
 
     def apply_checked(self):
-        if any(tab.edits for window in self.host.app.get_windows() for tab in getattr(window, "tabs", [])):
-            self.message.set_text("有未保存的草稿，请先另存或放弃编辑，再更改组件。")
+        if self.protected() or self.busy or self.registry.running or self.registry.restart:
             return
         self.applying = True
-        self.registry.probe()
+        original = set(plan_modules(self.registry.formats, self.registry.features)[0])
         self.pending = [k for k in plan_modules(self.selection, self.features)[0]
-                        if not self.registry.available(k)]
+                        if not self.registry.available(k) and k not in original and k not in self.removed]
         self.next_or_save()
 
     def next_or_save(self):
@@ -236,22 +265,40 @@ class Modules(Gtk.Window):
             return
         chosen = plan_modules(self.selection, self.features)[0]
         for key in chosen:
-            if self.registry.verified.get(key) != self.registry.inventory.installed.get(key):
+            if (self.registry.available(key)
+                    and self.registry.verified.get(key) != self.registry.inventory.installed.get(key)):
                 self.verify(key, self.next_or_save)
                 return
-        new = dict(self.host.settings, formats=sorted(self.selection), features=sorted(self.features))
-        try:
-            self.host.app.preference_writer.snapshot(new)()
-        except OSError:
-            self.message.set_text("无法保存个人设置。请检查目录权限与剩余空间。")
+        if self.protected():
+            self.applying = False
             return
-        self.host.settings.update(new)
-        self.registry.finish()
-        self.host.modules_changed()
-        self.close()
+        changes = dict(formats=sorted(self.selection), features=sorted(self.features),
+                       previous_formats=self.previous)
+        app = self.host.app
+        app.saving_modules = True
+        self.current = ("preferences", "save")
+        self.stage = "保存中"
+        self.set_busy(True)
+        self.message.set_text("正在保存个人设置…")
+        write = app.preference_writer.snapshot(dict(self.host.settings, **changes))
+
+        def saved(future):
+            app.saving_modules = self.applying = False
+            self.set_busy(False)
+            if future.cancelled() or future.exception():
+                self.message.set_text("无法保存个人设置。请检查目录权限与剩余空间。")
+                return
+            self.host.settings.update(changes)
+            self.host.modules_changed()
+            self.close()
+
+        self.job = self.io.submit(write)
+        self.job.add_done_callback(lambda f: GLib.idle_add(saved, f))
 
     def begin(self, key, action):
-        if self.busy or self.registry.running:
+        if self.busy or self.registry.running or self.registry.restart:
+            return
+        if action == "remove" and self.protected():
             return
         self.current = (key, action)
         self.control = Control()
@@ -263,12 +310,14 @@ class Modules(Gtk.Window):
     def review(self, plan):
         module = MODULES[plan.key]
         if plan.action == "remove":
-            detail = ("将停止使用" + module.title + "。此操作影响本机所有用户。不会删除图片、个人配置或自动移除共享依赖。\n"
+            detail = (f"将移除 {module.package} {plan.previous}。此操作影响本机所有用户。"
+                      "不会删除图片、个人配置或自动移除共享依赖。\n"
                       "保留的直接依赖包括 " + "、".join(module.packages))
             action = "确认卸载"
         else:
             detail = (f"需要管理员授权。增量下载 {size(plan.download)}，安装文件共 {size(plan.installed)}。\n"
                       f"系统核验时另需暂存 {size(plan.staging)}。分段续传可能减少下载。\n"
+                      "直接依赖包括 " + "、".join(module.packages) + "。\n"
                       "系统签名校验通过后方可安装。\n\n"
                       + "\n".join(f"{p.name}  {p.version}  ·  {size(p.size)}"
                                   + ("" if plan.network(p) else "  · 已缓存") for p in plan.packages))
@@ -279,11 +328,18 @@ class Modules(Gtk.Window):
     def abandon(self):
         self.pending.clear()
         self.applying = False
+        if self.before_choice:
+            self.selection, self.features, self.previous = self.before_choice
+            self.before_choice = None
         self.set_busy(False)
+        self.sync()
         self.message.set_text("已返回，系统包没有变化。")
 
     def execute(self, plan):
-        self.registry.record(*self.current)
+        if plan.action == "remove" and self.protected():
+            self.set_busy(False)
+            return
+        self.before_choice = None
         self.progress.set_visible(True)
         self.progress.set_fraction(0)
         self.stage = "下载中" if plan.download else "校验中"
@@ -293,9 +349,12 @@ class Modules(Gtk.Window):
         def report(stage, amount, rate):
             GLib.idle_add(self.progress_changed, stage, amount, rate)
 
-        self.run(lambda: transact(plan, self.control, report), lambda _: self.installed(plan))
+        self.run(lambda: self.registry.perform(plan, self.control, report),
+                 lambda fresh: self.installed(plan, fresh))
 
     def set_busy(self, active):
+        if active:
+            self.watch.invalidate()
         self.busy = active
         self.registry.running = self.current if active else None
         self.save.set_sensitive(not active)
@@ -305,6 +364,7 @@ class Modules(Gtk.Window):
         self.copy.set_visible(False)
         self.progress.set_visible(False)
         self.set_controls()
+        self.sync()
 
     def set_controls(self):
         can_pause = self.busy and self.control and not self.control.committed and self.stage in ("下载中", "已暂停")
@@ -321,7 +381,9 @@ class Modules(Gtk.Window):
     def progress_changed(self, stage, amount, rate):
         if self.disposed or not self.busy:
             return
-        self.stage = stage
+        if stage != self.stage:
+            self.stage = stage
+            self.sync()
         self.set_controls()
         self.progress.set_fraction(min(1, amount/self.total) if self.total else float(stage == "验证中"))
         details = f"  {size(amount)} / {size(self.total)}"
@@ -337,29 +399,31 @@ class Modules(Gtk.Window):
             details = "  正在检查缓存文件与软件源摘要。"
         self.message.set_text(MODULES[self.current[0]].title + " · " + stage + details)
 
-    def installed(self, plan):
-        self.registry.probe()
+    def installed(self, plan, fresh):
+        self.registry.probe(fresh)
+        self.registry.recovery = None
+        self.set_busy(False)
         if plan.action == "remove":
-            if self.registry.inventory.available(plan.key):
-                self.fail(Failure("M-CHANGED"))
-                return
-            self.registry.finish()
-            self.set_busy(False)
-            self.sync()
+            self.removed.add(plan.key)
             self.host.modules_changed()
             self.message.set_text("系统包已移除，个人偏好和共享依赖仍保留。")
         else:
-            self.verify(plan.key, self.verified_install)
+            self.removed.discard(plan.key)
+            self.registry.problems.pop(plan.key, None)
+            self.registry.accepted(plan.key)
+            self.verified_install()
 
     def verified_install(self):
-        self.registry.finish()
         self.sync()
-        self.message.set_text("已安装并通过实图验证。应用选择后启用。")
+        enabled = self.current[0] in plan_modules(self.registry.formats, self.registry.features)[0]
+        self.message.set_text("已安装并通过实图验证。" + ("已按原选择启用。" if enabled else "应用选择后启用。"))
+        if enabled:
+            self.host.modules_changed()
         if self.pending or self.applying:
             self.next_or_save()
 
     def recheck(self, key):
-        if key not in self.registry.inventory.installed:
+        if not self.registry.available(key):
             self.begin(key, "install")
         else:
             self.verify(key, lambda: self.message.set_text("组件和实际样本检查通过。"))
@@ -400,12 +464,11 @@ class Modules(Gtk.Window):
         key, action = self.current
         self.last_error = error.public(key, self.stage)
         self.set_busy(False)
-        self.registry.probe()
-        self.registry.finish()
         self.pending.clear()
         self.applying = False
         if error.code == "M-LOADER":
             self.registry.problems[key] = error.code
+        self.watch.request(200)
         self.sync()
         self.copy.set_visible(True)
         self.retry.set_visible(True)

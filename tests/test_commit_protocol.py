@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from gallery.transactions import Control, Failure, Plan, Package, transact
+from gallery.transactions import Control, Failure, Plan, Package, resolve, transact
 
 
 class CommitProtocol(unittest.TestCase):
@@ -29,6 +29,19 @@ class CommitProtocol(unittest.TestCase):
         with self.assertRaisesRegex(Failure, "M-AUTH"):
             self.run_helper("import sys; sys.exit(126)")
         self.assertEqual(self.events, ["等待授权"])
+
+    def test_reviewed_removal_is_pinned_to_installed_version(self):
+        with patch("gallery.transactions.invoke", side_effect=["sky-gallery-extra|1.0-2\n",
+                                                               "sky-gallery-extra|1.0-3\n"]):
+            first = resolve("extra", "remove")
+            second = resolve("extra", "remove")
+        self.assertEqual(first.previous, "1.0-2")
+        self.assertNotEqual(first.fingerprint, second.fingerprint)
+
+    def test_removal_never_expands_to_more_packages(self):
+        with patch("gallery.transactions.invoke", return_value="sky-gallery-extra|1.0-2\nlibjpeg|1.0-3\n"):
+            with self.assertRaisesRegex(Failure, "M-CONFLICT"):
+                resolve("extra", "remove")
 
     def test_mismatched_plan_does_not_enter_commit(self):
         with self.assertRaisesRegex(Failure, "M-CHANGED"):

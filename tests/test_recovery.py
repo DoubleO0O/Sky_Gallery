@@ -1,0 +1,125 @@
+"""Crash recovery inspects current state, never replays package commands."""
+from dataclasses import replace
+from pathlib import Path
+import json
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from gallery.formats import Inventory
+from gallery.modules import Registry
+from gallery.transactions import Failure, Package, Plan
+
+
+class Recovery(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.path = self.root/"extra.json"
+        self.record = self.root/"state"/"transaction.json"
+        self.sample = self.root/"extra.qoi"
+        self.pref = {"formats": ["qoi", "jpeg"], "features": ["editor"]}
+        self.version = "1.0.0-2"
+        self.package = Package("sky-gallery-extra", self.version, "example", "https://example.org",
+                               "0"*64, "", 10, 50)
+        self.plan = Plan("extra", "install", (self.package,))
+
+    def registry(self):
+        return Registry(self.pref, Inventory(self.root), journal=self.record)
+
+    def install(self, version=None):
+        self.path.write_text(json.dumps({"module": "extra", "abi": 1, "version": version or self.version}))
+        self.sample.write_bytes(b"sample")
+
+    def test_same_version_replacement_invalidates_a_previous_success_or_failure(self):
+        self.install()
+        registry = self.registry()
+        registry.accepted("extra")
+        self.assertEqual(registry.state("extra"), "启用")
+        replacement = self.root/"new.qoi"
+        replacement.write_bytes(b"second")
+        replacement.replace(self.sample)
+        registry.probe()
+        self.assertNotIn("extra", registry.verified)
+        registry.problems["extra"] = "M-LOADER"
+        self.install()
+        registry.probe()
+        self.assertNotIn("extra", registry.problems)
+
+    def test_unfinished_download_has_no_automatic_retry(self):
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        registry.journal.progress("下载中")
+        self.assertEqual(self.record.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("example.org", self.record.read_text())
+        with patch("gallery.transactions.transact") as tx:
+            result = self.registry().reconcile()
+            self.assertEqual((result.key, result.stage, result.status), ("extra", "下载中", "retry"))
+            tx.assert_not_called()
+        self.assertFalse(self.record.exists())
+        self.assertIn("qoi", self.pref["formats"])
+
+    def test_uncertain_commit_preserves_journal_under_a_live_lock(self):
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        registry.journal.progress("安装中")
+        with registry.journal.exclusive():
+            with self.assertRaisesRegex(Failure, "M-LOCK"):
+                self.registry().reconcile()
+        self.assertTrue(self.record.exists())
+        self.assertEqual(self.registry().reconcile().status, "retry")
+
+    def test_installed_after_crash_is_verified_without_reinstall(self):
+        self.registry().journal.begin(self.plan, "")
+        self.install()
+        registry = self.registry()
+        with patch.object(Registry, "verify") as verify, patch("gallery.transactions.transact") as tx:
+            result = registry.reconcile()
+            self.assertEqual(result.status, "verified")
+            verify.assert_called_once_with("extra")
+            tx.assert_not_called()
+        self.assertFalse(self.record.exists())
+
+    def test_loader_failure_does_not_claim_a_rollback(self):
+        self.registry().journal.begin(self.plan, "")
+        self.install()
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            result = self.registry().reconcile()
+            self.assertEqual(result.status, "broken")
+            self.assertEqual(result.version, self.version)
+        self.assertTrue(self.record.exists())
+        with patch.object(Registry, "verify"):
+            self.assertEqual(self.registry().reconcile().status, "verified")
+        self.assertFalse(self.record.exists())
+
+    def test_other_installed_version_is_not_reported_as_success(self):
+        registry = self.registry()
+        registry.journal.begin(self.plan, "1.0.0-1")
+        registry.journal.progress("安装中")
+        self.install("1.0.0-3")
+        result = self.registry().reconcile()
+        self.assertEqual(result.status, "changed")
+        self.assertEqual(result.version, "1.0.0-3")
+
+    def test_remove_must_match_the_real_installed_state(self):
+        self.install()
+        plan = replace(self.plan, action="remove", packages=())
+        self.registry().journal.begin(plan, self.version)
+        self.assertEqual(self.registry().reconcile().status, "unchanged")
+        self.registry().journal.begin(plan, self.version)
+        self.path.unlink()
+        self.sample.unlink()
+        self.assertEqual(self.registry().reconcile().status, "removed")
+        self.assertEqual(self.pref["formats"], ["qoi", "jpeg"])
+
+    def test_corrupt_and_legacy_records_never_supply_a_command_or_path(self):
+        self.record.parent.mkdir()
+        for raw in ('{"module":"extra","action":"install"}', "bad", "a"*8192,
+                    '{"module":"extra","action":"exec","command":"/private/abc"}'):
+            self.record.write_text(raw)
+            result = self.registry().reconcile()
+            self.assertIn(result.status, ("legacy", "invalid"))
+            self.assertNotIn("private", str(result))
+            self.assertNotIn("exec", str(result))
+            self.assertFalse(self.record.exists())

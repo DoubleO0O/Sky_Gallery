@@ -1,6 +1,6 @@
 """Module state joins system inventory with per-user selection and operation logs."""
 from pathlib import Path
-import json
+from functools import cached_property
 import os
 import tempfile
 
@@ -9,14 +9,22 @@ from .formats import FORMATS, MODULES, Inventory, choices, identify, matches, pl
 
 
 class Registry:
-    def __init__(self, prefs, inventory=None):
+    def __init__(self, prefs, inventory=None, *, journal=None):
         self.prefs = prefs
         self.inventory = inventory or Inventory()
         self.problems = {}
         self.verified = {}
         self.running = None
-        self.journal = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state")) / "sky-gallery/transaction.json"
-        self.recovery = self.interrupted()
+        state = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state"))
+        self.journal_path = journal or state/"sky-gallery/transaction.json"
+        self.recovery = None
+        self.restart = False
+        self.checking = set()
+
+    @cached_property
+    def journal(self):
+        from .recovery import Journal
+        return Journal(self.journal_path)
 
     @property
     def formats(self):
@@ -52,13 +60,17 @@ class Registry:
         return "SG-MODULE"
 
     def state(self, key):
+        if self.restart:
+            return "需重启"
+        if key in self.checking:
+            return "验证中"
         if key in self.problems or key in self.inventory.broken:
             return "故障"
         if not self.inventory.available(key):
             return "未安装"
         if key in plan_modules(self.formats, self.features)[0]:
             if not self.inventory.source and self.verified.get(key) != self.inventory.installed.get(key):
-                return "验证中"
+                return "待验证"
             return "启用"
         return "已安装停用"
 
@@ -67,13 +79,23 @@ class Registry:
             self.verified[key] = self.inventory.installed[key]
             self.problems.pop(key, None)
 
-    def probe(self):
-        old = self.inventory.installed.copy()
-        self.inventory.probe()
-        for key, version in old.items():
-            if self.inventory.installed.get(key) != version:
+    def snapshot(self):
+        fresh = Inventory(None if self.inventory.source else self.inventory.directory)
+        fresh.system_probe()
+        return fresh
+
+    def probe(self, fresh=None):
+        old = self.inventory
+        self.inventory = fresh or Inventory(None if old.source else old.directory)
+        changed = set()
+        for key in MODULES:
+            if (old.installed.get(key) != self.inventory.installed.get(key)
+                    or old.stamps.get(key) != self.inventory.stamps.get(key)
+                    or old.broken.get(key) != self.inventory.broken.get(key)):
+                changed.add(key)
                 self.problems.pop(key, None)
                 self.verified.pop(key, None)
+        return changed
 
     def verify(self, key):
         from .transactions import Failure
@@ -111,23 +133,65 @@ class Registry:
                                   or frame.info.get("meta", {}).get("Make") != "Sky Lab"):
             raise Failure("M-LOADER")
 
-    def interrupted(self):
-        try:
-            raw = json.loads(self.journal.read_text())
-            if raw["module"] in MODULES and raw["action"] in ("install", "remove"):
-                return raw
-        except (KeyError, TypeError, OSError, ValueError):
-            pass
-        return None
+    def reconcile(self):
+        if not self.journal.path.exists():
+            return None
+        with self.journal.exclusive():
+            record = self.journal.read()
+            if record is None:
+                return None
+            inventory = self.snapshot()
+            result = self.inspect(record, inventory)
+            if result.status != "broken":
+                self.journal.finish()
+            return result
 
-    def record(self, key, action):
-        self.journal.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=self.journal.parent, delete=False) as f:
-            f.write(json.dumps({"module": key, "action": action}).encode())
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(f.name, self.journal)
+    def inspect(self, record, inventory):
+        from .recovery import Outcome, Record
+        version = inventory.installed.get(record.key, "")
+        if isinstance(record, Record) and not version and record.key in inventory.broken:
+            return Outcome("changed", record.key, record.action, record.stage)
+        return self.journal.decide(record, version, Registry({}, inventory).verify)
 
-    def finish(self):
-        self.recovery = None
-        self.journal.unlink(missing_ok=True)
+    def perform(self, plan, control, report, helper=None):
+        """Run on an I/O worker, including the first durable record and final image probe."""
+        from .transactions import Failure, transact
+        with self.journal.exclusive():
+            pending = self.journal.read()
+            before = self.snapshot()
+            if before.installed.get(plan.key, "") != plan.previous:
+                raise Failure("M-CHANGED")
+            if pending:
+                previous = self.inspect(pending, before)
+                if (previous.status != "broken" or not self.recovery or previous != self.recovery):
+                    raise Failure("M-RESTART")
+            self.journal.begin(plan, before.installed.get(plan.key, ""))
+            log_failed = False
+
+            def advance(stage, amount, rate):
+                nonlocal log_failed
+                try:
+                    self.journal.progress(stage)
+                except OSError:
+                    if not control.committed:
+                        raise
+                    # Never close the pipe on a privileged transaction in progress.
+                    log_failed = True
+                report(stage, amount, rate)
+
+            try:
+                transact(plan, control, advance, helper)
+            except Failure as exc:
+                if not control.committed or exc.code in ("M-AUTH", "M-INPUT", "M-SIGN", "M-HASH"):
+                    self.journal.finish()
+                raise
+            fresh = self.snapshot()
+            result = self.inspect(self.journal.record, fresh)
+            if result.status == "broken":
+                raise Failure("M-LOADER")
+            if result.status not in ("verified", "removed"):
+                raise Failure("M-CHANGED")
+            if log_failed:
+                raise Failure("M-RESTART")
+            self.journal.finish()
+            return fresh

@@ -1,0 +1,170 @@
+"""Monitor system package changes and verify samples away from the GTK thread."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from .formats import file_stamp, plan_modules
+from .gtk import Gio, GLib
+from .modules import Registry
+
+
+class ModuleWatch:
+    def __init__(self, app):
+        self.app = app
+        self.registry = app.registry
+        self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="packages")
+        self.monitors = []
+        self.timer = 0
+        self.generation = 0
+        self.active = False
+        self.closed = False
+        self.again = False
+        self.recheck = False
+        self.core = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
+        self.initial = file_stamp(self.core) if self.registry.inventory.managed else None
+        if self.registry.inventory.managed:
+            directory = self.registry.inventory.directory
+            for path in (directory.parent, directory, self.core.parent, Path("/var/lib/pacman/local")):
+                try:
+                    monitor = Gio.File.new_for_path(str(path)).monitor_directory(Gio.FileMonitorFlags.NONE)
+                    monitor.connect("changed", self.changed)
+                    self.monitors.append(monitor)
+                except GLib.Error:
+                    pass
+        if self.registry.journal_path.exists():
+            self.request(100)
+
+    def changed(self, *_):
+        self.request(650, verify=True)
+
+    def request(self, delay=100, *, verify=False):
+        if self.closed:
+            return
+        self.recheck |= verify
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(delay, self.refresh)
+
+    def refresh(self):
+        self.timer = 0
+        if self.closed:
+            return False
+        if self.active or self.registry.running:
+            self.again = True
+            self.request(800)
+            return False
+        self.active, self.again = True, False
+        generation = self.generation
+        check, self.recheck = self.recheck, False
+        future = self.pool.submit(self.scan)
+        future.add_done_callback(lambda f: GLib.idle_add(self.scanned, f, generation, check))
+        return False
+
+    def scan(self):
+        reg = self.registry
+        if reg.inventory.managed and file_stamp(self.core) != self.initial:
+            return None, None
+        outcome = reg.reconcile() if reg.journal_path.exists() else None
+        return reg.snapshot(), outcome
+
+    def stale(self, generation):
+        return self.closed or self.registry.running or self.generation != generation
+
+    def scanned(self, future, generation, check):
+        if self.closed:
+            return
+        from .recovery import Outcome
+        from .transactions import Failure
+        self.active = False
+        reg = self.registry
+        if self.stale(generation):
+            self.request(500, verify=check)
+            return
+        try:
+            fresh, outcome = future.result()
+        except Exception as exc:
+            if isinstance(exc, Failure) and exc.code == "M-LOCK":
+                self.display(Outcome("busy").message)
+                self.request(1800, verify=check)
+            else:
+                self.display(Outcome("unknown").message, notify=True)
+            return
+        if fresh is None:
+            if not reg.restart:
+                reg.restart = True
+                self.display("核心包已在外部更新。请先另存草稿，退出全部窗口后重启。", notify=True)
+            return
+        changed = reg.probe(fresh)
+        if outcome:
+            reg.recovery = outcome
+            if outcome.status == "broken":
+                reg.problems[outcome.key] = "M-LOADER"
+            elif outcome.status == "verified":
+                reg.problems.pop(outcome.key, None)
+                reg.accepted(outcome.key)
+            self.display(outcome.message, notify=True)
+        keys = set(plan_modules(reg.formats, reg.features)[0])
+        if check or changed:
+            keys.update(changed)
+        keys = sorted(key for key in keys if fresh.available(key)
+                      and (check or reg.verified.get(key) != fresh.installed[key]))
+        if changed:
+            self.reload()
+        self.display()
+        if keys and not fresh.source:
+            self.active = True
+            self.verify_next(keys, generation, Registry({}, fresh))
+
+    def verify_next(self, keys, generation, registry):
+        if self.stale(generation) or not keys:
+            self.active = False
+            if not self.closed and (self.again or self.stale(generation)):
+                self.request(500)
+            return
+        key = keys.pop(0)
+        self.registry.checking.add(key)
+        self.display()
+
+        def complete(future):
+            reg = self.registry
+            reg.checking.discard(key)
+            if not self.stale(generation):
+                failed = key in reg.problems
+                if future.exception() is None:
+                    reg.problems.pop(key, None)
+                    reg.accepted(key)
+                else:
+                    reg.problems[key] = "M-LOADER"
+                    reg.verified.pop(key, None)
+                if failed != (key in reg.problems):
+                    self.reload()
+                self.display()
+            self.verify_next(keys, generation, registry)
+
+        job = self.pool.submit(registry.verify, key)
+        job.add_done_callback(lambda f: GLib.idle_add(complete, f))
+
+    def display(self, message=None, *, notify=False):
+        for window in self.app.get_windows():
+            dialog = getattr(window, "modules_window", None)
+            if dialog and not dialog.disposed and not dialog.busy:
+                dialog.sync()
+                if message:
+                    dialog.message.set_text(message)
+            elif notify and getattr(window, "alive", False):
+                window.notify_user(message)
+
+    def reload(self):
+        win = next((w for w in self.app.get_windows() if getattr(w, "alive", False)), None)
+        if win:
+            win.modules_changed()
+
+    def invalidate(self):
+        self.generation += 1
+
+    def stop(self):
+        self.closed = True
+        for monitor in self.monitors:
+            monitor.cancel()
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.pool.shutdown(wait=False, cancel_futures=True)

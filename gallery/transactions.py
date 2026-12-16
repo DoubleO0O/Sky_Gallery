@@ -128,6 +128,7 @@ class Plan:
     action: str
     packages: tuple[Package, ...]
     reusable: frozenset[str] = frozenset()
+    previous: str = ""
 
     def with_cache(self, directory):
         hits = frozenset(p.sha256 for p in self.packages if not p.system_cache and cached_copy(p, directory))
@@ -151,7 +152,7 @@ class Plan:
     @property
     def fingerprint(self):
         values = [(p.name, p.version, p.sha256) for p in self.packages]
-        return hashlib.sha256(json.dumps([self.key, self.action, values]).encode()).hexdigest()
+        return hashlib.sha256(json.dumps([self.key, self.action, self.previous, values]).encode()).hexdigest()
 
 
 def require_module(key, action):
@@ -172,10 +173,14 @@ def resolve(key, action):
     if Path("/var/lib/pacman/db.lck").exists():
         raise Failure("M-LOCK")
     if action == "remove":
-        targets = invoke(["/usr/bin/pacman", "-Rp", "--print-format", "%n", "--", module.package])
-        if targets.splitlines() != [module.package]:
+        targets = invoke(["/usr/bin/pacman", "-Rp", "--print-format", "%n|%v", "--", module.package])
+        lines = targets.splitlines()
+        if len(lines) != 1:
             raise Failure("M-CONFLICT")
-        return Plan(key, action, ())
+        name, _, previous = lines[0].partition("|")
+        if name != module.package or not re.fullmatch(r"[a-zA-Z0-9._+:-]{1,100}", previous):
+            raise Failure("M-CONFLICT")
+        return Plan(key, action, (), previous=previous)
     output = invoke(["/usr/bin/pacman", "-Sp", "--noconfirm", "--print-format",
                      "%n|%v|%r|%f|%l|%h|%g", "--", module.package])
     rows = [line.split("|") for line in output.splitlines() if line.count("|") == 6]
@@ -214,7 +219,8 @@ def resolve(key, action):
                     break
         if names:
             raise Failure("M-CHANGED")
-    plan = Plan(key, action, tuple(packages[row[0]] for row in rows))
+    plan = Plan(key, action, tuple(packages[row[0]] for row in rows),
+                previous=existing.get(module.package, ""))
     # The system helper must never inspect or trust a caller's download directory.
     return plan if os.geteuid() == 0 else plan.with_cache(cache_dir())
 
