@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo fmt --check
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --locked
+cargo test --workspace --no-default-features --locked
+cargo test --workspace --all-features --locked
+cargo build --workspace --locked
+python3 tools/acceptance.py --check
+python3 -m unittest discover -s tests -v
+if [ -n "${GALLERY_ISOLATED_DISPLAY:-}" ]; then
+    : "${GALLERY_EVIDENCE:?Specify a private evidence directory}"
+    dbus-run-session -- python3 tools/gui_smoke.py "${CARGO_TARGET_DIR:-target}/debug/sky-gallery" "$GALLERY_EVIDENCE"
+fi

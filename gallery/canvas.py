@@ -1,0 +1,146 @@
+"""GTK drawing area with anchored zoom and independent view transforms."""
+import math
+import cairo
+from .gtk import Gdk, Gtk, pixbuf
+
+
+class Canvas(Gtk.DrawingArea):
+    def __init__(self, parent):
+        super().__init__(hexpand=True, vexpand=True, focusable=True)
+        self.parent = parent
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["图片画布"])
+        self.set_draw_func(self.draw)
+        self.frame = self.bitmap = None
+        self.pointer = None
+        self.temporary = None
+        self.pan = (0, 0)
+        self.background = "checker"
+        scroll = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
+        scroll.connect("scroll", self.scroll)
+        self.add_controller(scroll)
+        drag = Gtk.GestureDrag.new()
+        drag.connect("drag-begin", self.begin_drag)
+        drag.connect("drag-update", self.move_drag)
+        self.add_controller(drag)
+        motion = Gtk.EventControllerMotion.new()
+        motion.connect("motion", self.motion)
+        motion.connect("leave", self.leave)
+        self.add_controller(motion)
+        pinch = Gtk.GestureZoom.new()
+        pinch.connect("begin", self.begin_zoom)
+        pinch.connect("scale-changed", self.pinch)
+        self.add_controller(pinch)
+        click = Gtk.GestureClick.new()
+        click.set_button(2)
+        click.connect("pressed", lambda *_: self.magnify(True))
+        click.connect("released", lambda *_: self.magnify(False))
+        self.add_controller(click)
+
+    def display(self, frame):
+        self.frame = frame
+        self.bitmap = pixbuf(frame) if frame else None
+        self.queue_draw()
+
+    def scale(self):
+        if not self.frame:
+            return 1
+        return self.parent.view.zoom or min(self.get_width()/self.frame.width,
+                                            self.get_height()/self.frame.height, 1)
+
+    def geometry(self):
+        scale = self.scale()
+        view = self.parent.view
+        return ((self.get_width()-self.frame.width*scale)/2+view.dx,
+                (self.get_height()-self.frame.height*scale)/2+view.dy, scale)
+
+    def draw(self, _area, ctx, _width, _height):
+        if not self.bitmap:
+            return
+        x, y, scale = self.geometry()
+        ctx.save()
+        ctx.translate(round(x), round(y))
+        ctx.rectangle(0, 0, self.frame.width*scale, self.frame.height*scale)
+        ctx.clip()
+        if self.frame.info.get("alpha"):
+            if self.background == "checker":
+                for i in range(2):
+                    ctx.set_source_rgb(*((0.54 - i*0.12,) * 3))
+                    left, top, right, bottom = ctx.clip_extents()
+                    for row in range(math.floor(top/12), math.ceil(bottom/12)):
+                        for col in range(math.floor(left/12), math.ceil(right/12)):
+                            if (row+col) % 2 == i:
+                                ctx.rectangle(col*12, row*12, 12, 12)
+                    ctx.fill()
+            else:
+                ctx.set_source_rgb(*((1 if self.background == "white" else 0,) * 3))
+                ctx.paint()
+        ctx.scale(scale, scale)
+        Gdk.cairo_set_source_pixbuf(ctx, self.bitmap, 0, 0)
+        ctx.get_source().set_filter(cairo.FILTER_NEAREST if scale >= 1 else cairo.FILTER_BILINEAR)
+        ctx.paint()
+        ctx.restore()
+
+    def set_zoom(self, target, pointer=None):
+        if not self.frame:
+            return
+        view = self.parent.view
+        if target == 0:
+            view.fit()
+        else:
+            target = min(64, max(0.01, target))
+            x, y = pointer or (self.get_width()/2, self.get_height()/2)
+            ratio = target/self.scale()
+            view.dx = (view.dx - x + self.get_width()/2)*ratio + x - self.get_width()/2
+            view.dy = (view.dy - y + self.get_height()/2)*ratio + y - self.get_height()/2
+            view.zoom = target
+        self.changed()
+
+    def changed(self):
+        self.queue_draw()
+        self.parent.update_status()
+
+    def scroll(self, _c, _dx, dy):
+        if dy and self.frame:
+            if self.parent.settings.get("wheel") == "navigate":
+                self.parent.navigate(1 if dy > 0 else -1)
+            else:
+                self.set_zoom(self.scale() * pow(1.2, max(-4, min(4, -dy))), self.pointer)
+        return True
+
+    def begin_drag(self, _g, _x, _y):
+        self.grab_focus()
+        if self.frame:
+            self.pan = self.parent.view.dx, self.parent.view.dy
+
+    def move_drag(self, _g, dx, dy):
+        if self.frame:
+            self.parent.view.dx = self.pan[0] + dx
+            self.parent.view.dy = self.pan[1] + dy
+            self.changed()
+
+    def motion(self, _c, x, y):
+        self.pointer = (x, y)
+        if self.frame:
+            self.parent.pixel(x, y)
+
+    def leave(self, _c):
+        self.pointer = None
+
+    def begin_zoom(self, *_):
+        self.initial = self.scale()
+
+    def pinch(self, gesture, factor):
+        ok, x, y = gesture.get_bounding_box_center()
+        self.set_zoom(self.initial*factor, (x, y) if ok else None)
+
+    def magnify(self, enabled):
+        if not self.frame:
+            return
+        view = self.parent.view
+        if enabled and self.temporary is None:
+            self.temporary = (view, view.zoom, view.dx, view.dy)
+            self.set_zoom(max(1, self.scale()*2), self.pointer)
+        elif not enabled and self.temporary:
+            original, original.zoom, original.dx, original.dy = self.temporary
+            self.temporary = None
+            self.changed()

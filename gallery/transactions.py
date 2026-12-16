@@ -1,0 +1,372 @@
+"""Unprivileged module planning and resumable retrieval. Pacman owns installation."""
+from dataclasses import dataclass
+import errno
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import tarfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .formats import MODULES
+
+MESSAGES = {
+    "M-OFFLINE": "网络不可达。检查本机连接后手动重试。",
+    "M-DNS": "无法解析仓库地址。请检查网络与域名服务。",
+    "M-TIMEOUT": "连接超时。检查网络或稍后重试。",
+    "M-SERVER": "仓库返回错误。检查镜像与仓库状态。",
+    "M-SPACE": "安装分区空间不足。释放空间后重新检测。",
+    "M-CACHE": "下载缓存空间不足。释放空间后重新检测。",
+    "M-AUTH": "授权未完成。保留现状，可重新授权。",
+    "M-LOCK": "另一项软件包事务正在进行。请等待，不要删除锁文件。",
+    "M-DEPEND": "缺少依赖或未配置对应签名仓库。请先核对软件源。",
+    "M-CONFLICT": "版本或依赖冲突。请先按系统要求完成整体升级。",
+    "M-TRUNCATED": "下载不完整。请重新获取可信文件。",
+    "M-HASH": "摘要校验失败。已拒绝该文件，请检查软件源。",
+    "M-SIGN": "软件包签名不可信或缺失。请检查仓库和系统密钥环。",
+    "M-CANCEL": "下载已取消，已有功能保持可用。",
+    "M-DISCONNECT": "下载连接中断。保留可校验的分段，点击重试。",
+    "M-LOADER": "软件包已安装，解码器验证失败。检查依赖后重新验证或修复。",
+    "M-RESTART": "检测到上次操作中断。已重新探测安装状态，请手动核实后重试。",
+    "M-URL": "仓库地址不受支持。请选用 HTTPS 镜像或由系统包管理器安装。",
+    "M-INPUT": "无效的模块或操作。",
+    "M-CHANGED": "软件源或系统状态已改变。请重新检查安装计划。",
+    "M-UNKNOWN": "操作未完成，原因尚未确认。请核对系统包状态与当前网络。",
+}
+STATES = ("未安装", "下载中", "已暂停", "校验中", "等待授权", "安装中", "卸载中", "验证中",
+          "已安装停用", "启用", "故障", "需重启")
+
+
+class Failure(Exception):
+    def __init__(self, code, **details):
+        super().__init__(code)
+        self.code = code if code in MESSAGES else "M-UNKNOWN"
+        self.details = {k: v for k, v in details.items()
+                        if k in {"required", "free", "short", "http", "exit"} and type(v) is int}
+
+    def public(self, key, stage):
+        return json.dumps({"module": key if key in MODULES else "unknown",
+                           "stage": stage if stage in STATES else "检查",
+                           "code": self.code, "details": self.details,
+                           "next": MESSAGES[self.code]}, ensure_ascii=False)
+
+
+def classify(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return Failure("M-SERVER", http=error.code)
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    if isinstance(error, (socket.timeout, TimeoutError)):
+        return Failure("M-TIMEOUT")
+    if isinstance(error, socket.gaierror):
+        return Failure("M-DNS")
+    if isinstance(error, (ConnectionError, http.client.IncompleteRead)):
+        return Failure("M-DISCONNECT")
+    if isinstance(error, OSError):
+        if error.errno in (errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH):
+            return Failure("M-OFFLINE")
+        if error.errno in (errno.ENOSPC, errno.EDQUOT):
+            return Failure("M-CACHE")
+    return Failure("M-UNKNOWN")
+
+
+def pacman_error(output, status):
+    text = output.lower()
+    for code, indicators in (
+        ("M-LOCK", ("unable to lock", "could not lock", "database is locked")),
+        ("M-SIGN", ("pgp signature", "signature from", "unknown trust", "unknown public key",
+                    "invalid signature", "required key missing")),
+        ("M-HASH", ("checksum", "corrupted package")),
+        ("M-CONFLICT", ("conflicting", "breaks dependency", "version mismatch", "exists in filesystem")),
+        ("M-DEPEND", ("target not found", "could not satisfy", "unable to satisfy", "could not find")),
+        ("M-SPACE", ("not enough free disk space", "no space left")),
+    ):
+        if any(term in text for term in indicators):
+            return Failure(code, exit=status)
+    return Failure("M-UNKNOWN", exit=status)
+
+
+def invoke(args, timeout=45):
+    proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                          errors="replace", timeout=timeout, env={"LC_ALL": "C", "PATH": "/usr/bin"})
+    if proc.returncode:
+        raise pacman_error(proc.stderr, proc.returncode)
+    return proc.stdout
+
+
+@dataclass(frozen=True)
+class Package:
+    name: str
+    version: str
+    filename: str
+    url: str
+    sha256: str
+    signature: str
+    size: int
+    installed_size: int
+
+
+@dataclass(frozen=True)
+class Plan:
+    key: str
+    action: str
+    packages: tuple[Package, ...]
+
+    @property
+    def download(self):
+        return sum(p.size for p in self.packages)
+
+    @property
+    def installed(self):
+        return sum(p.installed_size for p in self.packages)
+
+    @property
+    def fingerprint(self):
+        values = [(p.name, p.version, p.sha256) for p in self.packages]
+        return hashlib.sha256(json.dumps([self.key, self.action, values]).encode()).hexdigest()
+
+
+def require_module(key, action):
+    if key not in MODULES or action not in ("install", "remove"):
+        raise Failure("M-INPUT")
+    return MODULES[key]
+
+
+def validate_url(url):
+    u = urllib.parse.urlsplit(url)
+    if (not u.hostname or u.username or u.password or u.fragment or
+            not (u.scheme == "https" or (u.scheme == "http" and u.hostname in ("127.0.0.1", "::1")))):
+        raise Failure("M-URL")
+
+
+def resolve(key, action):
+    module = require_module(key, action)
+    if Path("/var/lib/pacman/db.lck").exists():
+        raise Failure("M-LOCK")
+    if action == "remove":
+        targets = invoke(["/usr/bin/pacman", "-Rp", "--print-format", "%n", "--", module.package])
+        if targets.splitlines() != [module.package]:
+            raise Failure("M-CONFLICT")
+        return Plan(key, action, ())
+    output = invoke(["/usr/bin/pacman", "-Sp", "--noconfirm", "--print-format",
+                     "%n|%v|%r|%f|%l|%h|%g", "--", module.package])
+    rows = [line.split("|") for line in output.splitlines() if line.count("|") == 6]
+    if not rows or module.package not in {row[0] for row in rows}:
+        raise Failure("M-DEPEND")
+    existing = dict(s.split(" ", 1) for s in invoke(["/usr/bin/pacman", "-Q"]).splitlines() if " " in s)
+    wanted = {}
+    for name, version, repo, filename, location, digest, signature in rows:
+        if (not re.fullmatch(r"[a-zA-Z0-9@+._-]+", name) or not re.fullmatch(r"[a-zA-Z0-9_-]+", repo)
+                or not re.fullmatch(r"[a-zA-Z0-9@+:._-]+\.pkg\.tar\.(?:zst|xz|gz)", filename)
+                or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+            raise Failure("M-CHANGED")
+        if not re.fullmatch(r"[A-Za-z0-9+/]{60,}={0,2}", signature):
+            raise Failure("M-SIGN")
+        if name != module.package and name in existing and existing[name] != version:
+            raise Failure("M-CONFLICT")
+        if location != "file:///var/cache/pacman/pkg/" + filename:
+            validate_url(location)
+        wanted.setdefault(repo, {})[f"{name}-{version}/desc"] = (name, version, filename, location, digest, signature)
+    packages = {}
+    for repo, names in wanted.items():
+        with tarfile.open(f"/var/lib/pacman/sync/{repo}.db", mode="r|*") as db:
+            for entry in db:
+                if entry.name not in names or not entry.isfile() or entry.size > 2**20:
+                    continue
+                item = names.pop(entry.name)
+                data = db.extractfile(entry).read().decode()
+                fields = dict(row.split("\n", 1) for row in data.strip().split("\n\n") if "\n" in row)
+                if fields.get("%SHA256SUM%") != item[4] or fields.get("%FILENAME%") != item[2]:
+                    raise Failure("M-CHANGED")
+                pkg = Package(*item, int(fields["%CSIZE%"]), int(fields["%ISIZE%"]))
+                if not 0 < pkg.size <= 2**31 or not 0 < pkg.installed_size <= 2**34:
+                    raise Failure("M-CHANGED")
+                packages[pkg.name] = pkg
+                if not names:
+                    break
+        if names:
+            raise Failure("M-CHANGED")
+    return Plan(key, action, tuple(packages[row[0]] for row in rows))
+
+
+def check_space(path, required, code):
+    free = shutil.disk_usage(path).free
+    if free < required:
+        raise Failure(code, required=required, free=free, short=required-free)
+
+
+def cache_dir():
+    base = Path(os.environ.get("XDG_CACHE_HOME", Path.home()/".cache")) / "sky-gallery/downloads"
+    base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if base.is_symlink() or base.stat().st_uid != os.getuid() or base.stat().st_mode & 0o077:
+        raise Failure("M-CACHE")
+    return base
+
+
+class Control:
+    def __init__(self):
+        self.paused = threading.Event()
+        self.cancelled = threading.Event()
+        self.committed = False
+
+    def check(self):
+        if self.cancelled.is_set() and not self.committed:
+            raise Failure("M-CANCEL")
+
+    def stop(self):
+        if not self.committed:
+            self.cancelled.set()
+            self.paused.clear()
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def digest_of(path):
+    with path.open("rb") as src:
+        return hashlib.file_digest(src, "sha256").hexdigest()
+
+
+def retrieve(package, directory, control, report, *, timeout=15):
+    """Only resume using a strong validator. A changed object starts at zero."""
+    if package.url == "file:///var/cache/pacman/pkg/" + package.filename and "/" not in package.filename:
+        cached = Path("/var/cache/pacman/pkg") / package.filename
+        control.check()
+        report("校验中", package.size, 0)
+        if cached.is_symlink() or not cached.is_file() or digest_of(cached) != package.sha256:
+            raise Failure("M-HASH")
+        return cached
+    validate_url(package.url)
+    partial = directory / (package.sha256 + ".part")
+    validator = directory / (package.sha256 + ".etag")
+    output = directory / package.sha256
+    if output.is_file() and output.stat().st_size == package.size and digest_of(output) == package.sha256:
+        report("校验中", package.size, 0)
+        return output
+    opener = urllib.request.build_opener(SafeRedirect())
+    while True:
+        control.check()
+        while control.paused.is_set():
+            report("已暂停", partial.stat().st_size if partial.exists() else 0, 0)
+            if control.cancelled.wait(.2):
+                control.check()
+        tag = validator.read_text() if validator.is_file() else ""
+        offset = partial.stat().st_size if partial.is_file() else 0
+        if not (0 < offset < package.size and re.fullmatch(r'"[\x21\x23-\x7e]{1,180}"', tag)):
+            offset = 0
+        headers = {"Accept-Encoding": "identity", "User-Agent": "SkyGallery/1"}
+        if offset:
+            headers.update({"Range": f"bytes={offset}-", "If-Range": tag})
+        request = urllib.request.Request(package.url, headers=headers)
+        try:
+            with opener.open(request, timeout=timeout) as response:
+                new_tag = response.headers.get("ETag", "")
+                if response.status == 206:
+                    expected = f"bytes {offset}-{package.size-1}/{package.size}"
+                    if not offset or new_tag != tag or response.headers.get("Content-Range") != expected:
+                        validator.unlink(missing_ok=True)
+                        if not offset:
+                            raise Failure("M-CHANGED")
+                        continue
+                elif response.status == 200:
+                    offset = 0
+                else:
+                    raise Failure("M-SERVER", http=response.status)
+                check_space(directory, package.size-offset, "M-CACHE")
+                validator.write_text(new_tag if len(new_tag) <= 182 else "")
+                received = offset
+                start = last = time.monotonic()
+                with partial.open("ab" if offset else "wb") as dest:
+                    report("下载中", received, 0)
+                    while True:
+                        control.check()
+                        if control.paused.is_set():
+                            break
+                        block = response.read(131072)
+                        if not block:
+                            break
+                        received += len(block)
+                        if received > package.size:
+                            raise Failure("M-HASH")
+                        dest.write(block)
+                        now = time.monotonic()
+                        if now - last >= .1 or received == package.size:
+                            report("下载中", received, (received-offset)/max(.001, now-start))
+                            last = now
+                if control.paused.is_set():
+                    continue
+                if received != package.size:
+                    raise Failure("M-TRUNCATED")
+                break
+        except urllib.error.HTTPError as err:
+            if err.code == 416 and offset:
+                validator.unlink(missing_ok=True)
+                continue
+            raise classify(err) from None
+        except (OSError, http.client.HTTPException) as err:
+            raise classify(err) from None
+    control.check()
+    report("校验中", received, 0)
+    if digest_of(partial) != package.sha256:
+        validator.unlink(missing_ok=True)
+        raise Failure("M-HASH")
+    os.replace(partial, output)
+    validator.unlink(missing_ok=True)
+    return output
+
+
+def transact(plan, control, report, helper=None):
+    """Pass bytes after a fresh privileged resolution, never a caller-supplied path."""
+    if helper is None:
+        helper = ["/usr/bin/pkexec", "/usr/lib/sky-gallery/package-helper"]
+    require_module(plan.key, plan.action)
+    directory = cache_dir()
+    with (directory / ".lock").open("a+b") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failure("M-LOCK") from None
+        check_space("/usr", plan.installed, "M-SPACE")
+        check_space("/var/cache", plan.download, "M-SPACE")
+        pass_files = []
+        done = 0
+        for package in plan.packages:
+            path = retrieve(package, directory, control,
+                            lambda stage, n, rate: report(stage, done+n, rate))
+            pass_files.append(path)
+            done += package.size
+        control.check()
+        report("等待授权", done, 0)
+        control.committed = True
+        with subprocess.Popen([*helper, plan.action, plan.key], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+            try:
+                proc.stdin.write((plan.fingerprint + "\n").encode("ascii"))
+                for path in pass_files:
+                    with path.open("rb") as data:
+                        shutil.copyfileobj(data, proc.stdin, length=2**17)
+                proc.stdin.close()
+            except BrokenPipeError:
+                pass
+            stage = "安装中" if plan.action == "install" else "卸载中"
+            report(stage, done, 0)
+            answer = proc.stdout.read(2048).decode("ascii", "replace").strip()
+            status = proc.wait()
+            if status in (126, 127):
+                raise Failure("M-AUTH")
+            if status or answer != "OK":
+                raise Failure(answer, exit=status)
+        report("验证中", done, 0)

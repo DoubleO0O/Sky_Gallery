@@ -1,0 +1,145 @@
+from contextlib import contextmanager
+import errno
+import hashlib
+import http.server
+from pathlib import Path
+import socket
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+from gallery.transactions import (Control, Failure, Package, check_space, classify, pacman_error,
+                                  require_module, retrieve, validate_url)
+
+
+@contextmanager
+def server(body, mode="ok"):
+    requests = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            requests.append(dict(self.headers))
+            if mode == "error":
+                self.send_error(503)
+                return
+            if mode == "stalled":
+                threading.Event().wait(.3)
+                return
+            tag = '"v1"' if mode != "changed" else '"v2"'
+            full = body if mode != "truncated" else body[:-5]
+            start = 0
+            if "Range" in self.headers and self.headers.get("If-Range") == tag:
+                start = int(self.headers["Range"][6:-1])
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{len(full)-1}/{len(full)}")
+            else:
+                self.send_response(200)
+            self.send_header("ETag", tag)
+            self.send_header("Content-Length", str(len(full)-start))
+            self.end_headers()
+            try:
+                self.wfile.write(full[start:])
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as httpd:
+        thread = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": .02}, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{httpd.server_port}/sample", requests
+        finally:
+            httpd.shutdown()
+            thread.join()
+
+
+class Transactions(unittest.TestCase):
+    body = bytes(range(256))*2048
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.dig = hashlib.sha256(self.body).hexdigest()
+        self.ctrl = Control()
+        self.events = []
+
+    def get(self, url, report=None, timeout=2):
+        package = Package("sky-gallery-raster", "1", "test", url, self.dig, "", len(self.body), 5)
+        return retrieve(package, self.root, self.ctrl,
+                        report or (lambda *args: self.events.append(args)), timeout=timeout)
+
+    def test_no_arbitrary_id_or_command(self):
+        for key, action in [("--help", "install"), ("raster", "-Rsc"), ("raster;ls", "remove")]:
+            with self.assertRaisesRegex(Failure, "M-INPUT"):
+                require_module(key, action)
+        for url in ["file:///etc/passwd", "http://example.com", "https://u:p@host/a", "data:text/html,test"]:
+            with self.assertRaisesRegex(Failure, "M-URL"):
+                validate_url(url)
+
+    def test_range_resume_and_remote_change(self):
+        for mode in ("ok", "changed"):
+            with self.subTest(mode=mode), server(self.body, mode) as (url, requests):
+                (self.root / (self.dig+".part")).write_bytes(self.body[:512] if mode == "ok" else b"x"*512)
+                (self.root / (self.dig+".etag")).write_text('"v1"')
+                result = self.get(url)
+                self.assertEqual(requests[0]["Range"], "bytes=512-")
+                self.assertEqual(result.read_bytes(), self.body)
+                self.assertIn(("下载中", 512 if mode == "ok" else 0, 0), self.events)
+                result.unlink()
+
+    def test_actual_pause_and_continue(self):
+        paused = threading.Event()
+
+        def report(stage, n, _rate):
+            if stage == "下载中" and n == 0 and not paused.is_set():
+                self.ctrl.paused.set()
+                paused.set()
+            elif stage == "已暂停":
+                self.ctrl.paused.clear()
+
+        with server(self.body) as (url, requests):
+            self.assertEqual(self.get(url, report).read_bytes(), self.body)
+            self.assertTrue(paused.is_set())
+            self.assertEqual(len(requests), 2)
+
+    def test_cancel_no_completed_entry(self):
+        with server(self.body) as (url, _):
+            with self.assertRaisesRegex(Failure, "M-CANCEL"):
+                self.get(url, lambda *_: self.ctrl.stop())
+        self.assertFalse((self.root / self.dig).exists())
+
+    def test_error_matrix_and_manual_retry(self):
+        for mode, code in [("error", "M-SERVER"), ("truncated", "M-TRUNCATED"),
+                           ("corrupt", "M-HASH"), ("stalled", "M-TIMEOUT")]:
+            payload = b"x"*len(self.body) if mode == "corrupt" else self.body
+            with self.subTest(mode=mode), server(payload, mode) as (url, _):
+                with self.assertRaisesRegex(Failure, code):
+                    self.get(url, timeout=.08 if mode == "stalled" else 2)
+            self.assertFalse((self.root/self.dig).exists())
+            with server(self.body) as (url, _):
+                self.assertEqual(self.get(url).read_bytes(), self.body)
+                (self.root / self.dig).unlink()
+
+    def test_wrong_digest_is_not_reused(self):
+        (self.root/self.dig).write_bytes(b"b"*len(self.body))
+        with server(self.body) as (url, requests):
+            self.assertEqual(self.get(url).read_bytes(), self.body)
+            self.assertEqual(len(requests), 1)
+
+    def test_space_accounting_and_privacy(self):
+        with patch("shutil.disk_usage") as usage:
+            usage.return_value.free = 100
+            with self.assertRaises(Failure) as ctx:
+                check_space(self.root, 150, "M-CACHE")
+        self.assertEqual(ctx.exception.details["short"], 50)
+        error = pacman_error("unable to lock database at /private/photo.jpg", 1)
+        self.assertEqual(error.code, "M-LOCK")
+        self.assertNotIn("private", error.public("raster", "校验中"))
+        for reason, code in [(OSError(errno.ENETUNREACH, ""), "M-OFFLINE"),
+                             (socket.gaierror(), "M-DNS"), (ConnectionResetError(), "M-DISCONNECT"),
+                             (OSError(errno.ENOSPC, ""), "M-CACHE"), (RuntimeError(), "M-UNKNOWN")]:
+            self.assertEqual(classify(reason).code, code)
