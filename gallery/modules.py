@@ -93,7 +93,8 @@ class Registry:
     @staticmethod
     def check_sample(key, path):
         try:
-            frame = decode(path, kind=MODULES[key].probe, metadata=key == "metadata")
+            name = MODULES[key].probe
+            frame = decode(path, kind="jpeg" if name == "jpg" else name, metadata=key == "metadata")
         except (DecodeError, OSError):
             raise Failure("M-LOADER") from None
         if (frame.width, frame.height) != (96, 64):
@@ -105,7 +106,8 @@ class Registry:
             raise Failure("M-LOADER")
         if key == "modern" and frame.info["parts"] != 2:
             raise Failure("M-LOADER")
-        if key == "metadata" and frame.info.get("meta", {}).get("Make") != "Sky Lab":
+        if key == "metadata" and (not frame.info.get("extended")
+                                  or frame.info.get("meta", {}).get("Make") != "Sky Lab"):
             raise Failure("M-LOADER")
 
     def interrupted(self):

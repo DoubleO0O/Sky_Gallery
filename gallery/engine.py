@@ -38,8 +38,11 @@ def identity(st):
 
 
 def binary():
+    root = Path(__file__).resolve().parent.parent
+    if root == Path("/usr/lib/sky-gallery"):
+        return "/usr/bin/sky-gallery"
     return os.environ.get("SKY_GALLERY_ENGINE", str(
-        Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "debug/sky-gallery"))
+        Path(os.environ.get("CARGO_TARGET_DIR", root / "target")) / "debug/sky-gallery"))
 
 
 def checked_input(path):
@@ -70,7 +73,8 @@ def decode(path, *, part=0, edge=0, cancel=None, **options):
             reason = []
 
             def watch():
-                deadline = time.monotonic() + 22
+                budget = 50 if options.get("kind") in {"cr2", "cr3", "nef", "arw", "raf", "dng"} else 22
+                deadline = time.monotonic() + budget
                 while not stopped.wait(0.05):
                     if cancel is not None and cancel.is_set():
                         reason.append("SG-CANCEL")
@@ -129,4 +133,12 @@ ERRORS = {
     "SG-CHANGED": "文件已变化，请重新加载",
     "SG-PART": "帧或页超出范围",
     "SG-MODULE": "需要先安装并启用对应格式组件",
+    "SG-ARCHIVE-PATH": "归档包含不安全路径、链接或重名条目",
+    "SG-NESTED": "不打开嵌套归档，请用受信任的工具单独处理",
+    "SG-ENCRYPTED": "不支持加密的归档或文档",
+    "SG-VOLUME": "分卷文件无法直览",
+    "SG-ENCODING": "无法安全识别归档文件名编码",
+    "SG-PREVIEW": "文件没有可用的内嵌预览或合成图",
+    "SG-EXTERNAL": "已拒绝外部资源或动态内容",
+    "SG-MISMATCH": "文件内容与所选格式不符",
 }

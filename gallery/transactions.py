@@ -312,6 +312,7 @@ def retrieve(package, directory, control, report, *, timeout=15):
                     raise Failure("M-TRUNCATED")
                 break
         except urllib.error.HTTPError as err:
+            err.close()
             if err.code == 416 and offset:
                 validator.unlink(missing_ok=True)
                 continue

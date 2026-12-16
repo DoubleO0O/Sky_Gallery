@@ -1,4 +1,5 @@
-"""Only run inside the isolated worker. No paths or environment from the caller."""
+"""Single-use codec endpoint. Operates exclusively inside the isolated filesystem."""
+from io import BytesIO
 import json
 import os
 import sys
@@ -6,39 +7,127 @@ import warnings
 
 if os.path.isdir("/devlibs"):
     sys.path.insert(0, "/devlibs/lib/python3/dist-packages")
+sys.path.insert(0, "/app")
 from PIL import Image, ImageOps
+from codec_document import SPECIAL, ArchiveError, RawError, FormatError, convert, exiftool
 
 Image.MAX_IMAGE_PIXELS = 160_000_000
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
+PICTURES = {"jpeg": "JPEG", "png": "PNG", "apng": "PNG", "bmp": "BMP", "gif": "GIF",
+            "webp": "WEBP", "webp-motion": "WEBP", "ico": "ICO", "tiff": "TIFF",
+            "tiff-pages": "TIFF", "tga": "TGA", "dds": "DDS", "pcx": "PCX", "qoi": "QOI",
+            "jp2": "JPEG2000", "avif": "AVIF", "avif-motion": "AVIF"}
+PROPERTIES = {271: "Make", 272: "Model", 305: "Software", 306: "DateTime", 315: "Artist",
+              33432: "Copyright", 33434: "ExposureTime", 33437: "FNumber", 34855: "ISO",
+              36867: "DateTimeOriginal", 37386: "FocalLength", 42036: "LensModel"}
+
 
 def reply(values):
-    sys.stdout.buffer.write(json.dumps(values, separators=(",", ":")).encode("ascii") + b"\n")
+    data = json.dumps(values, separators=(",", ":"), allow_nan=False).encode("ascii")
+    if len(data) >= 65536:
+        raise FormatError("SG-LIMIT")
+    sys.stdout.buffer.write(data + b"\n")
+
+
+def metadata(im):
+    fields = {}
+    exif = im.getexif()
+    for section in (exif, exif.get_ifd(34665) if 34665 in exif else {}):
+        for tag, name in PROPERTIES.items():
+            if tag in section:
+                fields[name] = str(section[tag])[:200]
+    return fields
+
+
+def managed(im, header, convert_color):
+    profile = im.info.get("icc_profile")
+    alpha = "A" in im.getbands() or "transparency" in im.info
+    header["alpha"] = alpha
+    if profile:
+        header["icc"] = "嵌入配置"
+        if len(profile) > 4*1024*1024:
+            raise FormatError("SG-LIMIT")
+        from PIL import ImageCms
+        try:
+            source = ImageCms.ImageCmsProfile(BytesIO(profile))
+            header["icc"] = ImageCms.getProfileDescription(source).strip()[:180]
+            if convert_color:
+                original_alpha = im.convert("RGBA").getchannel("A") if alpha else None
+                rgb = ImageCms.profileToProfile(im if im.mode in ("L", "RGB", "CMYK", "LAB")
+                                               else im.convert("RGB"), source,
+                                               ImageCms.createProfile("sRGB"), outputMode="RGB")
+                if original_alpha is not None:
+                    rgb.putalpha(original_alpha)
+                im = rgb
+                header["color"] = "ICC → sRGB"
+            else:
+                header["color"] = "未转换"
+        except (OSError, ValueError, ImageCms.PyCMSError):
+            header["color"] = "配置不可用，按默认颜色显示"
+    else:
+        header["color"] = "无嵌入配置"
+    return im
+
+
+def standard(stream, request, header):
+    kind = request.get("kind", "")
+    allowed = (PICTURES[kind],) if kind else tuple(dict.fromkeys(PICTURES.values()))
+    im = Image.open(stream, formats=allowed)
+    pages = getattr(im, "n_frames", 1)
+    if pages > 1024 or pages < 1:
+        raise FormatError("SG-LIMIT")
+    if not 0 <= request["part"] < pages:
+        raise FormatError("SG-PART")
+    global_loop = im.info.get("loop")
+    im.seek(request["part"])
+    exif_orientation = im.getexif().get(274, 1)
+    # TIFF's loader can apply the orientation on load. ImageOps observes the
+    # updated tag and will not apply it a second time.
+    header.update(format=im.format, source=list(im.size), orientation=int(exif_orientation),
+                  parts=pages, part=request["part"], loop=global_loop, route="Pillow · " + im.format,
+                  media=("pages" if im.format == "TIFF" else "animation") if pages > 1 else "still",
+                  meta=metadata(im), embedded_metadata=bool(im.info.get("exif") or im.info.get("xmp")))
+    if request["edge"]:
+        im.draft("RGB", (request["edge"], request["edge"]))
+    if im.width * im.height > 40_000_000:
+        raise FormatError("SG-LIMIT")
+    im.load()
+    header["delay"] = int(im.info.get("duration", 0) or 0)
+    if exif_orientation not in (0, 1):
+        im = ImageOps.exif_transpose(im)
+    return im
 
 
 def read_image(request):
-    stream = os.fdopen(os.dup(0), "rb")
-    with stream, Image.open(stream, formats=("JPEG", "PNG", "BMP", "GIF", "WEBP", "ICO", "TIFF",
-                                            "TGA", "DDS", "PCX", "QOI", "JPEG2000", "AVIF", "PSD")) as im:
-        count = getattr(im, "n_frames", 1)
-        page = request["part"]
-        edge = request["edge"]
-        if not 0 < count <= 1024:
-            return reply({"error": "SG-LIMIT"})
-        if not 0 <= page < count:
-            return reply({"error": "SG-PART"})
-        im.seek(page)
-        orientation = im.getexif().get(274, 1)
-        header = dict(format=im.format, source=list(im.size), orientation=orientation,
-                      parts=count, part=page, delay=im.info.get("duration", 0),
-                      loop=im.info.get("loop"), alpha="A" in im.getbands() or "transparency" in im.info)
-        if edge:
-            im.draft("RGB", (edge, edge))
+    kind = request.get("kind", "")
+    if not 0 <= request["part"] < 1024 or not 0 <= request["edge"] <= 65535:
+        raise FormatError("SG-PART")
+    header = {"meta": {}}
+    with os.fdopen(os.dup(0), "rb") as stream:
+        if kind in SPECIAL:
+            im = convert(stream, kind, request, header)
+            if request["part"] >= header["parts"]:
+                raise FormatError("SG-PART")
+            header["source"] = list(im.size)
+        elif not kind or kind in PICTURES:
+            im = standard(stream, request, header)
+        else:
+            raise FormatError("SG-MODULE")
         if im.width * im.height > 40_000_000:
-            return reply({"error": "SG-LIMIT"})
-        if edge:
+            raise FormatError("SG-LIMIT")
+        if request.get("metadata"):
+            try:
+                header["meta"].update(exiftool(stream))
+                header["extended"] = True
+            except (ValueError, FormatError, OSError, IndexError):
+                header["extended"] = False
+        if edge := request["edge"]:
             im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
-        result = ImageOps.exif_transpose(im).convert("RGBA")
+        im = managed(im, header, request.get("color", True))
+        result = im if im.mode == "RGBA" else im.convert("RGBA")
+        if request.get("histogram"):
+            header["histogram"] = result.convert("RGB").histogram()
         header.update(width=result.width, height=result.height)
         data = result.tobytes()
         reply(header)
@@ -50,5 +139,7 @@ if __name__ == "__main__":
         read_image(json.loads(sys.argv[1]))
     except (Image.DecompressionBombError, Image.DecompressionBombWarning, MemoryError):
         reply({"error": "SG-LIMIT"})
+    except (FormatError, ArchiveError, RawError) as err:
+        reply({"error": str(err)})
     except Exception:
         reply({"error": "SG-DECODE"})

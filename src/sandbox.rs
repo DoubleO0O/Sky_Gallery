@@ -38,7 +38,7 @@ pub(super) fn decoder(root: &Path, args: &[OsString]) -> io::Result<Command> {
         "--proc",
         "/proc",
         "--size",
-        "67108864",
+        "268435456",
         "--tmpfs",
         "/tmp",
         "--ro-bind-try",
@@ -49,8 +49,8 @@ pub(super) fn decoder(root: &Path, args: &[OsString]) -> io::Result<Command> {
         "/etc/ld.so.cache",
         "--ro-bind",
     ])
-    .arg(root.join("gallery/worker.py"))
-    .arg("/worker.py");
+    .arg(root.join("gallery"))
+    .arg("/app");
     #[cfg(debug_assertions)]
     if let Some(dev) = std::env::var_os("SKY_GALLERY_DEV_LIBS") {
         let dev = Path::new(&dev);
@@ -84,14 +84,14 @@ pub(super) fn decoder(root: &Path, args: &[OsString]) -> io::Result<Command> {
         "--",
         "/usr/bin/prlimit",
         "--as=1610612736",
-        "--cpu=15",
+        "--cpu=40",
         "--nofile=96",
-        "--fsize=67108864",
+        "--fsize=134217728",
         "--core=0",
         "--",
         "/usr/bin/python3",
         "-IB",
-        "/worker.py",
+        "/app/worker.py",
     ])
     .args(args);
     Ok(cmd)
@@ -119,7 +119,7 @@ mod tests {
         assert!(args.iter().any(|a| *a == "--unshare-all"));
         assert!(args.iter().any(|a| *a == "--clearenv"));
         assert!(!args.iter().any(|a| *a == "--bind"));
-        assert_eq!(args[args.len() - 2], "/worker.py");
+        assert_eq!(args[args.len() - 2], "/app/worker.py");
         Ok(())
     }
 }
