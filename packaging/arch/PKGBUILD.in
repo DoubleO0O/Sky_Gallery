@@ -33,8 +33,6 @@ package_sky-gallery() {
     install -Dm644 launcher.py "$pkgdir/usr/lib/sky-gallery/launcher.py"
     install -dm755 "$pkgdir/usr/lib/sky-gallery/gallery"
     install -m644 gallery/*.py gallery/*.css "$pkgdir/usr/lib/sky-gallery/gallery/"
-    python3 -I -m compileall -q --invalidation-mode checked-hash -s "$pkgdir" -p / \
-        "$pkgdir/usr/lib/sky-gallery/gallery"
     local id=io.github.DoubleO0O.SkyGallery
     install -Dm755 packaging/arch/package-helper "$pkgdir/usr/lib/sky-gallery/package-helper"
     install -Dm644 "packaging/arch/$id.policy" "$pkgdir/usr/share/polkit-1/actions/$id.policy"

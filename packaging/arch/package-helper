@@ -1,4 +1,4 @@
-#!/usr/bin/python3 -I
+#!/usr/bin/python3 -IB
 """Polkit entry. Trust only the system package database, never a path from the GUI."""
 import base64
 import fcntl
