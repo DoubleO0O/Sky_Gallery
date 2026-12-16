@@ -9,7 +9,16 @@ pub(super) fn decoder(root: &Path, args: &[OsString]) -> io::Result<Command> {
     if args.len() != 1 || args[0].len() > 8192 {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    let mut cmd = Command::new(if cfg!(debug_assertions) {
+    // Some PAM sessions grant ambient capabilities such as CAP_WAKE_ALARM.
+    // A decoder never needs those. Drop them before entering bubblewrap.
+    let mut cmd = Command::new("/usr/bin/setpriv");
+    cmd.args([
+        "--ambient-caps=-all",
+        "--inh-caps=-all",
+        "--no-new-privs",
+        "--",
+    ]);
+    cmd.arg(if cfg!(debug_assertions) {
         "bwrap"
     } else {
         "/usr/bin/bwrap"
@@ -116,6 +125,12 @@ mod tests {
     fn data_cannot_add_mounts_or_change_the_entry_point() -> io::Result<()> {
         let cmd = decoder(Path::new("/app"), &["--bind / /".into()])?;
         let args: Vec<_> = cmd.get_args().collect();
+        assert_eq!(cmd.get_program(), "/usr/bin/setpriv");
+        assert_eq!(args[0], "--ambient-caps=-all");
+        assert_eq!(args[1], "--inh-caps=-all");
+        assert_eq!(args[2], "--no-new-privs");
+        assert_eq!(args[3], "--");
+        assert!(args[4].to_string_lossy().ends_with("bwrap"));
         assert!(args.iter().any(|a| *a == "--unshare-all"));
         assert!(args.iter().any(|a| *a == "--clearenv"));
         assert!(!args.iter().any(|a| *a == "--bind"));

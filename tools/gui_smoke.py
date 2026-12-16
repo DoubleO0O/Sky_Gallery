@@ -1,4 +1,5 @@
 """Exercise a private X11 desktop with real key events and screen pixels."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -20,19 +21,36 @@ def run(binary, dest):
     root = dest / "天空 图集"
     refs = generate(root)
     dest.mkdir(parents=True, exist_ok=True)
-    with subprocess.Popen([binary, *sorted(root.glob("*.png"))]) as app:
+    rx, tx = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+    env = dict(os.environ, SKY_GALLERY_COUNTER_FD=str(tx))
+    started = time.monotonic_ns()
+    try:
+        app = subprocess.Popen([binary, *sorted(root.glob("*.png"))], env=env, pass_fds=(tx,))
+    finally:
+        os.close(tx)
+    with app, os.fdopen(rx, "rb", buffering=0) as counters:
         try:
             end = time.monotonic() + 15
+            windows = []
+            samples = []
             while time.monotonic() < end:
+                if app.poll() is not None:
+                    break
                 try:
                     windows = x("search", "--onlyvisible", "--name", "Sky Gallery").splitlines()
-                    if len(windows) == 1:
-                        break
                 except subprocess.CalledProcessError:
-                    pass
+                    windows = []
+                samples.append([round((time.monotonic_ns()-started)/1e6, 2), len(windows)])
+                if len(windows) == 1:
+                    break
                 time.sleep(.1)
-            else:
-                raise RuntimeError("应用窗口未出现或测试桌面存在多个实例")
+            events = [json.loads(line) for line in (counters.read(65536) or b"").splitlines()]
+            record = {"exit": app.poll(), "windows": samples, "stages_ms": [
+                [e["event"], round((e["ns"]-started)/1e6, 2)] for e in events]}
+            (dest/"startup.json").write_text(json.dumps(record, indent=2))
+            print("startup", record["exit"], samples[-1:] or "no window", record["stages_ms"], flush=True)
+            if app.poll() is not None or len(windows) != 1 or samples[-1][0] > 15000:
+                raise RuntimeError("未在 15 秒内发现唯一应用窗口，请核对 startup.json")
             wid = windows[0]
             x("windowfocus", wid)
             x("mousemove", "1250", "830")
