@@ -27,3 +27,9 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark
 用 `--viewer imv` 在相同配置对照。开发态使用 `--viewer dev`。精确区分进程冷启动与文件页驻留，后者依据 mincore 的实际结果。计时从创建进程或发出按键开始，直到合成器画面中的颜色匹配。全尺寸另查解码尺寸及线条对比度。imv 无内部事件，只记录首次正确画面，不能单独推断其解码时序。进程树每约 50 毫秒采样，RSS 为进程总和，可能重复计算共享页，CPU 时间包含已回收子进程。短时尖峰可能漏采。分位数用最近秩。匿名管道仅输出数字事件，正常启动不开启。预取命中要求上一请求确已完成该方向的预取，回看缓存单列。
 
 同一会话脚本还可改用 `tools/large_directory.py` 或 `tools/load_journey.py`，保留证据和样本参数，实装验证用 `--installed`。前者创建一万个真实文件核对加载顺序。后者单独阻塞枚举，验证首图、快速预览保护、缩放连续性和连续切换后的最终像素。均需在独立测试用户下执行。
+
+## 专业信息与图库
+
+在独立 Arch 会话中运行 `tools/inspect_journey.py`，加 `--matrix` 指向 `tools/fixture_matrix.py` 的已核验样本。需要 ExifTool、ImageMagick、Ghostscript 的系统 ICC 配置、RAW、HDR 和专业信息组件。检查方向、定位符号、直方图、颜色与透明度、RAW 两条解码路径及 SDR 标识。生成的定位值为合成数据，日志只记断言结果。
+
+`tools/library_journey.py` 使用相同隔离入口，验证拒绝与批准索引、相册、标签、收藏、评分、组合筛选、重复与相似、缩略图和播放器启动。只在隔离证据目录配置临时 FFplay 关联。两条图形流程验证成品时均加 `--installed`。仅在专用来宾中用 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py` 检查私有挂载空间中的实际卸载、同名替换和重新挂载。内存卷测试与可移动设备测试分别记录。

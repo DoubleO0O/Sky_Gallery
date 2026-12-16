@@ -23,6 +23,7 @@ class View:
     raw_preview: bool = False
     convert_color: bool = True
     last_size: tuple = ()
+    stamps: dict = field(default_factory=dict)
 
     def clear_history(self):
         self.edits.clear()

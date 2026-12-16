@@ -7,6 +7,7 @@ from pathlib import Path
 from .gtk import Gdk, Gio, GLib, Gtk, box, button, label
 from .canvas import Canvas
 from .inspector import Inspector, BACKGROUNDS
+from .thumbnails import Filmstrip, Thumbnails
 from .engine import ERRORS
 from .loader import Cache, Loader, scan_directory
 from .model import View
@@ -29,7 +30,9 @@ class Gallery(Gtk.Application):
         self.preference_timer = 0
         self.registry = Registry(self.prefs)
         self.cache = Cache()
+        self.thumb_cache = Cache(24 << 20)
         self.io = ThreadPoolExecutor(max_workers=2, thread_name_prefix="index")
+        self.catalog_io = ThreadPoolExecutor(max_workers=1, thread_name_prefix="catalog")
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -39,17 +42,34 @@ class Gallery(Gtk.Application):
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.monitor = Gio.MemoryMonitor.dup_default()
-        self.monitor.connect("low-memory-warning", lambda *_: self.cache.clear())
+        self.monitor.connect("low-memory-warning", self.release_cache)
         if metrics.FD is not None:
             GLib.timeout_add_seconds(5, self.counters)
 
     def counters(self):
         windows = [w for w in self.get_windows() if isinstance(w, Window) and w.alive]
-        metrics.emit("sample", cache=self.cache.bytes, limit=self.cache.limit,
-                     tasks=sum(len(w.loader.requests) for w in windows),
+        metrics.emit("sample", cache=self.cache.bytes, limit=self.cache.limit, thumbnails=self.thumb_cache.bytes,
+                     tasks=sum(len(w.loader.requests)+len(w.thumbnails.loader.requests) for w in windows),
                      tabs=sum(len(w.tabs) for w in windows), windows=len(windows),
                      edits=sum(len(t.edits) for w in windows for t in w.tabs))
         return metrics.FD is not None
+
+    def release_cache(self, *_):
+        self.cache.clear()
+        self.thumb_cache.clear()
+        for w in self.get_windows():
+            if isinstance(w, Window) and w.alive:
+                w.loader.stop("prefetch")
+                for name in ("strip", "library"):
+                    w.thumbnails.clear(name)
+
+    def library_changed(self):
+        for w in self.get_windows():
+            if isinstance(w, Window) and w.alive and w.library:
+                if w.library.root.get_visible():
+                    w.library.refresh()
+                else:
+                    w.library.sync_active()
 
     def do_shutdown(self):
         if self.preference_timer:
@@ -60,6 +80,7 @@ class Gallery(Gtk.Application):
             except OSError:
                 pass
         self.io.shutdown(wait=False, cancel_futures=True)
+        self.catalog_io.shutdown(wait=False, cancel_futures=True)
         Gtk.Application.do_shutdown(self)
 
     def remember(self, **prefs):
@@ -122,6 +143,8 @@ class Window(Gtk.ApplicationWindow):
         self.direction = 1
         self.modules_window = None
         self.inspector = None
+        self.library = None
+        self.thumbnails = Thumbnails(self)
         self.remember = app.remember
         self.add_css_class("sky")
         self.set_default_size(1140, 760)
@@ -137,6 +160,8 @@ class Window(Gtk.ApplicationWindow):
         self.header.pack_start(button("go-next-symbolic", "下一张  →", lambda: self.navigate(1)))
         self.more = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="更多")
         self.header.pack_end(self.more)
+        self.favorite_button = button("non-starred-symbolic", "收藏当前图片", self.toggle_favorite)
+        self.header.pack_end(self.favorite_button)
         self.header.pack_end(button("dialog-information-symbolic", "图片信息  I", self.show_information))
         self.header.pack_end(button("document-edit-symbolic", "轻编辑  Ctrl+E", lambda: self.editor.show()))
         self.header.pack_end(button("object-rotate-right-symbolic", "向右旋转  R",
@@ -174,7 +199,22 @@ class Window(Gtk.ApplicationWindow):
         self.split.set_resize_end_child(False)
         self.split.set_shrink_end_child(False)
         self.split.connect("notify::position", self.side_moved)
-        self.body.append(self.split)
+        self.left = box(True, 0)
+        self.left.set_visible(False)
+        self.panels = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
+        self.panels.set_start_child(self.left)
+        self.panels.set_end_child(self.split)
+        self.panels.set_resize_start_child(False)
+        self.panels.set_shrink_start_child(False)
+        self.panels.connect("notify::position", self.library_moved)
+        self.filmstrip = Filmstrip(self)
+        self.bottom = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
+        self.bottom.set_start_child(self.panels)
+        self.bottom.set_end_child(self.filmstrip.root)
+        self.bottom.set_resize_end_child(False)
+        self.bottom.set_shrink_end_child(False)
+        self.bottom.connect("notify::position", self.filmstrip.moved)
+        self.body.append(self.bottom)
         self.prompt = box(True, 12, 16)
         self.prompt.set_halign(Gtk.Align.CENTER)
         self.prompt.set_valign(Gtk.Align.CENTER)
@@ -225,6 +265,47 @@ class Window(Gtk.ApplicationWindow):
         self.rebuild_tabs()
         if self.settings.get("information"):
             self.show_side("info")
+        if self.settings.get("thumbnails"):
+            self.filmstrip.show(True)
+        if self.settings.get("library_visible") and app.registry.enabled("library"):
+            self.show_library()
+
+    def get_library(self):
+        if self.library is None:
+            from .library_ui import Library
+            self.library = Library(self)
+            self.library.root.set_vexpand(True)
+            self.library.root.set_visible(False)
+            self.left.append(self.library.root)
+        return self.library
+
+    def show_library(self):
+        if not self.require("library"):
+            return
+        panel = self.get_library()
+        self.left.set_visible(True)
+        panel.root.set_visible(True)
+        self.panels.set_position(self.settings.get("library_width", 284))
+        self.remember(library_visible=True)
+        panel.refresh(probe=True)
+
+    def toggle_library(self):
+        if self.left.get_visible():
+            self.library.hide()
+            self.left.set_visible(False)
+            self.remember(library_visible=False)
+            self.canvas.grab_focus()
+        else:
+            self.show_library()
+
+    def library_moved(self, *_):
+        width = self.panels.get_position()
+        if self.left.get_visible() and self.get_mapped() and 238 <= width <= 650:
+            self.remember(library_width=width)
+
+    def toggle_favorite(self):
+        if self.require("library"):
+            self.get_library().toggle_favorite()
 
     def manage_modules(self):
         if not self.modules_window or not self.modules_window.get_visible():
@@ -286,13 +367,27 @@ class Window(Gtk.ApplicationWindow):
         self.editor.refresh()
         if self.inspector and not self.playback.active:
             self.inspector.refresh()
+        if not self.playback.active and self.app.registry.enabled("library"):
+            self.get_library().sync_active()
 
     def modules_changed(self):
         self.app.cache.clear()
+        self.app.thumb_cache.clear()
         for win in self.app.get_windows():
             if isinstance(win, Window) and win.alive:
                 win.loader.stop("prefetch")
+                win.filmstrip.clear()
+                win.thumbnails.clear("library")
                 win.reference.close()
+                if win.library:
+                    if not self.app.registry.enabled("library"):
+                        win.library.close()
+                        win.left.remove(win.library.root)
+                        win.library = None
+                        win.left.set_visible(False)
+                        win.favorite_button.set_icon_name("non-starred-symbolic")
+                    elif win.left.get_visible():
+                        win.library.refresh()
                 if win.editor.widget.get_visible() and not self.app.registry.enabled("editor"):
                     win.editor.hide()
                 if win.view:
@@ -310,6 +405,9 @@ class Window(Gtk.ApplicationWindow):
                              ("并排对照    C", self.reference.toggle),
                              ("图片信息    I", self.show_information),
                              ("RGB 直方图", self.show_histogram),
+                             ("本地图库    Ctrl+L", self.toggle_library),
+                             ("收藏当前图片    F", self.toggle_favorite),
+                             ("底部缩略图    T", self.filmstrip.toggle),
                              ("开始或停止幻灯片    F5", self.playback.toggle_slides),
                              ("播放或暂停动图    P", self.playback.toggle),
                              ("上一帧或页    Page Up", lambda: self.playback.step(-1)),
@@ -334,7 +432,7 @@ class Window(Gtk.ApplicationWindow):
             if result == Gtk.ResponseType.ACCEPT:
                 paths = [Path(f.get_path()) for f in d.get_files() if f.get_path()]
                 if paths:
-                    self.accept(paths)
+                    self.open_here(paths)
             d.destroy()
 
         dialog.connect("response", response)
@@ -343,11 +441,20 @@ class Window(Gtk.ApplicationWindow):
     def dropped(self, _target, files, _x, _y):
         paths = [Path(f.get_path()) for f in files.get_files() if f.get_path()]
         if paths:
-            self.accept(paths)
+            self.open_here(paths)
         return bool(paths)
 
-    def accept(self, paths, *, force_tab=False, exact=False, index=0):
-        tab = View(list(paths), index=index)
+    def open_here(self, paths, **opts):
+        if self.view and self.settings.get("mode") == "window":
+            other = Window(self.app)
+            other.accept(paths, **opts)
+            other.present()
+            return other
+        self.accept(paths, **opts)
+        return self
+
+    def accept(self, paths, *, force_tab=False, exact=False, index=0, stamps=None):
+        tab = View(list(paths), index=index, stamps=stamps or {})
         if (self.view and not self.view.edits and not self.editor.busy and not self.saving
                 and not force_tab and self.settings.get("mode") != "tab"):
             self.tabs[self.tabs.index(self.view)] = tab
@@ -369,6 +476,7 @@ class Window(Gtk.ApplicationWindow):
             if self.view is tab:
                 self.update_status()
                 self.prefetch()
+                self.filmstrip.refresh()
 
     def activate_tab(self, tab):
         self.playback.stop(remember=False)
@@ -407,6 +515,7 @@ class Window(Gtk.ApplicationWindow):
 
     def paths_changed(self, changes):
         self.app.cache.clear()
+        self.app.thumb_cache.clear()
         for window in self.app.get_windows():
             if not isinstance(window, Window) or not window.alive:
                 continue
@@ -416,6 +525,8 @@ class Window(Gtk.ApplicationWindow):
                 if not any(p in changes for p in tab.files):
                     continue
                 new = changes.get(tab.current, tab.current)
+                for path in changes:
+                    tab.stamps.pop(path, None)
                 tab.files = [changes.get(p, p) for p in tab.files if changes.get(p, p) is not None]
                 tab.revision += 1
                 if not tab.files:
@@ -444,7 +555,11 @@ class Window(Gtk.ApplicationWindow):
                 window.set_title("Sky Gallery")
                 window.prompt.set_visible(True)
                 window.editor.hide()
+                window.filmstrip.clear()
+                window.update_panels()
                 window.rebuild_tabs()
+            if window.library:
+                window.library.paths_changed(changes)
 
     def show_current(self):
         self.load_number += 1
@@ -460,6 +575,8 @@ class Window(Gtk.ApplicationWindow):
         self.prompt.set_visible(False)
         self.pixel_text.set_text("")
         self.canvas.display(None)
+        if self.library:
+            self.library.set_active(None)
         if self.inspector:
             self.inspector.refresh()
         self.update_status()
@@ -484,6 +601,9 @@ class Window(Gtk.ApplicationWindow):
         return options
 
     def loaded(self, frame, error, hit):
+        expected = self.view.stamps.get(self.view.current)
+        if frame and expected and expected != ",".join(map(str, frame.identity)):
+            frame, error = None, "SG-CHANGED"
         if frame and (gate := self.app.registry.gate(self.view.current, frame.info)):
             frame, error = None, gate
         self.pending = False
@@ -515,6 +635,7 @@ class Window(Gtk.ApplicationWindow):
                 self.refine(frame)
             self.prefetch()
         self.update_status()
+        self.filmstrip.refresh()
         self.playback.on_image()
         self.update_panels()
         if self.inspector and self.playback.active:
@@ -632,6 +753,7 @@ class Window(Gtk.ApplicationWindow):
         if state & Gdk.ModifierType.CONTROL_MASK:
             bindings = {Gdk.KEY_o: self.choose, Gdk.KEY_w: self.close_tab,
                         Gdk.KEY_e: self.editor.show, Gdk.KEY_s: self.editor.save,
+                        Gdk.KEY_l: self.toggle_library,
                         Gdk.KEY_b: self.editor.batch, Gdk.KEY_z: lambda: self.editor.history(False),
                         Gdk.KEY_y: lambda: self.editor.history(True),
                         Gdk.KEY_comma: self.manage_modules}
@@ -642,6 +764,7 @@ class Window(Gtk.ApplicationWindow):
                         Gdk.KEY_Page_Down: lambda: self.playback.step(1),
                         Gdk.KEY_c: self.reference.toggle, Gdk.KEY_l: self.lock_zoom,
                         Gdk.KEY_i: self.show_information,
+                        Gdk.KEY_f: self.toggle_favorite, Gdk.KEY_t: self.filmstrip.toggle,
                         Gdk.KEY_r: lambda: self.editor.apply(Edit("rotate", (90,))),
                         Gdk.KEY_Delete: lambda: trash_current(self),
                         Gdk.KEY_0: lambda: self.canvas.set_zoom(0), Gdk.KEY_1: lambda: self.canvas.set_zoom(1),
@@ -658,6 +781,9 @@ class Window(Gtk.ApplicationWindow):
             self.canvas.magnify(False)
 
     def close_request(self, *_):
+        if self.library and {"modify", "organize"} & self.library.jobs.keys():
+            self.notify_user("正在保存图库标记，请稍候再关闭")
+            return True
         if self.editor.busy or self.saving or self.app.registry.running:
             self.notify_user("请等待操作完成或从任务窗口取消")
             return True
@@ -677,6 +803,10 @@ class Window(Gtk.ApplicationWindow):
         self.alive = False
         if self.inspector:
             self.inspector.stop()
+        if self.library:
+            self.library.close()
+        self.filmstrip.clear()
+        self.thumbnails.loader.close()
         self.pause_motion()
         if self.notice_timer:
             GLib.source_remove(self.notice_timer)
