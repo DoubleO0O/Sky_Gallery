@@ -10,6 +10,7 @@ if os.path.isdir("/devlibs"):
 sys.path.insert(0, "/app")
 from PIL import Image, ImageOps
 from codec_document import SPECIAL, ArchiveError, RawError, FormatError, convert, exiftool
+from codec_sequence import avif_repeats, total_plays
 
 Image.MAX_IMAGE_PIXELS = 160_000_000
 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -80,12 +81,15 @@ def standard(stream, request, header):
     if not 0 <= request["part"] < pages:
         raise FormatError("SG-PART")
     global_loop = im.info.get("loop")
+    if im.format == "AVIF" and pages > 1:
+        global_loop = avif_repeats(stream)
     im.seek(request["part"])
     exif_orientation = im.getexif().get(274, 1)
     # TIFF's loader can apply the orientation on load. ImageOps observes the
     # updated tag and will not apply it a second time.
     header.update(format=im.format, source=list(im.size), orientation=int(exif_orientation),
-                  parts=pages, part=request["part"], loop=global_loop, route="Pillow · " + im.format,
+                  parts=pages, part=request["part"], loop=global_loop,
+                  plays=total_plays(im.format, global_loop), route="Pillow · " + im.format,
                   media=("pages" if im.format == "TIFF" else "animation") if pages > 1 else "still",
                   meta=metadata(im), embedded_metadata=bool(im.info.get("exif") or im.info.get("xmp")))
     if request["edge"]:

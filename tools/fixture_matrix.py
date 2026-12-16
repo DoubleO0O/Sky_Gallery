@@ -131,7 +131,7 @@ def create(folder, name, suffix, raw):
     if anim or multiple or archive:
         values.update(count=3, colors=COLORS, frames=3 if anim else 1, pages=3 if multiple else 1)
     if anim:
-        values.update(delays=DELAYS, loop=2)
+        values.update(delays=DELAYS, loop=2, plays=3 if suffix in ("avif", "gif") else 2)
     if suffix in RAW:
         data = json.loads((raw/"raw-sources.json").read_text())[suffix]
         source = raw/("reference."+suffix)
@@ -303,6 +303,9 @@ def verify(path, row):
                 raise AssertionError("raw thumbnail size")
             data["reference"] = reference_raw(path, frame, preview)
         if "delays" in row:
+            data["plays"] = info.get("plays")
+            if "plays" in row and data["plays"] != row["plays"]:
+                raise AssertionError(f"play count {data['plays']} at {index}")
             if info["loop"] != row["loop"] or info["delay"] != row["delays"][index]:
                 raise AssertionError(f"timing {info['loop']} {info['delay']} at {index}")
         if info.get("orientation") != row["orientation"]:
@@ -311,7 +314,8 @@ def verify(path, row):
     return measured
 
 
-def check(dest, manifest, keys):
+def check(dest, manifest, keys, output=None):
+    output = output or dest/("selected-results.json" if keys else "results.json")
     results = {}
     for key, row in manifest.items():
         if keys and not any(key.startswith(k) or row["suffix"] == k for k in keys):
@@ -337,7 +341,7 @@ def check(dest, manifest, keys):
         results[key] = result
         print(key, row["name"], result.get("error", "valid"), result.get("corrupt", "-"),
               result.get("recover", "-"), flush=True)
-        (dest/"results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2))
+        output.write_text(json.dumps(results, ensure_ascii=False, indent=2))
     failures = [k for k,r in results.items() if "error" in r or not r.get("recover") or r.get("corrupt") in
                 {"accepted", "SG-TIME", "SG-WIRE", "SG-SANDBOX", "SG-MODULE"}]
     print("total",len(results),"failed",len(failures),flush=True)
@@ -349,6 +353,7 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--raw", type=Path)
     parser.add_argument("--only", nargs="*")
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--generate-only", action="store_true")
     args = parser.parse_args()
     root = args.directory.resolve()
@@ -359,4 +364,4 @@ if __name__ == "__main__":
     else:
         rows = json.loads((root/"manifest.json").read_text())
     if not args.generate_only:
-        sys.exit(check(root, rows, args.only))
+        sys.exit(check(root, rows, args.only, args.output))

@@ -147,7 +147,9 @@ def convert(stream, kind, req, header):
             args.extend(["-background", "none", "-flatten"])
         if kind in HDR:
             header.update(route="SDR 映射 · arctan", hdr="SDR 映射")
-            args.extend(["-colorspace", "RGB", "-channel", "RGB", "-function", "arctan", "1,0,1,0",
+            # The EXR delegate returns linear samples tagged sRGB on Arch.
+            # Relabel them before tone mapping, without a second inverse transfer.
+            args.extend(["-set", "colorspace", "RGB", "-channel", "RGB", "-function", "arctan", "1,0,1,0",
                          "+channel", "-colorspace", "sRGB"])
         else:
             header.update(route="XCF 图层合成" if kind == "xcf" else "文档合成图")
