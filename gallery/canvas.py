@@ -2,6 +2,7 @@
 import math
 import cairo
 from .gtk import Gdk, Gtk, pixbuf
+from .tiles import Tiles
 
 
 class Canvas(Gtk.DrawingArea):
@@ -10,8 +11,9 @@ class Canvas(Gtk.DrawingArea):
         self.parent = parent
         self.update_property([Gtk.AccessibleProperty.LABEL], ["图片画布"])
         self.set_draw_func(self.draw)
-        self.connect("resize", lambda *_: self.parent.update_status() if self.frame else None)
+        self.connect("resize", self.resized)
         self.frame = self.bitmap = None
+        self.tiles = Tiles(self)
         self.pointer = None
         self.temporary = None
         self.pan = (0, 0)
@@ -49,12 +51,19 @@ class Canvas(Gtk.DrawingArea):
             self.parent.pixel(x, y)
 
     def display(self, frame):
+        self.tiles.clear()
         if self.temporary and frame is not self.frame:
             original, original.zoom, original.dx, original.dy = self.temporary
             self.temporary = None
         self.frame = frame
         self.bitmap = pixbuf(frame) if frame else None
+        self.tiles.update()
         self.queue_draw()
+
+    def resized(self, *_):
+        if self.frame:
+            self.tiles.update()
+            self.parent.update_status()
 
     def scale(self):
         if not self.frame:
@@ -93,12 +102,32 @@ class Canvas(Gtk.DrawingArea):
             else:
                 ctx.set_source_rgb(*((1 if self.background == "white" else 0,) * 3))
                 ctx.paint()
-        ctx.scale(scale*w/self.frame.width, scale*h/self.frame.height)
+        ctx.scale(scale, scale)
+        tile = self.tiles.frame
+        ctx.save()
+        if tile:
+            # Exclude the high-resolution rectangle. Painting a translucent
+            # tile over its preview would apply alpha twice.
+            left, top, width, height, step = tile.info["region"]
+            ctx.rectangle(0, 0, w, h)
+            ctx.rectangle(left, top, width, height)
+            ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            ctx.clip()
+        ctx.scale(w/self.frame.width, h/self.frame.height)
         Gdk.cairo_set_source_pixbuf(ctx, self.bitmap, 0, 0)
         ctx.get_source().set_filter(cairo.FILTER_NEAREST if scale >= 1 else cairo.FILTER_BILINEAR)
         ctx.paint()
         if hasattr(self.parent, "editor"):
             self.parent.editor.preview(ctx, scale)
+        ctx.restore()
+        if tile:
+            ctx.rectangle(left, top, width, height)
+            ctx.clip()
+            ctx.translate(left, top)
+            ctx.scale(width/tile.width, height/tile.height)
+            Gdk.cairo_set_source_pixbuf(ctx, self.tiles.bitmap, 0, 0)
+            ctx.get_source().set_filter(cairo.FILTER_NEAREST if scale*step >= 1 else cairo.FILTER_BILINEAR)
+            ctx.paint()
         ctx.restore()
         if hasattr(self.parent, "painted"):
             self.parent.painted(self.frame)
@@ -119,6 +148,7 @@ class Canvas(Gtk.DrawingArea):
         self.changed()
 
     def changed(self):
+        self.tiles.update()
         self.queue_draw()
         self.parent.update_status()
 

@@ -87,13 +87,17 @@ def standard(stream, request, header):
     im.seek(request["part"])
     header["has_orientation"] = 274 in im.getexif()
     exif_orientation = im.getexif().get(274, 1)
-    # TIFF's loader can apply the orientation on load. ImageOps observes the
-    # updated tag and will not apply it a second time.
-    header.update(format=im.format, source=list(im.size), orientation=int(exif_orientation),
+    # Pillow may expose the oriented TIFF size even before load(). Region
+    # readers and the source properties both need the original IFD geometry.
+    source = [im.tag_v2[256], im.tag_v2[257]] if im.format == "TIFF" else list(im.size)
+    header.update(format=im.format, source=source, orientation=int(exif_orientation),
                   parts=pages, part=request["part"], loop=global_loop,
                   plays=total_plays(im.format, global_loop), route="Pillow · " + im.format,
                   media=("pages" if im.format == "TIFF" else "animation") if pages > 1 else "still",
                   meta=metadata(im), embedded_metadata=bool(im.info.get("exif") or im.info.get("xmp")))
+    if im.width * im.height > 40_000_000 or "region" in request:
+        import codec_region
+        return codec_region.read(stream, im, request, header)
     if im.format == "JPEG" and (request["edge"] or request.get("quick")):
         # Let libjpeg downsample during IDCT rather than expanding a full
         # sensor image and resizing it on the UI thread afterwards.
@@ -153,7 +157,8 @@ def read_image(request):
             raise FormatError("SG-MODULE")
         if im.width * im.height > 40_000_000:
             raise FormatError("SG-LIMIT")
-        if request.get("metadata") and not header.get("preview"):
+        if request.get("metadata") and (not header.get("preview") or
+                                        (header.get("tiled") and "region" not in header)):
             try:
                 header["meta"].update(exiftool(stream))
                 header["extended"] = True

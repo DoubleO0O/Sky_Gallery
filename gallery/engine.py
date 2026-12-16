@@ -103,6 +103,18 @@ def decode(path, *, part=0, edge=0, cancel=None, following=None, **options):
                     raise DecodeError("SG-LIMIT")
                 if not 1 <= int(info["parts"]) <= MAX_PARTS:
                     raise DecodeError("SG-LIMIT")
+                if "region" in options or "region" in info or info.get("tiled"):
+                    from .regions import OVERVIEW_EDGE, validate_region
+                    if not info.get("preview") or not info.get("tiled"):
+                        raise DecodeError("SG-WIRE")
+                    display = info["display_size"]
+                    validate_region(display, (0, 0, 1, 1, 1))
+                    if "region" in options:
+                        if (tuple(info["region"]) != tuple(options["region"])
+                                or validate_region(display, info["region"]) != (width, height)):
+                            raise DecodeError("SG-WIRE")
+                    elif "region" in info or max(width, height) > OVERVIEW_EDGE:
+                        raise DecodeError("SG-WIRE")
                 expected = width * height * 4
                 timing = info.pop("following", [])
                 if not isinstance(timing, list) or (timing and (
@@ -149,6 +161,7 @@ ERRORS = {
     "SG-TIME": "处理时间过长，已安全停止",
     "SG-DECODE": "图片损坏或编码暂不支持",
     "SG-LIMIT": "超出安全解码限额",
+    "SG-VIPS": "大图浏览需要 libvips，请检查常规图像组件",
     "SG-CHANGED": "文件已变化，请重新加载",
     "SG-PART": "帧或页超出范围",
     "SG-MODULE": "需要先安装并启用对应格式组件",

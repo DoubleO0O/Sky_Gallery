@@ -49,6 +49,7 @@ class Gallery(Gtk.Application):
         self.apply_layout()
         self.monitor = Gio.MemoryMonitor.dup_default()
         self.monitor.connect("low-memory-warning", self.release_cache)
+        self.idle_sweep = GLib.timeout_add_seconds(15, self.expire_unused)
         self.module_watch = ModuleWatch(self)
         if metrics.FD is not None:
             GLib.timeout_add_seconds(5, self.counters)
@@ -61,12 +62,19 @@ class Gallery(Gtk.Application):
                      edits=sum(len(t.edits) for w in windows for t in w.tabs))
         return metrics.FD is not None
 
+    def expire_unused(self):
+        self.cache.clear(idle_seconds=60)
+        self.thumb_cache.clear(idle_seconds=60)
+        return GLib.SOURCE_CONTINUE
+
     def release_cache(self, *_):
         self.cache.clear()
         self.thumb_cache.clear()
         for w in self.get_windows():
             if isinstance(w, Window) and w.alive:
                 w.loader.stop("prefetch")
+                w.canvas.tiles.clear()
+                w.reference.canvas.tiles.clear()
                 for name in ("strip", "library"):
                     w.thumbnails.clear(name)
 
@@ -104,6 +112,7 @@ class Gallery(Gtk.Application):
                     w.library.sync_active()
 
     def do_shutdown(self):
+        GLib.source_remove(self.idle_sweep)
         self.module_watch.stop()
         if self.preference_timer:
             GLib.source_remove(self.preference_timer)
@@ -763,7 +772,7 @@ class Window(Gtk.ApplicationWindow):
             fmt = identify(self.view.current, frame.info)
             if fmt:
                 self.app.registry.accepted(fmt.module)
-            if frame.info.get("preview"):
+            if frame.info.get("preview") and not frame.info.get("tiled"):
                 self.refine(frame)
             self.prefetch()
         self.update_status()
@@ -832,7 +841,7 @@ class Window(Gtk.ApplicationWindow):
         frame = self.canvas.frame
         if frame:
             w, h = frame.info.get("rendered", frame.info["source"])
-            suffix = "    快速预览" if frame.info.get("preview") else ""
+            suffix = "    大图分块" if frame.info.get("tiled") else "    快速预览" if frame.info.get("preview") else ""
             if frame.info.get("hdr"):
                 suffix += "    SDR 映射"
             if "sensor" in frame.info:
@@ -846,13 +855,22 @@ class Window(Gtk.ApplicationWindow):
 
     def pixel(self, x, y, canvas=None):
         canvas = canvas or self.canvas
-        if canvas.frame.info.get("preview"):
+        if canvas.frame.info.get("preview") and not canvas.frame.info.get("tiled"):
             self.pixel_text.set_text("快速预览 · 像素检查需原图")
             return
         ox, oy, scale = canvas.geometry()
-        px, py = math.floor((x-ox)/scale), math.floor((y-oy)/scale)
+        px, py = math.floor((x-round(ox))/scale), math.floor((y-round(oy))/scale)
         try:
-            color = canvas.frame.pixel(px, py)
+            if canvas.frame.info.get("tiled"):
+                w, h = canvas.logical_size()
+                if not (0 <= px < w and 0 <= py < h):
+                    raise IndexError
+                color = canvas.tiles.pixel(px, py)
+                if color is None:
+                    self.pixel_text.set_text("大图概览 · 按 1 查看局部原像素")
+                    return
+            else:
+                color = canvas.frame.pixel(px, py)
             self.pixel_text.set_text(f"{px}, {py}    #" + bytes(color).hex().upper())
         except IndexError:
             self.pixel_text.set_text("")
@@ -969,5 +987,7 @@ class Window(Gtk.ApplicationWindow):
         if self.notice_timer:
             GLib.source_remove(self.notice_timer)
             self.notice_timer = 0
+        self.canvas.tiles.clear()
+        self.reference.canvas.tiles.clear()
         self.loader.close()
         return False

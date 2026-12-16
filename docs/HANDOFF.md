@@ -36,6 +36,18 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark
 
 ## 专业信息与图库
 
+在专用 Arch 来宾中用 `python3 -B tools/large_photos.py "$HOME/fixtures/large-01"` 生成四张 9600 万像素样本。用新的证据目录执行下列命令。开发态移除 `--installed`。此流程只限制一次性用户进程组，依赖可用的用户 systemd 与 cgroup v2。不要在日常桌面执行。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/large-pressure-01"
+systemd-run --user --scope -p MemoryHigh=300M -p MemoryMax=1200M \
+    dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/large_journey.py \
+    "$run/journey" --photos "$HOME/fixtures/large-01" --installed --pressure --idle
+```
+
+检查 1∶1 屏幕条纹、方向、平移后颜色、原件摘要、同名替换、并排视区和迟到任务。内核实际限流以 memory.events 中 high 计数增长为准。另行注入 GIO 通知检查缓存回收，不能将后者当成桌面服务主动发出警告。空闲检查要等正常回收周期，画面必须保留。
+
 在独立 Arch 会话中运行 `tools/inspect_journey.py`，加 `--matrix` 指向 `tools/fixture_matrix.py` 的已核验样本。需要 ExifTool、ImageMagick、Ghostscript 的系统 ICC 配置、RAW、HDR 和专业信息组件。检查方向、定位符号、直方图、颜色与透明度、RAW 两条解码路径及 SDR 标识。生成的定位值为合成数据，日志只记断言结果。
 
 `tools/library_journey.py` 使用相同隔离入口，验证拒绝与批准索引、相册、标签、收藏、评分、组合筛选、重复与相似、缩略图和播放器启动。只在隔离证据目录配置临时 FFplay 关联。两条图形流程验证成品时均加 `--installed`。仅在专用来宾中用 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py` 检查私有挂载空间中的实际卸载、同名替换和重新挂载。内存卷测试与可移动设备测试分别记录。

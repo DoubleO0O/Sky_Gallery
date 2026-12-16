@@ -118,7 +118,7 @@ class Inspector:
         if self.host.playback.active:
             self.graph_caption.set_text("暂停播放以计算当前帧")
             return
-        if not shown or not self.frame or self.frame.info.get("preview"):
+        if not shown or not self.frame or (self.frame.info.get("preview") and not self.frame.info.get("tiled")):
             return
         self.graph_caption.set_text("正在统计…")
         frame = self.frame
@@ -132,7 +132,8 @@ class Inspector:
                     self.graph_caption.set_text("当前图像无法统计")
                     return
                 self.graph.queue_draw()
-                self.graph_caption.set_text(f"{frame.width*frame.height:,} 像素  ·  0 – 255  ·  对数")
+                scope = "大图概览 · " if frame.info.get("tiled") else ""
+                self.graph_caption.set_text(f"{scope}{frame.width*frame.height:,} 像素  ·  0 – 255  ·  对数")
             return GLib.SOURCE_REMOVE
         self.job = self.host.app.io.submit(histogram, frame)
         self.job.add_done_callback(lambda future: GLib.idle_add(ready, future))

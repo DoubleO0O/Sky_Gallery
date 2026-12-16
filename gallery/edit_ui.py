@@ -214,7 +214,7 @@ class Editor:
     def numeric(self, key):
         self.apply(Edit(key, tuple(item.get_value_as_int() for item in self.dimensions[key])))
 
-    def ready(self):
+    def ready(self, *, allow_tiles=False):
         if self.host.pending or self.busy or self.host.saving:
             self.host.notify_user("正在处理，请稍候")
             return False
@@ -223,6 +223,11 @@ class Editor:
             return False
         if self.host.view.current in self.host.app.writing:
             self.host.notify_user("其他窗口正在处理此文件，请稍候")
+            return False
+        if self.host.canvas.frame.info.get("tiled"):
+            if allow_tiles:
+                return True
+            self.host.notify_user("大图分块浏览仅供查看，无法用概览编辑或导出")
             return False
         if self.host.canvas.frame.info.get("preview"):
             self.host.notify_user("需要原尺寸画面，当前仅有快速预览")

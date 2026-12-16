@@ -118,6 +118,10 @@ class Registry:
         try:
             name = MODULES[key].probe
             frame = decode(path, kind="jpeg" if name == "jpg" else name, metadata=key == "metadata")
+            if key == "raster":
+                block = decode(path, kind="png", region=(40, 24, 16, 16, 1))
+                if block.pixel(8, 8) != frame.pixel(48, 32):
+                    raise Failure("M-LOADER")
         except (DecodeError, OSError):
             raise Failure("M-LOADER") from None
         if (frame.width, frame.height) != (96, 64):

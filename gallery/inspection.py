@@ -66,7 +66,8 @@ def field_groups(frame):
     details = [("格式", safe_text(info["format"])), ("原始尺寸", f"{source[0]} × {source[1]}"),
                ("文件大小", f"{frame.identity[2]:,} 字节")]
     if (frame.width, frame.height) != tuple(source):
-        details.append(("快速预览" if info.get("preview") else "显示尺寸", f"{frame.width} × {frame.height}"))
+        label = "大图概览" if info.get("tiled") else "快速预览" if info.get("preview") else "显示尺寸"
+        details.append((label, f"{frame.width} × {frame.height}"))
     if "sensor" in info:
         w, h = info["sensor"]
         details.append(("传感器", f"{w} × {h}"))

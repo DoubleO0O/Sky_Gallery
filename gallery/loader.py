@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 import threading
+import time
 
 from gi.repository import GLib
 from .engine import decode, DecodeError, identity
@@ -15,17 +16,25 @@ class Cache:
         self.bytes = 0
         self.items = OrderedDict()
         self.lock = threading.Lock()
+        self.generation = 0
+        self.last_use = time.monotonic()
 
-    def clear(self):
+    def clear(self, idle_seconds=0):
         with self.lock:
+            if idle_seconds and (not self.items or time.monotonic()-self.last_use < idle_seconds):
+                return
+            self.generation += 1
             self.items.clear()
             self.bytes = 0
 
-    def put(self, key, frame):
+    def put(self, key, frame, generation):
         size = len(frame.rgba)
         if size > self.limit:
             return
         with self.lock:
+            if generation != self.generation:
+                return
+            self.last_use = time.monotonic()
             if old := self.items.pop(key, None):
                 self.bytes -= len(old.rgba)
             self.items[key] = frame
@@ -36,6 +45,7 @@ class Cache:
     def get(self, key):
         with self.lock:
             if key in self.items:
+                self.last_use = time.monotonic()
                 self.items.move_to_end(key)
                 return self.items[key]
         return None
@@ -65,6 +75,7 @@ class Loader:
             return
         self.stop(owner)
         cancel = threading.Event()
+        generation = self.cache.generation
 
         def work():
             try:
@@ -80,8 +91,8 @@ class Loader:
                                    following=following if not edge else None, **options)
                     if not cancel.is_set() and before == frame.identity:
                         for other in following:
-                            self.cache.put((key[0], before, other.info["part"], *key[3:]), other)
-                        self.cache.put(key, frame)
+                            self.cache.put((key[0], before, other.info["part"], *key[3:]), other, generation)
+                        self.cache.put(key, frame, generation)
                 result = (frame, None, hit)
             except (DecodeError, OSError) as err:
                 result = (None, str(err) if isinstance(err, DecodeError) else "SG-IO", False)

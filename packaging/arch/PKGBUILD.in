@@ -7,7 +7,7 @@ arch=('x86_64')
 url='https://github.com/DoubleO0O/Sky_Gallery'
 license=('LicenseRef-Undeclared')
 depends=('glibc' 'libgcc' 'gtk4' 'python' 'python-gobject' 'python-cairo' 'bubblewrap' 'util-linux' 'adwaita-icon-theme' 'pacman' 'gnupg')
-makedepends=('rust' 'python-pillow' 'libwebp')
+makedepends=('rust' 'python-pillow' 'libwebp' 'python-pyvips')
 options=('!debug' '!lto')
 source=("sky-gallery-$pkgver.tar.gz")
 sha256sums=('@HASH@')
@@ -51,7 +51,7 @@ _install_module() {
 }
 
 package_sky-gallery-raster() {
-    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libwebp)
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libwebp python-pyvips)
     _install_module raster
 }
 
@@ -81,7 +81,7 @@ package_sky-gallery-extra() {
 }
 
 package_sky-gallery-pages() {
-    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow poppler)
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow poppler python-pyvips)
     _install_module pages
 }
 

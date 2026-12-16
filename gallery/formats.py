@@ -41,7 +41,8 @@ class Module:
 
 
 MODULES = {m.key: m for m in (
-    Module("raster", "常规图像", ("python-pillow", "libwebp"), "png", "照片、位图与 GIF 播放"),
+    Module("raster", "常规图像", ("python-pillow", "libwebp", "python-pyvips"), "png",
+           "照片、大图分块、位图与 GIF 播放"),
     Module("modern", "高级图像", ("python-pillow", "libwebp", "libavif", "libheif", "libjxl"),
            "apng", "HEIF、JPEG XL 与新式动图"),
     Module("raw", "相机原片", ("python-pillow", "libraw"), "dng", "RAW 显影与内嵌预览"),
@@ -49,7 +50,7 @@ MODULES = {m.key: m for m in (
            "svg", "合成图、内嵌预览和矢量栅格化"),
     Module("hdr", "高动态范围", ("python-pillow", "imagemagick", "openexr"), "hdr", "以 SDR 映射展示"),
     Module("extra", "其他位图", ("python-pillow", "openjpeg2"), "qoi", "纹理和专业位图"),
-    Module("pages", "多页文档", ("python-pillow", "poppler"), "pdf", "PDF 和多页 TIFF 阅读"),
+    Module("pages", "多页文档", ("python-pillow", "poppler", "python-pyvips"), "pdf", "PDF 和多页 TIFF 阅读"),
     Module("archives", "压缩包直览", ("python-pillow", "libarchive"), "zip", "逐项只读，不执行归档内容"),
     Module("metadata", "专业信息", ("python-pillow", "perl-image-exiftool"),
            "jpg", "读取扩展拍摄信息，不上传"),

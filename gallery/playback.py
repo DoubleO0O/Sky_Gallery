@@ -249,10 +249,11 @@ class Comparison:
             self.close()
             return
         win = self.host
-        if not win.editor.ready():
+        if not win.editor.ready(allow_tiles=True):
             return
         win.pause_motion()
-        self.view = View([win.view.current], zoom=win.view.zoom, dx=win.view.dx, dy=win.view.dy)
+        self.view = View([win.view.current], zoom=win.view.zoom, dx=win.view.dx, dy=win.view.dy,
+                         part=win.view.part, convert_color=win.view.convert_color)
         self.canvas.display(win.canvas.frame)
         self.canvas.background = win.canvas.background
         self.caption.set_text("参考 · " + win.view.current.name)
@@ -275,6 +276,7 @@ class Comparison:
             dst = target.parent.view
             dst.zoom, dst.dx, dst.dy = translated_transform(
                 source.parent.view, source.logical_size(), target.logical_size())
+            target.tiles.update()
             target.queue_draw()
             if target is self.host.canvas:
                 self.host.update_status()
