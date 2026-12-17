@@ -5,6 +5,8 @@ accepted. No installation, source checkout, signing or network access is used.
 """
 import argparse
 from collections import defaultdict
+from hashlib import sha256
+import io
 import json
 from pathlib import Path
 import re
@@ -15,7 +17,8 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from acceptance import ROOT
-from record_modules import digest, read, require, verified_build
+from payloads import approved_bytes, decompress, package_files, regular_bytes
+from record_modules import decode, digest, require, verified_archives
 
 
 # Also list backends reached through bindings or helpers, beyond direct dependencies.
@@ -36,31 +39,60 @@ def read_fields(data):
 def verify_source_set(folder, commit, version, epoch):
     tarball = "sky-gallery-"+version.rsplit("-", 1)[0]+".tar.gz"
     expected = {"PKGBUILD", tarball, "SOURCE_COMMIT", "SOURCE_DATE_EPOCH"}
-    manifest = folder/"SHA256SUMS"
-    require(not manifest.is_symlink(), "source manifest link")
+    manifest = regular_bytes(folder/"SHA256SUMS", 65536)
     found = {}
-    for line in manifest.read_text().splitlines():
+    for line in manifest.decode().splitlines():
         sha, sep, name = line.partition("  ")
-        require(sep and name in expected and name not in found and re.fullmatch("[0-9a-f]{64}", sha)
-                and not (folder/name).is_symlink() and digest(folder/name) == sha, "invalid source checksum")
+        require(sep and name in expected and name not in found and re.fullmatch("[0-9a-f]{64}", sha),
+                "invalid source checksum")
+        raw = approved_bytes(folder/name, sha)
+        if name == "SOURCE_COMMIT":
+            require(raw == (commit+"\n").encode(), "different source")
+        elif name == "SOURCE_DATE_EPOCH":
+            require(raw == f"{epoch}\n".encode(), "different source date")
         found[name] = sha
-    require(set(found) == expected and (folder/"SOURCE_COMMIT").read_bytes() == (commit+"\n").encode()
-            and (folder/"SOURCE_DATE_EPOCH").read_bytes() == f"{epoch}\n".encode(), "different source")
-    return found | dict(SHA256SUMS=digest(manifest))
+    require(set(found) == expected, "missing source inputs")
+    return found | dict(SHA256SUMS=sha256(manifest).hexdigest())
 
 
 def git(*args):
     return sp.check_output(["git", "--no-optional-locks", *args], cwd=ROOT, timeout=60)
 
 
-def stamp_mode(folder, commit, version):
+def stamp_mode(folder, commit, version, approved=None):
     stem = "sky-gallery-"+version.rsplit("-", 1)[0]
-    with tarfile.open(folder/(stem+".tar.gz"), "r:gz") as archive:
+    path = folder/(stem+".tar.gz")
+    data = regular_bytes(path) if approved is None else approved_bytes(path, approved)
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
         stamps = [m for m in archive if m.name == stem+"/SOURCE_COMMIT"]
         require(len(stamps) == 1 and stamps[0].isfile() and stamps[0].size == 41
                 and archive.extractfile(stamps[0]).read() == (commit+"\n").encode()
                 and stamps[0].mode in (0o664, 0o775), "invalid archived source stamp")
         return "--legacy-executable-stamp" if stamps[0].mode == 0o775 else "regular"
+
+
+def audit_snapshot(folder, source, audit):
+    """Run the original checker against private copies, including for older releases."""
+    stem = "sky-gallery-"+audit["version"].rsplit("-", 1)[0]
+    with tempfile.TemporaryDirectory(prefix="gallery-recheck-") as tmp:
+        base = Path(tmp)
+        with tarfile.open(fileobj=io.BytesIO(source), mode="r:gz") as archive:
+            require(all((m.isdir() or m.isfile()) and (m.name == stem or m.name.startswith(stem+"/"))
+                        for m in archive), "source archive members")
+            archive.extractall(base, filter="data")
+        pinned = base/stem
+        copy = base/"packages"
+        copy.mkdir(mode=0o700)
+        for name, checksum in audit["packages"].items():
+            require(re.fullmatch(r"sky-gallery(-[a-z]+)?-"+re.escape(audit["version"])+r"-x86_64\.pkg\.tar\.zst",
+                                 name), "unrecognized package name")
+            (copy/name).write_bytes(approved_bytes(folder/name, checksum))
+        (copy/"SOURCE_COMMIT").write_bytes(approved_bytes(folder/"SOURCE_COMMIT",
+                                             sha256((audit["commit"]+"\n").encode()).hexdigest(), 41))
+        (copy/"packages.sha256").write_bytes(regular_bytes(folder/"packages.sha256", 65536))
+        result = sp.check_output([sys.executable, "-IB", pinned/"tools/package_check.py", copy],
+                                 cwd=pinned, stdin=sp.DEVNULL, timeout=120)
+        require(decode(result) == audit, "package review does not reproduce")
 
 
 def recreate(folder, commit, version, build, audit):
@@ -70,54 +102,39 @@ def recreate(folder, commit, version, build, audit):
     epoch = int(git("show", "-s", "--format=%ct", commit))
     hashes = verify_source_set(folder, commit, version, epoch)
     script = "packaging/arch/source.sh"
-    mode = stamp_mode(folder, commit, version)
+    name = "sky-gallery-"+version.rsplit("-", 1)[0]+".tar.gz"
+    mode = stamp_mode(folder, commit, version, hashes[name])
     with tempfile.TemporaryDirectory(prefix="gallery-review-") as tmp:
         base = Path(tmp)
         fresh = base/"fresh"
         sp.run(["bash", script, fresh, commit, build, mode], cwd=ROOT, check=True, stdout=sp.DEVNULL, timeout=90)
         require(verify_source_set(fresh, commit, version, epoch) == hashes, "recreated source differs")
-        checkout = base/"files"
-        checkout.mkdir()
         # Compare using the pinned tree, including its original bundled guides.
-        archive = fresh/("sky-gallery-"+version.rsplit("-", 1)[0]+".tar.gz")
-        with tarfile.open(archive, "r:gz") as stream:
-            require(all(m.isfile() or m.isdir() for m in stream), "links in source tree")
-            stream.extractall(checkout, filter="data")
-        pinned = checkout/archive.name.removesuffix(".tar.gz")
-        result = sp.check_output([sys.executable, "-IB", pinned/"tools/package_check.py", folder],
-                                 cwd=pinned, timeout=90)
-        require(json.loads(result) == audit, "package review does not reproduce")
-    return hashes, epoch
+        audit_snapshot(folder, approved_bytes(fresh/name, hashes[name]), audit)
+    return hashes, epoch, mode
 
 
-def package_controls(archive, name, version, recipe, epoch):
+def package_controls(archive, name, version, recipe, epoch, approved):
     controls = {}
-    with sp.Popen(["zstd", "-dcq", "--", archive], stdout=sp.PIPE) as child:
-        with child.stdout, tarfile.open(fileobj=child.stdout, mode="r|") as members:
-            for entry in members:
-                if entry.name not in {".PKGINFO", ".BUILDINFO"}:
-                    continue
-                require(entry.isfile() and entry.name not in controls and 0 < entry.size <= 1024**2,
-                        "invalid package metadata member")
-                controls[entry.name] = read_fields(members.extractfile(entry).read())
-            while child.stdout.read(65536):
-                pass
-        require(not child.wait(), "invalid compressed package")
-    require(set(controls) == {".PKGINFO", ".BUILDINFO"}, "missing package metadata")
-    info, build = controls[".PKGINFO"], controls[".BUILDINFO"]
+    with decompress(approved_bytes(archive, approved)) as stream:
+        package_files(stream, controls)
+    require(all(len(controls[k]) <= 1024**2 for k in (".PKGINFO", ".BUILDINFO")), "large control member")
+    info, build = (read_fields(controls[k]) for k in (".PKGINFO", ".BUILDINFO"))
     require(all(d["pkgname"] == [name] and d["pkgver"] == [version] and d["pkgbase"] == ["sky-gallery"]
                 and d["builddate"] == [str(epoch)] for d in (info, build))
             and info["arch"] == build["pkgarch"] == ["x86_64"] and info["license"] == ["LicenseRef-Undeclared"]
             and build["pkgbuild_sha256sum"] == [recipe] and build["buildtool"] == ["makepkg"]
-            and "check" in build["buildenv"], "package build identity")
+            and "check" in build["buildenv"] and "!check" not in build["buildenv"], "package build identity")
     return info, build
 
 
 def repository_records(cache, required):
-    records = {}
+    records, databases = {}, {}
     # Read only the package description members. Signatures are verified by pacman at install time.
     for repo in ("core", "extra"):
-        with tarfile.open(cache/(repo+".db"), "r|*") as archive:
+        data = regular_bytes(cache/(repo+".db"), 64*1024**2)
+        databases[repo] = sha256(data).hexdigest()
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r|*") as archive:
             for item in archive:
                 if not item.isfile() or not item.name.endswith("/desc"):
                     continue
@@ -135,7 +152,7 @@ def repository_records(cache, required):
                 checksum, = values["%SHA256SUM%"]
                 records[name] = dict(name=name, version=version, sha256=checksum,
                                      licenses=values.get("%LICENSE%", []), repo=repo)
-    return records
+    return records, databases
 
 
 def dependency_lock(roles, installed, records):
@@ -153,15 +170,15 @@ def dependency_lock(roles, installed, records):
 
 
 def review(root, number, approved_commit, cache):
-    ref, commit, version, _, folder, suffix = verified_build(root, number)
+    (ref, commit, version, _, folder, suffix), packages = verified_archives(root, number)
     require(commit == approved_commit, "wrong candidate source")
-    audit = read(root/"logs"/f"pkg-audit-{number}.log")
-    sources, epoch = recreate(folder, commit, version, number, audit)
+    audit = dict(commit=commit, version=version, packages=packages)
+    sources, epoch, mode = recreate(folder, commit, version, number, audit)
     roles = defaultdict(set)
     inventory = None
-    for file in sorted(audit["packages"]):
+    for file in sorted(packages):
         name = file.removesuffix(suffix)
-        info, build = package_controls(folder/file, name, version, sources["PKGBUILD"], epoch)
+        info, build = package_controls(folder/file, name, version, sources["PKGBUILD"], epoch, packages[file])
         if inventory is None:
             inventory = build["installed"]
         require(inventory == build["installed"], "different build environments")
@@ -179,11 +196,11 @@ def review(root, number, approved_commit, cache):
             roles[dep].add("check")
     for dep in BACKENDS:
         roles[dep].add("backend")
-    databases = {repo: digest(cache/(repo+".db")) for repo in ("core", "extra")}
-    entries = dependency_lock(roles, inventory, repository_records(cache, roles))
+    records, databases = repository_records(cache, roles)
+    entries = dependency_lock(roles, inventory, records)
     return dict(schema=1, source=commit, epoch=epoch, version=version, candidate=ref, sources=sources,
-                generator=digest(ROOT/"packaging/arch/source.sh"), stamp_mode=stamp_mode(folder, commit, version),
-                packages=audit["packages"], license="LicenseRef-Undeclared", repositories=databases,
+                generator=digest(ROOT/"packaging/arch/source.sh"), stamp_mode=mode,
+                packages=packages, license="LicenseRef-Undeclared", repositories=databases,
                 prior_gallery=any(p.startswith("sky-gallery-") for p in inventory), dependencies=entries)
 
 

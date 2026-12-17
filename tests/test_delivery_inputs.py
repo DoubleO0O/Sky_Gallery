@@ -11,10 +11,44 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from delivery_inputs import dependency_lock, read_fields, stamp_mode, verify_source_set
+    from delivery_inputs import (dependency_lock, package_controls, read_fields, repository_records,
+                                 stamp_mode, verify_source_set)
 
 
 class DeliveryInputs(unittest.TestCase):
+    def test_only_approved_controls_reach_the_decoder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/"pkg.tar.zst"
+            path.write_bytes(b"replacement")
+            with patch("delivery_inputs.decompress") as decoder, self.assertRaises(ValueError):
+                package_controls(path, "sky-gallery", "0.1.0-26", "a"*64, 1,
+                                 hashlib.sha256(b"approved").hexdigest())
+            decoder.assert_not_called()
+
+    def test_frozen_database_digest_follows_the_parsed_bytes(self):
+        opened = tarfile.open
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = ("%NAME%\nitem\n\n%VERSION%\n1-1\n\n%SHA256SUM%\n"+"a"*64+"\n\n%LICENSE%\nMIT\n").encode()
+            core = root/"core.db"
+            with opened(core, "w:gz") as archive:
+                entry = tarfile.TarInfo("item-1-1/desc")
+                entry.size = len(data)
+                archive.addfile(entry, io.BytesIO(data))
+            with opened(root/"extra.db", "w:gz"):
+                pass
+            expected = {r: hashlib.sha256((root/(r+".db")).read_bytes()).hexdigest() for r in ("core", "extra")}
+
+            def swap(*args, **kwargs):
+                core.write_bytes(b"changed")
+                return opened(*args, **kwargs)
+
+            with patch.object(tarfile, "open", side_effect=swap):
+                records, digests = repository_records(root, {"item"})
+            self.assertEqual(records["item"]["licenses"], ["MIT"])
+            self.assertEqual(digests, expected)
+            self.assertEqual(core.read_bytes(), b"changed")
+
     def test_user_build_commands_reproduce_the_recorded_source_and_release(self):
         root = Path(__file__).resolve().parents[1]
         lock = (root/"docs/DEPENDENCY_LOCK.md").read_text(encoding="utf-8")

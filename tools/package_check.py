@@ -1,16 +1,15 @@
 """Check installed payloads against a clean source tree before testing an Arch update."""
 import argparse
-import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
-import subprocess
 import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from gallery.formats import CORE_DEPENDENCIES, MODULES
+from tools.payloads import approved_bytes, decompress, regular_bytes
 
 APP = "io.github.DoubleO0O.SkyGallery"
 LIB = "usr/lib/sky-gallery/"
@@ -60,12 +59,19 @@ def audit(stream, key, version, commit):
     files = expected(key, commit, version)
     controls = set(CONTROL)
     dirs = {str(folder) for path in files for folder in PurePosixPath(path).parents}
-    with tarfile.open(fileobj=stream, mode="r|") as archive:
+    seen = set()
+    with tarfile.open(fileobj=stream, mode="r|", ignore_zeros=True) as archive:
         for item in archive:
             name = item.name
+            if name in seen or len(seen) >= 256 or item.uid or item.gid:
+                raise ValueError("Unexpected owner or duplicate archive member: "+name)
+            seen.add(name)
             if item.isdir() and name in dirs:
+                if item.size or item.mode != 0o755:
+                    raise ValueError("Unexpected directory metadata: "+name)
                 continue
-            if not item.isfile() or not 0 < item.size <= 16*1024*1024 or item.mode & 0o6002:
+            if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse
+                    or not 0 < item.size <= 16*1024*1024 or item.mode & 0o6002):
                 raise ValueError("Unexpected file type, size or mode: "+name)
             if name in controls:
                 controls.remove(name)
@@ -94,11 +100,11 @@ def audit(stream, key, version, commit):
 
 
 def verify(build):
-    commit = (build/"SOURCE_COMMIT").read_text().strip()
+    commit = regular_bytes(build/"SOURCE_COMMIT", 128).decode().strip()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Missing source identity")
     inputs = {}
-    for line in (build/"packages.sha256").read_text().splitlines():
+    for line in regular_bytes(build/"packages.sha256", 65536).decode().splitlines():
         digest, name = line.split("  ", 1)
         if name in inputs or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ValueError("Invalid checksum manifest")
@@ -113,16 +119,11 @@ def verify(build):
         stem = MODULES[key].package if key else "sky-gallery"
         name = f"{stem}-{version}-x86_64.pkg.tar.zst"
         path = build/name
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if inputs.pop(name, None) != digest or path.is_symlink():
-            raise ValueError("Unexpected digest or symlink: "+name)
-        with subprocess.Popen(["zstd", "-dcq", "--", path], stdout=subprocess.PIPE) as child:
-            with child.stdout:
-                audit(child.stdout, key, version, commit)
-                while child.stdout.read(65536):
-                    pass
-            if child.wait():
-                raise ValueError("Cannot decompress "+name)
+        digest = inputs.pop(name, None)
+        if not digest:
+            raise ValueError("Missing package checksum: "+name)
+        with decompress(approved_bytes(path, digest)) as stream:
+            audit(stream, key, version, commit)
         outputs[name] = digest
     if inputs or set(outputs) != {f.name for f in build.glob("*.pkg.tar.zst")}:
         raise ValueError("Unexpected package in build")

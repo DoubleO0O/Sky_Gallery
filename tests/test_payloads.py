@@ -1,7 +1,9 @@
 """Fresh packages must match the original application bytes and actual modes."""
 import hashlib
 import io
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -9,11 +11,62 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from payloads import (NAMES, compare_files, installed_file, inventory, manifest, package_files,
-                          private_trees, safe_name)
+    from payloads import (NAMES, approved_bytes, compare_files, decompress, installed_file, inventory,
+                          manifest, package_files, private_trees, regular_bytes, safe_name)
 
 
 class PayloadTests(unittest.TestCase):
+    def test_approved_input_excludes_links_devices_empty_files_and_large_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"input"
+            path.write_bytes(b"same")
+            approval = hashlib.sha256(b"same").hexdigest()
+            self.assertEqual(approved_bytes(path, approval, 4), b"same")
+            with self.assertRaises(ValueError):
+                approved_bytes(root/"missing", approval)
+            for digest, limit in ((approval, 3), ("0"*64, 4)):
+                with self.assertRaises(ValueError):
+                    approved_bytes(path, digest, limit)
+            (root/"link").symlink_to(path)
+            (root/"parent").symlink_to(root)
+            (root/"hard").hardlink_to(path)
+            (root/"empty").touch()
+            os.mkfifo(root/"pipe")
+            for file in ("link", "parent/input", "hard", "empty", "pipe", "."):
+                with self.subTest(file=file), self.assertRaises(ValueError):
+                    regular_bytes(root/file)
+
+    def test_decoder_never_reopens_an_approved_package(self):
+        actual = subprocess.Popen
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"candidate"
+            path.write_bytes(b"original")
+            pin = hashlib.sha256(path.read_bytes()).hexdigest()
+
+            def swap(argv, **options):
+                self.assertEqual(argv[0], "zstd")
+                self.assertNotIn(str(path), map(str, argv))
+                path.write_bytes(b"replacement")
+                return actual([sys.executable, "-IB", "-c",
+                               "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"], **options)
+
+            with patch.object(subprocess, "Popen", side_effect=swap):
+                with decompress(approved_bytes(path, pin)) as stream:
+                    self.assertEqual(stream.read(), b"original")
+                self.assertEqual(path.read_bytes(), b"replacement")
+                with self.assertRaises(ValueError):
+                    approved_bytes(path, pin)
+
+    def test_oversized_empty_or_failed_decompression_is_never_parsed(self):
+        actual = subprocess.Popen
+        for script in ("print('x'*4096)", "pass", "print('one'); raise SystemExit(1)"):
+            def child(argv, **options):
+                return actual([sys.executable, "-IB", "-c", script], **options)
+            with (self.subTest(script=script), patch.object(subprocess, "Popen", side_effect=child),
+                  patch("payloads.MAX_TAR", 256), self.assertRaises(ValueError)):
+                decompress(b"archive")
+
     def test_installed_paths_stay_within_gallery(self):
         for path in ("usr/bin/sky-gallery", "usr/lib/sky-gallery/gallery/ui.py",
                      "usr/lib/sky-gallery/modules/archives.zip", "usr/share/doc/sky-gallery/GUIDE.md"):

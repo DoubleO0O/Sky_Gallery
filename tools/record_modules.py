@@ -2,13 +2,11 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import stat
 
 from acceptance import render
-from payloads import manifest
+from payloads import approved_bytes, manifest, regular_bytes
 
 CODES = ("OFFLINE TIMEOUT SERVER SPACE CACHE AUTH LOCK DEPEND CONFLICT TRUNCATED HASH SIGN "
          "CANCEL DISCONNECT RESTART RESTART RESTART LOADER UNKNOWN").split()
@@ -32,18 +30,6 @@ def decode(raw):
 
 def read(path):
     return decode(path.read_text(encoding="utf-8"))
-
-
-def approved_bytes(path, approved, limit):
-    """Return only the bytes covered by the supplied digest."""
-    require(re.fullmatch("[0-9a-f]{64}", approved) and path.absolute() == path.resolve()
-            and path.is_file(), "expected approved input")
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
-        info = os.fstat(stream.fileno())
-        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, "invalid approved input")
-        raw = stream.read(limit+1)
-    require(len(raw) == info.st_size and hashlib.sha256(raw).hexdigest() == approved, "untrusted input")
-    return raw
 
 
 def approved_input(path, approved):
@@ -151,7 +137,7 @@ def variant_results(build, folder, records, path, add):
 def verified_archives(root, build, *, expected_packages=None):
     """Keep the complete package hashes with the identity derived from that same audit."""
     require(re.fullmatch(r"[0-9]+", build), "build")
-    audit = read(root / "logs" / f"pkg-audit-{build}.log")
+    audit = decode(regular_bytes(root / "logs" / f"pkg-audit-{build}.log", 65536))
     commit, version = audit["commit"], audit["version"]
     require(re.fullmatch("[0-9a-f]{40}", commit) and re.fullmatch(r"\d+\.\d+\.\d+-"+build, version),
             "build identity")
@@ -160,10 +146,10 @@ def verified_archives(root, build, *, expected_packages=None):
         require(packages == expected_packages, "unapproved package set")
     suffix = "-" + version + "-x86_64.pkg.tar.zst"
     artifacts = root / "artifacts" / ("build-" + build)
-    require(len(packages) == 13, "package count")
+    require(set(audit) == {"commit", "version", "packages"} and len(packages) == 13, "package count or identity")
     for name, sha in packages.items():
         require(re.fullmatch("sky-gallery(-[a-z]+)?"+re.escape(suffix), name)
-                and digest(artifacts / name) == sha, "package hash")
+                and hashlib.sha256(regular_bytes(artifacts / name)).hexdigest() == sha, "package hash")
     core, extra = packages["sky-gallery" + suffix], packages["sky-gallery-extra" + suffix]
     ref = f"{commit[:10]} / {version} / {core[:12]} / {extra[:12]}"
     return (ref, commit, version, extra, artifacts, suffix), packages

@@ -12,7 +12,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
     from record_catalogue import (CORE_DEPENDENCIES, MODULES, check_transitions, check_catalogues,
                                   expected_catalogue, dependency_pins)
     from record_modules import approved_input, original_packages, read
-    from payloads import NAMES
+    from payloads import NAMES, regular_bytes
 
 
 class CataloguePins(unittest.TestCase):
@@ -91,14 +91,15 @@ class CataloguePins(unittest.TestCase):
             altered["packages"][video] = sha256(b"other").hexdigest()
             audit.write_text(json.dumps(altered))
 
-            def replace(path):
-                data = read(path)
+            def replace(path, *args):
+                data = regular_bytes(path, *args)
                 if path == audit:
                     audit.write_text(original)
                 return data
 
-            with patch("record_modules.read", side_effect=replace), self.assertRaises(ValueError):
+            with patch("record_modules.regular_bytes", side_effect=replace), self.assertRaises(ValueError):
                 original_packages(root, "26", proof, pin)
+            self.assertEqual(audit.read_text(), original)
 
 
 class InstalledCatalogue(unittest.TestCase):

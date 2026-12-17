@@ -6,13 +6,17 @@ and ownership. It never installs packages or replaces pacman's signature policy.
 import argparse
 from collections import defaultdict
 from hashlib import sha256
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import selectors
 import stat
 import subprocess as sp
 import tarfile
+import tempfile
+import time
 
 APP = "io.github.DoubleO0O.SkyGallery"
 LIB = "usr/lib/sky-gallery/"
@@ -31,11 +35,64 @@ MODULES = {"sky-gallery-"+key: {LIB+f"modules/{key}.{ext}" for ext in ("json", p
 NAMES = sorted({"sky-gallery", *MODULES})
 SAMPLES = set().union(*MODULES.values())
 MAX_SIZE = 16*1024**2
+MAX_TAR = 40*1024**2
 
 
 def require(ok, detail):
     if not ok:
         raise ValueError(detail)
+
+
+def regular_bytes(path, limit=MAX_SIZE):
+    """Take a bounded snapshot, rejecting links, special files and concurrent edits."""
+    initial = path.lstat()
+    require(stat.S_ISREG(initial.st_mode) and path.absolute() == path.resolve(), "expected a regular input")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and os.path.samestat(initial, before)
+                and 0 < before.st_size <= limit, "invalid input file or size")
+        raw = stream.read(limit+1)
+        after = os.fstat(stream.fileno())
+    require(len(raw) == before.st_size == after.st_size and before.st_ctime_ns == after.st_ctime_ns
+            and before.st_mtime_ns == after.st_mtime_ns, "input changed while reading")
+    return raw
+
+
+def approved_bytes(path, approved, limit=MAX_SIZE):
+    require(isinstance(approved, str) and re.fullmatch("[0-9a-f]{64}", approved), "invalid input digest")
+    try:
+        raw = regular_bytes(path, limit)
+    except OSError as error:
+        raise ValueError("approved input unavailable") from error
+    require(sha256(raw).hexdigest() == approved, "untrusted input")
+    return raw
+
+
+def decompress(compressed):
+    """Give zstd only the snapshot. Bound both window memory and total output."""
+    output = io.BytesIO()
+    with tempfile.TemporaryFile() as source, selectors.DefaultSelector() as selector:
+        source.write(compressed)
+        source.seek(0)
+        with sp.Popen(["zstd", "-dcq", "-M64MB"], stdin=source, stdout=sp.PIPE, stderr=sp.DEVNULL) as child:
+            deadline = time.monotonic()+15
+            try:
+                selector.register(child.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline-time.monotonic()
+                    require(remaining > 0 and selector.select(remaining), "package decompression timed out")
+                    chunk = os.read(child.stdout.fileno(), 65536)
+                    if not chunk:
+                        break
+                    require(output.tell()+len(chunk) <= MAX_TAR, "expanded package too large")
+                    output.write(chunk)
+                require(not child.wait(timeout=max(0, deadline-time.monotonic())) and output.tell(),
+                        "error decoding package")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+    output.seek(0)
+    return output
 
 
 def safe_name(path):
@@ -135,15 +192,12 @@ def inventory(build, folder, rebuild=False):
     files, metadata, sums, environment = {}, {}, {}, None
     for key, filename in mapping.items():
         path = folder/filename
-        attrs = path.lstat()
-        require(stat.S_ISREG(attrs.st_mode) and 0 < attrs.st_size <= MAX_SIZE, "bad package file")
-        sums[filename] = sha256(path.read_bytes()).hexdigest()
+        compressed = regular_bytes(path)
+        sums[filename] = sha256(compressed).hexdigest()
         require(rebuild or sums[filename] == build["packages"][filename], "unexpected package digest")
         controls = {}
-        with sp.Popen(["zstd", "-dcq", "--", path], stdout=sp.PIPE) as child:
-            with child.stdout:
-                files[key] = package_files(child.stdout, controls)
-            require(not child.wait(timeout=15), "error decoding package")
+        with decompress(compressed) as stream:
+            files[key] = package_files(stream, controls)
         if key in MODULES:
             require(set(files[key]) == MODULES[key], "wrong module members")
         else:

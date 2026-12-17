@@ -10,6 +10,17 @@ from tools.package_check import audit, expected
 
 
 class Packaging(unittest.TestCase):
+    def test_duplicate_directories_after_an_end_marker_are_still_rejected(self):
+        archive = io.BytesIO()
+        for _ in range(2):
+            with tarfile.open(fileobj=archive, mode="w") as out:
+                entry = tarfile.TarInfo("usr")
+                entry.type, entry.mode = tarfile.DIRTYPE, 0o755
+                out.addfile(entry)
+        archive.seek(0)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            audit(archive, "", "0.1.0-26", "a"*40)
+
     def test_clean_build_declares_test_only_tools_without_adding_them_to_core(self):
         recipe = (Path(__file__).resolve().parents[1]/"packaging/arch/PKGBUILD.in").read_text()
 
