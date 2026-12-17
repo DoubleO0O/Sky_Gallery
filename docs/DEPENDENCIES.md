@@ -10,7 +10,7 @@
 | at-spi2-core | 2.62.2-1 | LGPL-2.1-or-later | GTK 依赖。只在用户主动开启跟随时读取同一登录会话中 Harbor 选中行的名称和原目录 |
 | python、python-gobject、python-cairo | 3.14.10、3.58.2、1.29.2 | PSF-2.0、LGPL-2.1-or-later、LGPL/MPL | 系统 GTK 绑定与绘制。受限来宾中避免重复构建 GTK 绑定，已在 4.14 进行窗口实测 |
 | python-pillow | 13.0.0-1 | MIT-CMU | 独立进程按内容解码，实际编译特性另验 |
-| python-pyvips、libvips | 3.1.1-1、8.19.0-1 | MIT、LGPL-2.1-or-later | 常规图像和多页文档共享。隔离解码器只对 JPEG、PNG、TIFF 指定读取器，使用文件描述符和有限的视区 |
+| python-pyvips、libvips | 3.1.1-1、8.19.0-1 | MIT、LGPL-2.1-or-later | 常规图像和多页文档共享。用文件描述符指定 JPEG、PNG、TIFF 读取器，处理大图分块和静态无符号 16 位 PNG、TIFF 的 8 位显示转换 |
 | libwebp、libjpeg-turbo、lcms2 | 1.6.0、3.2.1、2.20 | BSD-3-Clause、BSD-3-Clause/IJG、MIT | 编解码和配置转换，按系统库使用 |
 | bubblewrap、util-linux | 0.13.1、2.42.4 | LGPL-2.1-or-later、按组件分列 GPL/BSD/LGPL 等 | 文件系统和网络命名空间、资源限制。隔离失败时拒绝解码 |
 | adwaita-icon-theme | 51.0-1 | CC-BY-SA-3.0 OR LGPL-3.0-only | 通过系统主题名称获取符号图标，应用图标单独绘制 |

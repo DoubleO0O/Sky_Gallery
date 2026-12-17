@@ -103,6 +103,9 @@ def decode(path, *, part=0, edge=0, cancel=None, following=None, **options):
                     raise DecodeError("SG-LIMIT")
                 if not 1 <= int(info["parts"]) <= MAX_PARTS:
                     raise DecodeError("SG-LIMIT")
+                if "source_bits" in info and (type(info["source_bits"]) is not int
+                                               or not 1 <= info["source_bits"] <= 16):
+                    raise DecodeError("SG-WIRE")
                 if "region" in options or "region" in info or info.get("tiled"):
                     from .regions import OVERVIEW_EDGE, validate_region
                     if not info.get("preview") or not info.get("tiled"):
@@ -163,7 +166,8 @@ ERRORS = {
     "SG-TIME": "处理时间过长，已安全停止",
     "SG-DECODE": "图片损坏或编码暂不支持",
     "SG-LIMIT": "超出安全解码限额",
-    "SG-VIPS": "大图浏览需要 libvips，请检查常规图像组件",
+    "SG-VIPS": "大图或高位深图像需要 libvips，请检查常规图像或多页文档组件",
+    "SG-DEPTH": "暂不支持此图像的采样精度，请保留原件并使用支持该精度的工具查看",
     "SG-CHANGED": "文件已变化，请重新加载",
     "SG-PART": "帧或页超出范围",
     "SG-MODULE": "需要先安装并启用对应格式组件",

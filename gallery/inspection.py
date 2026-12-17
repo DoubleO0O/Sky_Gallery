@@ -81,6 +81,8 @@ def field_groups(frame):
         details.append(("条目", safe_text(info["item"])))
     yield "图像", details
     color = [("画面透明通道", "有" if info["alpha"] else "无")]
+    if info.get("source_bits", 0) > 8:
+        color.append(("采样精度", f'{info["source_bits"]} 位原样本，按 8 位显示'))
     if "transparent" in info and not info.get("preview"):
         color.append(("透明像素", "有" if info["transparent"] else "无"))
     if desc := info.get("icc"):

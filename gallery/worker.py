@@ -53,11 +53,12 @@ def managed(im, header, convert_color):
         from PIL import ImageCms
         try:
             source = ImageCms.ImageCmsProfile(BytesIO(profile))
-            header["icc"] = ImageCms.getProfileDescription(source).strip()[:180]
+            header["icc"] = ImageCms.getProfileDescription(source).strip()[:180] or "嵌入配置"
             if convert_color:
                 original_alpha = im.convert("RGBA").getchannel("A") if alpha else None
-                rgb = ImageCms.profileToProfile(im if im.mode in ("L", "RGB", "CMYK", "LAB")
-                                               else im.convert("RGB"), source,
+                color_input = im if im.mode in ("L", "RGB", "CMYK", "LAB") else (
+                    im.getchannel("L") if im.mode == "LA" else im.convert("RGB"))
+                rgb = ImageCms.profileToProfile(color_input, source,
                                                ImageCms.createProfile("sRGB"), outputMode="RGB")
                 if original_alpha is not None:
                     rgb.putalpha(original_alpha)
@@ -104,6 +105,17 @@ def standard(stream, request, header):
     # Pillow may expose the oriented TIFF size even before load(). Region
     # readers and the source properties both need the original IFD geometry.
     source = [im.tag_v2[256], im.tag_v2[257]] if im.format == "TIFF" else list(im.size)
+    if im.format == "PNG":
+        # Pillow can already have mapped 16-bit RGB to RGB8. Read the IHDR
+        # precision from the same validated descriptor without moving it.
+        header["source_bits"] = os.pread(stream.fileno(), 1, 24)[0]
+    elif im.format == "TIFF":
+        bits = im.tag_v2.get(258, (1,))
+        header["source_bits"] = max(bits) if isinstance(bits, tuple) else int(bits)
+        samples = im.tag_v2.get(339, (1,))
+        if header["source_bits"] > 8 and (header["source_bits"] != 16 or
+                any(v != 1 for v in (samples if isinstance(samples, tuple) else (samples,)))):
+            raise FormatError("SG-DEPTH")
     header.update(format=im.format, source=source, orientation=int(exif_orientation),
                   parts=pages, part=request["part"], loop=global_loop,
                   plays=total_plays(im.format, global_loop), route="Pillow · " + im.format,
@@ -112,6 +124,9 @@ def standard(stream, request, header):
     if im.width * im.height > 40_000_000 or "region" in request:
         import codec_region
         return codec_region.read(stream, im, request, header)
+    if header.get("source_bits") == 16 and header["media"] != "animation":
+        import codec_region
+        return codec_region.read(stream, im, request, header, full=True)
     if im.format == "JPEG" and (request["edge"] or request.get("quick")):
         # Let libjpeg downsample during IDCT rather than expanding a full
         # sensor image and resizing it on the UI thread afterwards.
@@ -141,10 +156,29 @@ def rendered(im, header):
     return result
 
 
+def gray_display(im, header):
+    """Pillow clamps integer gray values to 255 on direct RGBA conversion."""
+    from PIL import ImageChops
+    header["source_bits"] = 16
+    native = im.convert("I").convert("I;16").tobytes()
+    high = Image.frombytes("L", im.size, native[1::2])
+    high.info.update(im.info)
+    key = high.info.pop("transparency", None)
+    if key is not None:
+        if type(key) is not int or not 0 <= key <= 65535:
+            raise FormatError("SG-DECODE")
+        low = Image.frombytes("L", im.size, native[::2])
+        # Compare both bytes. A match in only the displayed byte is opaque.
+        alpha = ImageChops.lighter(high.point([0 if n == key >> 8 else 255 for n in range(256)]),
+                                   low.point([0 if n == key & 255 else 255 for n in range(256)]))
+        high.putalpha(alpha)
+    return high
+
+
 def upcoming(image, header, request):
     """Keep a small run of frames in one decoder, never a whole unbounded movie."""
     pixels = image.width * image.height
-    if (not request.get("preload") or header.get("media") != "animation" or
+    if (not request.get("preload") or header.get("media") != "animation" or header.get("source_bits") == 16 or
             request["edge"] or header["orientation"] not in (0, 1) or request.get("histogram")):
         return []
     count = min(120, header["parts"] - request["part"], (12 * 1024 * 1024) // pixels)
@@ -186,6 +220,12 @@ def read_image(request):
                 header["extended"] = True
             except (ValueError, FormatError, OSError, IndexError):
                 header["extended"] = False
+        # Direct 16-bit PNG/TIFF uses libvips above. A read-only archive,
+        # another converter or JPEG 2000 can also return integer gray samples.
+        if im.mode.startswith("I;16") or (im.mode == "I" and header.get("source_bits") == 16):
+            im = gray_display(im, header)
+        elif im.mode in ("I", "F"):
+            raise FormatError("SG-DEPTH")
         if edge := request["edge"]:
             im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
         sequence = im

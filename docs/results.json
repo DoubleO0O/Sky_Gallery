@@ -1589,6 +1589,12 @@
     "失败",
     "P0 · 仅隔离生成图，须核对冲突提示、未打开及主动恢复"
   ],
+  "SAFE-47": [
+    "c4f095c936 / Linux 开发树，未打包",
+    "覆盖 16 位合成 PNG 未提示精度和说明损失，256 级灰度变为两级，文字丢失 · logs/high-depth-overwrite-red-26a.log",
+    "失败",
+    "P0 · 待实装复验。不得用旧包覆盖高位深图片"
+  ],
   "U1-01": [
     "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
     "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-20a/journey/events.json",
@@ -2249,6 +2255,12 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U7-20": [
+    "c4f095c936 / Linux 开发树，未打包",
+    "PNG 和大小端 TIFF 的 16 位灰阶多数变成白色 · logs/precision-baseline-red-26a.log",
+    "失败",
+    "P1 · 另见归档和透明键反例 precision-unit-red-26a，待同批复查"
+  ],
   "U8-01": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
     "从 (37,19) 精确裁出 198×147，复开逐像素一致 · edits-real-17b/journey/events.json",
@@ -2386,5 +2398,11 @@
     "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
+  ],
+  "U8-24": [
+    "c4f095c936 / Linux 开发树，未打包",
+    "普通 PNG、JPEG 与 TIFF 只有文字说明时，另存前均未提示会丢失元数据 · logs/precision-baseline-red-26a.log",
+    "失败",
+    "P1 · 关闭扩展元数据识别时也应明确说明导出限制"
   ]
 }

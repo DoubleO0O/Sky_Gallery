@@ -10,7 +10,7 @@ TRANSFORMS = (None, None, Image.Transpose.FLIP_LEFT_RIGHT, Image.Transpose.ROTAT
               Image.Transpose.TRANSVERSE, Image.Transpose.ROTATE_90)
 
 
-def read(stream, picture, request, header):
+def read(stream, picture, request, header, *, full=False):
     kind = header["format"]
     if (kind not in ("JPEG", "PNG", "TIFF") or header["media"] == "animation"
             or picture.width*picture.height > MAX_SOURCE or max(picture.size) > 65535):
@@ -34,8 +34,12 @@ def read(stream, picture, request, header):
         except (ValueError, TypeError):
             raise FormatError("SG-LIMIT") from None
         header["region"] = region
-    header.update(preview=True, tiled=True, display_size=display, route="libvips · " + kind,
-                  delay=0)
+    header.update(route="libvips · " + kind, delay=0)
+    if full:
+        if region is not None or source[0]*source[1] > 40_000_000 or header.get("source_bits") != 16:
+            raise FormatError("SG-LIMIT")
+    else:
+        header.update(preview=True, tiled=True, display_size=display)
     stream.seek(0)
     options = {"access": "sequential", "fail_on": "error"}
     edge = min(request["edge"] or OVERVIEW_EDGE, OVERVIEW_EDGE)
@@ -53,7 +57,9 @@ def read(stream, picture, request, header):
         if ((image.width, image.height) != tuple((n+shrink-1)//shrink for n in source)
                 or image.bands not in (1, 2, 3, 4) or image.format not in ("uchar", "ushort")):
             raise FormatError("SG-LIMIT")
-        if region is not None:
+        if full:
+            width, height = source
+        elif region is not None:
             image = image.crop(*raw_box(source, orientation, region[:4]))
             width, height = result_size[::-1] if orientation >= 5 else result_size
         else:
@@ -62,6 +68,8 @@ def read(stream, picture, request, header):
         if (width, height) != (image.width, image.height):
             image = image.resize(width/image.width, vscale=height/image.height, kernel="linear")
         if image.format == "ushort":
+            # Use the high byte after expanding any tRNS key at its original
+            # precision. Two adjacent samples may have the same display value.
             image = image.cast("uchar", shift=True)
         if (image.width, image.height) != (width, height):
             raise FormatError("SG-DECODE")

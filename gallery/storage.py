@@ -31,6 +31,7 @@ MESSAGES = {
     "WRITE-VERIFY": "输出文件复开校验失败，已停止保存。",
     "WRITE-UNSAFE": "无法安全操作此路径或文件系统，请另存到本地普通目录。",
     "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
+    "WRITE-DEPTH": "当前画面的精度低于原图，不能覆盖。请另存为 8 位副本。",
     "WRITE-CANCEL": "操作已取消。",
     "WRITE-TRASH": "回收站不可用，已停止删除。",
     "WRITE-MOVE-CONFLICT": "改名时文件或目录发生变化。请核对原位置和预览中的新名称，暂勿重复操作。",
@@ -330,6 +331,8 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
     fmt = OUTPUT.get(target.suffix.lower()[1:])
     if not fmt:
         raise SaveError("WRITE-FORMAT")
+    if replace_source and frame.info.get("source_bits", 8) > 8:
+        raise SaveError("WRITE-DEPTH")
     if replace_source and (source != target or frame.info.get("parts", 1) != 1 or frame.info["format"] != fmt):
         raise SaveError("WRITE-UNSAFE")
     if source == target and not replace_source:

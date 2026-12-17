@@ -449,6 +449,18 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
 
 将该组的 outputs.json、versions.txt、test.log 和完整 journey 复制到私有 evidence 目录。三个 kept 文件包含合成图片路径，不要公开。在证据宿主执行 `python3 -B tools/record_browsing.py "$LAB" 26 26a`。核对三次独立的记录替换、文件身份、确认提示及内容摘要。检查器将每份换入记录还原到已确认的原始倍率，再复算摘要，防止其他变化被漏记。
 
+## 高位深画面与另存
+
+在安装了本批常规图像、文档、归档和编辑组件的专用 Arch 桌面上，使用新组名运行。
+
+```sh
+run="$HOME/runs/precision-real-26a"
+GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$run" \
+  python3 -B tools/precision_journey.py "$run/journey" --installed
+```
+
+将 outputs.json、versions.txt、test.log 和完整 journey 复制到对应的私有 evidence 组。核对属性、灰阶、两次导出警告和旋转画面。高位深原件应只能另存。另在证据宿主执行 `python3 -B tools/record_precision.py "$LAB" 26 26a`，按实际编号替换。检查器从原始的 16 位样本重算预期画面，检查大小端、PNG、归档条目、直方图、两幅原大画面、原件说明及另存的逐像素结果。勿使用真实原件试验覆盖。
+
 ## 按同一批次汇总证据
 
 在持有 Git 历史、原包、受信任的依赖库快照和独立实测目录的 Linux 证据宿主上运行。以下是部分核对的输入示例，摘要、编号及组名必须替换为实际值。核对清单保留在专用实验区。
@@ -468,6 +480,7 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
     "profiles": ["26a"],
     "cache_races": ["26a"],
     "browsing": ["26a"],
+    "precision": ["26a"],
     "catalogue": ["26a"],
     "open": ["26a"],
     "layout": ["26a"]

@@ -84,11 +84,14 @@ def svg_file(stream, kind):
     return str(path)
 
 
-def _read_raster(source):
+def _read_raster(source, header):
     with Image.open(source, formats=("PNG", "JPEG", "BMP", "GIF", "WEBP", "TIFF", "PCX",
                                      "QOI", "TGA", "DDS", "ICO", "JPEG2000", "AVIF")) as image:
         if image.width * image.height > 40_000_000:
             raise FormatError("SG-LIMIT")
+        if image.format == "PNG" and image.mode == "I":
+            # Older Pillow exposes 16-bit grayscale PNG as signed mode I.
+            header["source_bits"] = 16
         return image.copy()
 
 
@@ -107,7 +110,7 @@ def convert(stream, kind, req, header):
         content, path, count = member(stream, part, kra=kind == "kra", kind=kind)
         header.update(route="KRA 合成预览" if kind == "kra" else "归档只读条目",
                       item=path, parts=count, media="archive" if kind != "kra" else "still")
-        return _read_raster(content)
+        return _read_raster(content, header)
     if kind in ("heic", "heif"):
         src = private_file(stream, kind)
         command("heif-dec", src, out)
@@ -177,7 +180,7 @@ def convert(stream, kind, req, header):
         header["route"] = "视频缩略图"
     else:
         raise FormatError("SG-MODULE")
-    return _read_raster(out)
+    return _read_raster(out, header)
 
 
 def exiftool(stream):

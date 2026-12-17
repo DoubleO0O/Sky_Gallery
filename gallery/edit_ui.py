@@ -468,6 +468,7 @@ class ExportDialog(Dialog):
         self.overwrite = action("覆盖原图…", self.review_overwrite)
         self.overwrite.add_css_class("destructive-action")
         self.overwrite.set_visible(not self.recover and self.frame.info.get("parts") == 1 and
+                                   self.frame.info.get("source_bits", 8) <= 8 and
                                    OUTPUT.get(self.source.suffix[1:].lower()) == self.frame.info["format"])
         actions.append(self.overwrite)
         actions.append(box())
@@ -676,7 +677,7 @@ class BatchDialog(Dialog):
         self.summary.set_text(f"当前列表共 {len(self.inputs)} 项。执行前请预览。")
         self.report.get_buffer().set_text("")
         self.warning.set_text("在各自原目录改名。重名或不可用的项目将跳过。" if rename else
-                              "只导出每个文件的首帧或第一页。不会复制元数据和 ICC 配置。"
+                              "只导出每个文件的首帧或第一页，每通道 8 位。不会复制元数据和 ICC 配置。"
                               "JPEG 会将透明区域填白，JPEG 和 WebP 为有损压缩。")
 
     def block(self, busy):

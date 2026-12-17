@@ -138,6 +138,8 @@ def apply_edits(frame, edits, cancel=None):
 def loss_notes(frame, fmt):
     info = frame.info
     loss = []
+    if info.get("source_bits", 8) > 8:
+        loss.append(f'原图为 {info["source_bits"]} 位，仅另存当前 8 位画面，不能覆盖原图。')
     if fmt in ("jpg", "jpeg") and info.get("transparent", info.get("alpha")):
         loss.append("JPEG 不支持透明度，透明区域将铺为白色。")
     if info.get("parts", 1) > 1:
@@ -147,8 +149,9 @@ def loss_notes(frame, fmt):
         loss.append("导出当前显示的颜色，原 ICC 配置不会写入。")
     if info.get("raw_preview"):
         loss.append("仅导出相机内嵌预览，分辨率和色彩可能与原片显影不同。")
-    if info.get("embedded_metadata") or info.get("meta"):
-        loss.append("不会复制 EXIF、IPTC、XMP 等元数据。")
+    # Extended metadata may be disabled or unknown to the reader. Describe
+    # what the encoder omits without claiming the input contains any field.
+    loss.append("不会复制 EXIF、IPTC、XMP 或文字说明等元数据。")
     if fmt in ("jpg", "jpeg", "webp"):
         loss.append("有损压缩可能减少细节。")
     return loss
