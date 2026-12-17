@@ -1,0 +1,96 @@
+// Run with playwright-core against a local copy. A real network request is always an error.
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+const {chromium} = require("playwright-core");
+const [browserExe, pageFile, output] = process.argv.slice(2);
+const local = pathToFileURL(path.resolve(pageFile)).href;
+
+async function run() {
+  assert.ok(fs.statSync(pageFile).isFile());
+  fs.mkdirSync(output, {mode: 0o700});
+  const browser = await chromium.launch({
+    executablePath: browserExe, headless: true, chromiumSandbox: true,
+    args: ["--disable-background-networking", "--disable-component-update", "--disable-sync"],
+  });
+  try {
+    const events = [];
+    const checks = [];
+    for (const [width, height, scripting] of [[1380,950,true], [780,1000,true], [390,850,true],
+                                              [320,720,true], [1100,800,false]]) {
+      const context = await browser.newContext({viewport: {width, height}, offline: true,
+        javaScriptEnabled: scripting, locale: "zh-CN", acceptDownloads: false, serviceWorkers: "block"});
+      const page = await context.newPage();
+      page.setDefaultTimeout(6000);
+      page.on("pageerror", e => events.push(e.message));
+      page.on("console", msg => { if (msg.type() === "error") events.push(msg.text()); });
+      page.on("request", req => { if (!req.url().startsWith("data:") && req.url() !== local) events.push("network"); });
+      await page.goto(local);
+      const size = () => page.evaluate(() => ({
+        width: document.documentElement.scrollWidth, visible: document.documentElement.clientWidth,
+        images: [...document.images].map(img => [img.complete, img.naturalWidth, img.naturalHeight]),
+      }));
+      const fits = async () => {
+        const current = await size();
+        assert.ok(current.width <= current.visible, "overflow at "+width+": "+current.width);
+        assert.deepEqual(current.images, [[true,960,640],[true,960,640]]);
+      };
+      await fits();
+      const capture = name => page.screenshot({path: path.join(output, width+"-"+name+".png")});
+      await capture("open");
+      const picker = page.locator("#picker");
+      assert.equal(await picker.isVisible(), scripting);
+      assert.equal(await page.locator("#valley").isVisible(), !scripting);
+      const command = page.locator("#command");
+      const first = await command.textContent();
+      assert.match(first, /^sudo pacman -U \.\/packages\/sky-gallery-(\d+\.\d+\.\d+-\d+)-x86_64\.pkg\.tar\.zst \.\/packages\/sky-gallery-raster-\1-x86_64\.pkg\.tar\.zst$/);
+      if (scripting) {
+        await page.locator("#pic1").focus();
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.locator("#valley").isVisible(), true);
+        assert.equal(await page.locator("#sunset").isVisible(), false);
+        assert.equal(await page.locator("#caption").textContent(), "02 山谷 (青).png");
+        await page.keyboard.press("ArrowLeft");
+        assert.equal(await page.locator("#sunset").isVisible(), true);
+        await page.locator(".start a").first().click();
+        assert.equal(page.url(), local+"#setup");
+        const options = picker.getByRole("checkbox");
+        assert.equal(await options.count(), 12);
+        await options.first().uncheck();
+        assert.equal((await command.textContent()).split(" ").length, 4);
+        assert.ok((await page.locator("#missing").textContent()).includes("解码格式"));
+        await options.nth(2).check();
+        assert.ok((await page.locator("#missing").textContent()).includes("PNG"));
+        for (let n=0; n<12; n++) await options.nth(n).check();
+        const selected = await page.locator("[data-package]").evaluateAll(nodes => nodes.map(n => n.dataset.package));
+        assert.equal(new Set(selected).size, 13);
+        const expected = "sudo pacman -U "+selected.map(name => "./packages/"+name).join(" ");
+        assert.equal(await command.textContent(), expected);
+        assert.equal(await page.locator("#missing").isVisible(), false);
+        await fits();
+        await page.locator("#select").click();
+        assert.equal(await page.evaluate(() => getSelection().toString()), expected);
+        await page.locator("#reset").click();
+        assert.equal(await command.textContent(), first);
+        await page.locator("#choose").evaluate(node => node.scrollIntoView());
+        await capture("options");
+      }
+      const headings = page.locator("details summary");
+      assert.equal(await headings.count(), 9);
+      for (let i=0; i<9; i++) await headings.nth(i).click();
+      assert.equal(await page.locator("details[open]").count(), 9);
+      await fits();
+      checks.push({width, height, scripting, sections: 9, images: 2});
+      await context.close();
+    }
+    assert.deepEqual(events, []);
+    const result = {version: browser.version(), checks, events};
+    fs.writeFileSync(path.join(output,"report.json"), JSON.stringify(result,null,2)+"\n", {flag:"wx"});
+    console.log(JSON.stringify(result));
+  } finally {
+    await browser.close();
+  }
+}
+run().catch(error => { console.error(error); process.exitCode=1; });
