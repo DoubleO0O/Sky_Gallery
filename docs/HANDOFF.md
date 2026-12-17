@@ -310,20 +310,20 @@ python3 -B tools/record_catalogue.py "$LAB" 26 26a "$proof" "$approved"
 
 从本项目可信的历史提交生成输入，使用支持 `git archive --add-virtual-file` 的 Git、gzip、tar、Python 3.12 或更新版本及 zstd。新候选用默认参数，SOURCE_COMMIT 在归档中固定为普通文本文件，不继承输出盘的可执行位。不要在已有文件的目录重新生成。
 
-第 26 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
+第 27 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
 
 ```bash
-source_id=1645ff97d285bb7708308683bb047a3e6cf1894f
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-26" "$source_id" 26
-cd "$HOME/gallery-rebuild-26"
+source_id=9b6171a0974a3611e2dbf2d7a35ebdc8d4c324ac
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-27" "$source_id" 27
+cd "$HOME/gallery-rebuild-27"
 sha256sum -c SHA256SUMS
 export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
 makepkg -s
 ```
 
-源包 SHA-256 为 `60adce806ab5f1188fe1c8a3acf71ee7755d8b4856d4d04c188ca5890394f191`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
+源包 SHA-256 为 `9483057656bde941a9b15f47a034dc698b753d2ecc304cf186c02ece018b8741`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
 
-回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 26 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 26 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
+回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 27 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 27 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
 
 ## 长稳最终复核
 
@@ -357,7 +357,7 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/payloads.py "$proof" "$original" 
 
 在有 Pillow 的开发环境运行 `python3 -B tools/offline_guide.py BUILD.json 新目录`。使用已通过独立验证的构建清单。该命令只生成指南预览、普通文本和两张自制图片。实际交付目录还要包含校验和、安装包、源码、清单及配套文档。命令预览不执行安装，也不访问本机包数据库。
 
-在另有 Node.js、playwright-core 和浏览器的独立检查环境运行 `node tests/guide_browser.cjs 浏览器可执行文件路径 新目录/index.html 新证据目录`。使用新的临时账号数据和断网浏览上下文，检查两种样图、键盘切换、12 个复选框、空选择与无常规图像的提示、全部选择、选中整条命令、恢复默认、禁用脚本和九节展开阅读。再目检桌面、窄屏、无脚本和选装视图。浏览器截图与诊断保留在独立实验区。还要在隔离的 Arch 上逐条执行实际安装、浏览、修复和卸载流程。
+在另有 Node.js、playwright-core 和浏览器的独立检查环境运行 `node tests/guide_browser.cjs 浏览器可执行文件路径 新目录/index.html 新证据目录`。使用新的临时账号数据和断网浏览上下文，检查两种样图、键盘切换、12 个复选框、空选择与无常规图像的提示、全部选择、选中整条命令、恢复默认、禁用脚本和十节展开阅读。再目检桌面、窄屏、无脚本和选装视图。浏览器截图与诊断保留在独立实验区。还要在隔离的 Arch 上逐条执行实际安装、浏览、修复和卸载流程。
 
 ## 在独立目录核对交付内容
 
@@ -498,22 +498,23 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
 ```json
 {
   "schema": 1,
-  "build": "26",
+  "build": "27",
   "source": "本批源码提交的完整 40 位标识",
   "proof": "独立核对的 BUILD.json 的 64 位 SHA-256",
-  "inputs": "26a",
+  "inputs": "27a",
   "repositories": "arch-live-25a",
   "runs": {
-    "move_races": ["26a"],
-    "save_races": ["26a"],
-    "access": ["26a"],
-    "profiles": ["26a"],
-    "cache_races": ["26a"],
-    "browsing": ["26a"],
-    "precision": ["26a"],
-    "catalogue": ["26a"],
-    "open": ["26a"],
-    "layout": ["26a"]
+    "move_races": ["27a"],
+    "save_races": ["27a"],
+    "access": ["27a"],
+    "profiles": ["27a"],
+    "cache_races": ["27a"],
+    "browsing": ["27a"],
+    "precision": ["27a"],
+    "filenames": ["27a"],
+    "catalogue": ["27a"],
+    "open": ["27a"],
+    "layout": ["27a"]
   },
   "inspected": {},
   "sky_linux": "unknown"
@@ -521,8 +522,8 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
 ```
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$plan" 26a
-python3 -B tools/qualification.py "$LAB" "$plan" 26a --verify
+python3 -B tools/qualification.py "$LAB" "$plan" 27a
+python3 -B tools/qualification.py "$LAB" "$plan" 27a --verify
 ```
 
 inputs 对应 evidence 下的 delivery-inputs-组名。repositories 对应 cache 下包含本批 core.db 和 extra.db 的目录。已确认无可测试的 Sky Linux 候选时才填写 unavailable。工具拒绝用此字段报告发行版通过。runs 的名称取自 tools/qualification.py 的 COVERAGE，按下列方式给出有序参数。
