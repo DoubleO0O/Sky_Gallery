@@ -18,6 +18,19 @@ from seat_input import Seat
 
 HOURS = 8
 TARGET = 11520
+UNUSED = Path("/usr/lib/sky-gallery/modules/video.json")
+
+
+def inventory(folder, name):
+    check(not Path("/var/lib/pacman/db.lck").exists(), "external package transaction")
+    raw = subprocess.check_output(["/usr/bin/pacman", "-Q"], env={"LC_ALL": "C"}, timeout=30)
+    packages = dict(row.split(" ", 1) for row in raw.decode().splitlines() if row.startswith("sky-gallery"))
+    check(len(packages) == 13 and set(packages.values()) == {packages["sky-gallery"]}, "installed batch")
+    data = dict(packages=packages, log=digest(Path("/var/log/pacman.log")),
+                inventory=hashlib.sha256(raw).hexdigest(), media=digest(UNUSED))
+    with (folder/(name+".json")).open("x") as stream:
+        json.dump(data, stream, indent=2)
+    return data
 
 
 def append_record(handle, **row):
@@ -38,7 +51,9 @@ class Monitor:
                           cache=win.app.cache.bytes, thumbnails=win.app.thumb_cache.bytes,
                           cache_limit=win.app.cache.limit, thumb_limit=win.app.thumb_cache.limit,
                           jobs=len(win.loader.requests)+len(win.thumbnails.loader.requests),
-                          drafts=sum(len(t.edits) for t in win.tabs))
+                          drafts=sum(len(t.edits) for t in win.tabs),
+                          unused=win.app.registry.inventory.installed.get("video"),
+                          selected="video" in win.app.registry.features)
         return win.alive
 
     def sample(self):
@@ -48,7 +63,7 @@ class Monitor:
             while not self.stop.is_set():
                 usage = tree(os.getpid())
                 now = time.monotonic()
-                append_record(stream, index=i, elapsed=round(now-start, 3), **self.state,
+                append_record(stream, index=i, elapsed=round(now-start, 3), manifest=digest(UNUSED), **self.state,
                               **{k: v for k, v in usage.items() if k != "ns"})
                 i += 1
                 self.stop.wait(max(.1, start+5*i-time.monotonic()))
@@ -251,6 +266,7 @@ def main():
     case.monitor = Monitor(case.folder)
     source = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
     commit = source.read_text().strip()
+    before = inventory(case.folder, "packages-before")
     case.record("setup", installed=True, source=commit, pid=os.getpid(), boot=Path(
                 "/proc/sys/kernel/random/boot_id").read_text().strip(), pilot=case.pilot,
                 package=subprocess.check_output(["pacman", "-Q", "sky-gallery"], text=True).strip(),
@@ -263,6 +279,7 @@ def main():
             case.monitor.stop.set()
             if case.monitor.thread.ident:
                 case.monitor.thread.join()
+    check(inventory(case.folder, "packages-after") == before, "package inventory changed")
 
 
 if __name__ == "__main__":

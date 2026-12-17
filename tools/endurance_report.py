@@ -98,6 +98,14 @@ def verify_resources(samples, mixed):
     return dict(samples=len(samples), minutes=len(by_minute), peak=peak, settled_eighths=periods)
 
 
+def verify_unused(samples, before, after):
+    require(before == after and before["packages"].get("sky-gallery-video")
+            and len(before["log"]) == len(before["media"]) == 64, "package transactions or manifest changed")
+    require(samples and all(s.get("unused") == before["packages"]["sky-gallery-video"]
+            and s.get("selected") is False and s.get("manifest") == before["media"] for s in samples),
+            "unused module disappeared or was selected")
+
+
 def review(folder, qualification=True):
     events = json.loads((folder/"events.json").read_text())
     setup = events[0]
@@ -108,7 +116,16 @@ def review(folder, qualification=True):
     require(len(inputs["photos"]) >= 3 and len(inputs["large"]) == 4, "fixture lists")
     activity = rows(folder/"activity.jsonl")
     mixed = verify_activity(folder, activity, inputs)
-    statistics = verify_resources(rows(folder/"resources.jsonl"), mixed)
+    samples = rows(folder/"resources.jsonl")
+    statistics = verify_resources(samples, mixed)
+    if qualification or (folder/"packages-before.json").is_file():
+        before = json.loads((folder/"packages-before.json").read_text())
+        after = json.loads((folder/"packages-after.json").read_text())
+        verify_unused(samples, before, after)
+        version = setup["package"].removeprefix("sky-gallery ")
+        require(len(before["packages"]) == 13 and set(before["packages"].values()) == {version}
+                and len(before["inventory"]) == 64, "inconsistent installed batch")
+        statistics["unused_module"] = "sky-gallery-video"
     status = events[-2]
     require(status["flips"] == mixed["flips"] and status["cycles"] == mixed["cycles"], "summary")
     if qualification:
