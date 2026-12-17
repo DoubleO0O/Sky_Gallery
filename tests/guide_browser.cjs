@@ -12,6 +12,8 @@ const folder = path.dirname(pageFile);
 const summaryFile = path.join(folder, "docs", "CANDIDATE.json");
 const ledger = fs.existsSync(summaryFile) ? JSON.parse(fs.readFileSync(summaryFile, "utf8")) : null;
 const reportURL = new URL("docs/CANDIDATE.html", local).href;
+const topics = ["看懂特殊文件名", "窗口和工具栏", "保存和继续浏览", "连拍、动图和多页文件",
+  "从文件管理器传入一组照片", "管理图库与缩略图", "检查照片", "编辑和另存", "组件与错误恢复", "升级、回退与卸载"];
 function inputs() {
   const files = ["index.html", "README.txt", "samples/01 云海 #1.png", "samples/02 山谷 (青).png"];
   if (ledger) files.push("SHA256SUMS", "BUILD.json", "docs/CANDIDATE.html", "docs/CANDIDATE.json");
@@ -30,6 +32,7 @@ async function run() {
   try {
     const events = [];
     const checks = [];
+    const captures = {};
     for (const [width, height, scripting] of [[1380,950,true], [780,1000,true], [390,850,true],
                                               [320,720,true], [1100,800,false]]) {
       const context = await browser.newContext({viewport: {width, height}, offline: true,
@@ -50,7 +53,12 @@ async function run() {
         assert.deepEqual(current.images, [[true,960,640],[true,960,640]]);
       };
       await fits();
-      const capture = name => page.screenshot({path: path.join(output, width+"-"+name+".png")});
+      const capture = async name => {
+        const file = width+"-"+name+".png";
+        assert.equal(captures[file], undefined);
+        const bytes = await page.screenshot({path: path.join(output, file)});
+        captures[file] = createHash("sha256").update(bytes).digest("hex");
+      };
       await capture("open");
       const picker = page.locator("#picker");
       assert.equal(await picker.isVisible(), scripting);
@@ -63,6 +71,7 @@ async function run() {
       assert.ok(await repair.isVisible());
       assert.ok((await page.locator("#help").textContent()).includes("核心版本"));
       assert.ok((await page.locator("#remove").textContent()).includes("暂停回退"));
+      assert.match(await page.locator("#remove").innerText(), /0\.1\.0-26.*错误图片/);
       if (scripting) {
         await page.locator("#pic1").focus();
         await page.keyboard.press("ArrowRight");
@@ -94,10 +103,17 @@ async function run() {
         await page.locator("#choose").evaluate(node => node.scrollIntoView());
         await capture("options");
       }
-      const headings = page.locator("details summary");
-      assert.equal(await headings.count(), 9);
-      for (let i=0; i<9; i++) await headings.nth(i).click();
-      assert.equal(await page.locator("details[open]").count(), 9);
+      const headings = page.locator("#manual details summary");
+      const shown = await headings.allTextContents();
+      assert.deepEqual(shown, topics);
+      for (let i=0; i<shown.length; i++) await headings.nth(i).click();
+      assert.equal(await page.locator("#manual details[open]").count(), shown.length);
+      const section = page.locator("#manual details").first();
+      assert.ok(await section.locator("p").isVisible());
+      assert.deepEqual(await section.locator("code").allTextContents(), ["\\xff", "\\n", "\\\\"]);
+      assert.ok((await section.innerText()).includes("原文件名"));
+      await section.evaluate(node => node.scrollIntoView({block: "center"}));
+      await capture("names");
       await fits();
       if (ledger) {
         assert.equal(ledger.approved, false);
@@ -124,13 +140,13 @@ async function run() {
       }
       await page.locator("#help").evaluate(node => node.scrollIntoView());
       await capture("repair");
-      checks.push({width, height, scripting, sections: 9, images: 2, repair: await repair.textContent(),
+      checks.push({width, height, scripting, sections: shown, images: 2, repair: await repair.textContent(),
                    cases: ledger && Object.keys(ledger.rows).length});
       await context.close();
     }
     assert.deepEqual(events, []);
     assert.deepEqual(inputs(), hashes);
-    const result = {browser: path.basename(browserExe), version: browser.version(), hashes, checks, events};
+    const result = {browser: path.basename(browserExe), version: browser.version(), hashes, checks, events, captures};
     fs.writeFileSync(path.join(output,"report.json"), JSON.stringify(result,null,2)+"\n", {flag:"wx"});
     console.log(JSON.stringify(result));
   } finally {

@@ -23,6 +23,8 @@ from record_ui import session
 STEPS = ("install", "missing", "repair", "rollback", "upgrade", "remove")
 BROWSERS = ("chrome", "edge")
 SCREENS = [(1380, 950, True), (780, 1000, True), (390, 850, True), (320, 720, True), (1100, 800, False)]
+TOPICS = ["看懂特殊文件名", "窗口和工具栏", "保存和继续浏览", "连拍、动图和多页文件", "从文件管理器传入一组照片",
+          "管理图库与缩略图", "检查照片", "编辑和另存", "组件与错误恢复", "升级、回退与卸载"]
 
 
 def check_operation(stage, text):
@@ -33,6 +35,24 @@ def check_operation(stage, text):
     names = [RASTER] if stage in ("missing", "repair") else PAIR
     actual = re.findall(r"^(\w+ing) ([\w.+-]+)\.\.\.$", sections[1], re.M)
     require(sorted(actual) == sorted((expected[stage], n) for n in names), "unexpected package actions "+stage)
+
+
+def browser_checks(path, report, command, *, cases):
+    screens = {f"{width}-{stage}.png" for width, _, scripting in SCREENS
+               for stage in ("open", "repair", "names", *(["status"] if cases is not None else []),
+                             *(["options"] if scripting else []))}
+    pins = report.get("captures")
+    require(isinstance(pins, dict) and set(pins) == screens == {p.name for p in path.glob("*.png")}
+            and len(set(pins.values())) == len(screens), "missing, repeated or unexpected browser screen")
+    for row, (width, height, scripting) in zip(report["checks"], SCREENS, strict=True):
+        require(type(row["scripting"]) is bool and row == dict(width=width, height=height, scripting=scripting,
+                sections=TOPICS, images=2, repair=command, cases=cases), "incomplete offline check")
+        for name in (s for s in screens if s.startswith(str(width)+"-")):
+            data = approved_bytes(path/name, pins[name])
+            with Image.open(io.BytesIO(data)) as shot:
+                require(shot.format == "PNG" and shot.size == (width, height)
+                        and shot.n_frames == 1 and shot.convert("RGB").getcolors(32) is None,
+                        "empty or incorrect browser window")
 
 
 def browsers(root, tag, folder, repair, *, sums=None, approval=None):
@@ -46,15 +66,7 @@ def browsers(root, tag, folder, repair, *, sums=None, approval=None):
         require(report["browser"] == exe and re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", report["version"])
                 and report["hashes"] == pins and report["events"] == [] and len(report["checks"]) == 5,
                 "different guide, browser or external request")
-        for row, (width, height, scripting) in zip(report["checks"], SCREENS, strict=True):
-            require(row == dict(width=width, height=height, scripting=scripting, sections=9, images=2,
-                                repair=command, cases=len(CASES)), "incomplete offline check")
-            for stage in ("open", "status", "repair", *(["options"] if scripting else [])):
-                file = path/f"{width}-{stage}.png"
-                require(not file.is_symlink() and file.is_file(), "missing browser capture")
-                with Image.open(file) as shot:
-                    require(shot.format == "PNG" and shot.size == (width, height), "incorrect browser window")
-                    shot.verify()
+        browser_checks(path, report, command, cases=len(CASES))
 
 
 def desktop(folder, stage, data, launch, sums):

@@ -53,8 +53,10 @@ def commands(folder, build, *, prior=False, sums=None):
     text = document("README.txt").partition("\n本批记录\n")[0]
     printed = re.findall(r"<pre><code[^>]*>(.*?)</code></pre>", html, re.S)
     plain = [line[4:] for line in text.splitlines() if line.startswith("    ")]
-    require(plain == [check, recheck, listing, install, launch, *([] if prior else ["pacman -Q sky-gallery", repair]),
-                      remove] and printed == [check+"\n"+recheck, install, launch, *([] if prior else [repair]),
+    # Only the original 25 rehearsal predates the local repair instructions.
+    legacy = prior and build["version"] == "0.1.0-25"
+    require(plain == [check, recheck, listing, install, launch, *([] if legacy else ["pacman -Q sky-gallery", repair]),
+                      remove] and printed == [check+"\n"+recheck, install, launch, *([] if legacy else [repair]),
                                              listing, remove], "plain and HTML instructions must agree")
     return {key: shlex.split(value) for key, value in dict(
         install=install, detach="sudo pacman -R sky-gallery-raster", repair=repair, remove=remove, open=launch).items()}

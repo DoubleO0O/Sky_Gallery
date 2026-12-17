@@ -14,12 +14,41 @@ from test_offline_guide import example
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     from arch_guide import COLORS, SAMPLES, actions, commands, installed_payloads, operation, paired
     from offline_guide import create
-    from record_guide import check_operation, desktop
+    from record_guide import TOPICS, browser_checks, check_operation, desktop
     from record_modules import digest
     from payloads import installed_file
 
 
 class GuideSteps(unittest.TestCase):
+    def test_browser_requires_named_topics_and_unique_verified_captures(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("record_guide.SCREENS", [(108, 80, False)]):
+            root = Path(tmp).resolve()
+            pins = {}
+            for n, step in enumerate(("open", "names", "repair", "status")):
+                photo = Image.new("RGB", (108, 80), (n*12, 75, 184))
+                for x in range(45):
+                    photo.putpixel((x, 24), (x*3, 102, 79))
+                file = root/f"108-{step}.png"
+                photo.save(file)
+                pins[file.name] = digest(file)
+            view = dict(width=108, height=80, scripting=False, sections=TOPICS, images=2, repair="repair", cases=10)
+
+            def verify(row=view, hashes=pins):
+                browser_checks(root, dict(checks=[row], captures=hashes), "repair", cases=10)
+
+            verify()
+            for change in (dict(sections=TOPICS[1:]), dict(sections=TOPICS[::-1]), dict(scripting=0), dict(cases=9)):
+                with self.assertRaises(ValueError):
+                    verify(view | change)
+            for hashes in (dict(list(pins.items())[1:]), pins | {"108-names.png": pins["108-open.png"]}):
+                with self.assertRaises(ValueError):
+                    verify(hashes=hashes)
+            Image.new("RGB", (108, 80)).save(root/"108-names.png")
+            with self.assertRaises(ValueError):
+                verify()
+            with self.assertRaises(ValueError):
+                verify(hashes=pins | {"108-names.png": digest(root/"108-names.png")})
+
     def test_replacement_after_preview_stops_before_privilege_request(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp).resolve()
@@ -90,6 +119,26 @@ class GuideSteps(unittest.TestCase):
                         path.write_text(original.replace(wrong, replacement))
                         commands(root, build)
                 path.write_text(original)
+
+    def test_recent_prior_guide_must_still_include_its_exact_repair_command(self):
+        older = example()
+        build = older | {"version": "0.1.0-26", "packages": {
+            k.replace("0.1.0-25", "0.1.0-26"): v for k, v in older["packages"].items()}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create(build, root)
+            expected = commands(root, build)
+            self.assertEqual(commands(root, build, prior=True), expected)
+            command = " ".join(expected["repair"])
+            for name in ("README.txt", "index.html"):
+                path = root/name
+                document = path.read_text()
+                self.assertEqual(document.count(command), 1)
+                for replacement in ("", command.replace("0.1.0-26", "0.1.0-25")):
+                    with self.subTest(name=name, replacement=replacement), self.assertRaises(ValueError):
+                        path.write_text(document.replace(command, replacement))
+                        commands(root, build, prior=True)
+                path.write_text(document)
 
     def test_demonstrate_rollback_only_with_distinct_releases(self):
         old = example()

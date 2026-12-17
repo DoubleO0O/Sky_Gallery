@@ -23,7 +23,10 @@ REMOVE = "sudo pacman -R sky-gallery-raster sky-gallery"
 CHECK = "sha256sum -c SHA256SUMS"
 RECHECK = "(cd packages && sha256sum -c packages.sha256)"
 CONDITION = "开发候选，未通过稳定版验收。请在隔离桌面使用样图或副本，请勿覆盖原图。"
-OLDER = "没有可信且安全的旧包时请暂停回退。0.1.0-25 及更早开发批次有并发覆盖、误改名和误回收风险，只能在隔离测试机上用样图演练读取。"
+OLDER = ("没有可信且安全的旧包时请暂停回退。0.1.0-26 遇到非 UTF-8 文件名时可能显示错误图片。"
+         "0.1.0-25 及更早开发批次有并发覆盖、误改名和误回收风险。以上版本只能在隔离测试机上用样图演练读取。")
+FILENAMES = (r"标题中的 \xff 表示一个无法直接显示的字节，\\ 表示文件名原有的反斜杠。"
+             "按显示名称搜索图库。编辑、删除前先核对图片和文件名。")
 
 
 def names():
@@ -83,6 +86,7 @@ def plain(build):
 按 0 适应窗口，1 看原大，F11 切换全屏，Esc 退出全屏。Ctrl+K 搜索操作。
 仅安装核心无法解码这两张图。若未启用 PNG，请在“更多 → 格式与组件 → 图片格式”
 选择“常规”并应用。安装不会主动改变默认打开方式。
+{FILENAMES}
 
 4. 选择和修复组件
 
@@ -168,8 +172,9 @@ def render(build, images):
     mapping = manifest(build)
     require(set(names()) == mapping.keys(), "guide catalogue and package names differ")
     text = (ROOT/"docs/GUIDE.md").read_text(encoding="utf-8")
-    before, marker, after = text.partition("## 窗口和工具栏")
-    require(marker and "## 安装与打开" in before and len(images) == 2, "guide contents")
+    before, marker, after = text.partition("## 看懂特殊文件名")
+    require(marker and "## 安装与打开" in before and "## 窗口和工具栏" in after
+            and len(images) == 2, "guide contents")
     template = (HERE/"offline_guide.html").read_text(encoding="utf-8")
     style = (HERE/"offline_guide.css").read_text(encoding="utf-8")
     script = (HERE/"offline_guide.js").read_text(encoding="utf-8")
