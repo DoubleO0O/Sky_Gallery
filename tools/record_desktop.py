@@ -6,39 +6,24 @@ import re
 import statistics
 
 from acceptance import render
+from peer_replay import FOCUS, replay
 from record_modules import digest, read, require, screenshots, verified_build
 from record_peers import check_clients
 
 
-def audit_peers(path, events, _version):
+def audit_peers(path, events, version):
+    capture = replay(path, events, version)
     by_name = {e["event"]: e for e in events}
     setup = by_name["setup"]
     require(setup["photos"] == 30 and setup["matches"] == 20, "test set size")
-    inputs = read(path/"fixtures.json")
-    require(len(inputs) == 30 and len({row["sha256"] for row in inputs}) == 30
-            and {row["directory"] for row in inputs} == {0, 1}
-            and [s["index"] for s in inputs] == list(range(30)), "unique inputs")
     selected = by_name["selection"]
     require(selected["source"] == "Harbor" and selected["anchor"] == 6 and selected["count"] == 20
             and selected["order"] == "filename", "anchor and order")
-    expected = [*range(1, 19), *range(17, 5, -1)]
-    receipts = read(path/"receipts.json")
-    viewer = read(path/"viewer.json")
-    acks = [(e["index"], e["serial"], e["ns"]) for e in viewer if e["event"] == "peer"]
-    require(len(receipts) == 30 and [r[0] for r in receipts] == list(range(30))
-            and [r[1] for r in receipts] == expected, "30 actual changes")
-    previous = 0
-    for i, index, start, number, end in receipts:
-        require(previous < number and start < end and (index, number, end) in acks, f"receipt {i}")
-        previous = number
     trace = by_name["thirty-directions"]
-    require(trace["actual"] == expected and trace["focus"] == "Harbor" and trace["final"] == 6,
+    require(trace["actual"] == FOCUS and trace["focus"] == "Harbor" and trace["final"] == 6,
             "last selection")
-    painted = [e for e in viewer if e["event"] == "paint" and receipts[-1][2] <= e["ns"] < trace["ns"]]
-    require(painted and painted[-1]["index"] == 6 and painted[-1]["count"] == 20, "last visible frame")
     cross = by_name["cross-slot"]
     require(cross["returned"] and cross["harbor_index"] == 6, "cross-slot selection")
-    capture = sorted(range(20), key=lambda i: inputs[i]["date"], reverse=True)
     require(capture != list(range(20)), "exercise two different orders")
     for name, order in (("harbor-order", list(range(20))), ("gallery-capture-order", capture)):
         e = by_name[name]

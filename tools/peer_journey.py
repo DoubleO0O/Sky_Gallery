@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import os
+import shutil
 import time
 
 from bench_support import Process
@@ -26,7 +27,14 @@ class MirrorJourney(DesktopTest):
     def turn(self, key, index, order):
         start = time.monotonic_ns()
         self.seat.key(key, pause=.04)
-        self.painted(index, order[index], start)
+        number = self.painted(index, order[index], start)
+        self.keep_turn(start, key, index, order[index], number)
+
+    def keep_turn(self, start, key, index, original, number):
+        pixel = screenshot_pixel(1440, 270)
+        require(match(pixel, self.rows[original]["rgb"]), "changed before recording turn")
+        self.turns.append(dict(start=start, end=time.monotonic_ns(), key=key, index=index,
+                               original=original, number=number, pixel=pixel))
 
     def traverse(self, initial, order, label):
         for i in range(initial-1, -1, -1):
@@ -43,12 +51,17 @@ class MirrorJourney(DesktopTest):
         start = time.monotonic_ns()
         self.seat.key(key, pause=.23)
         require(not self.event("request", start), "escaped selection")
-        require(match(screenshot_pixel(1440, 270), self.rows[original]["rgb"]), "boundary pixels")
+        self.keep_turn(start, key, 0 if key == "Left" else 19, original, None)
 
     def selected_row(self, index):
         row = selected(self.harbor, True)
         path = self.paths[index]
         return row[:2] == [path.name, str(path.parent)]
+
+    def focused_photo(self):
+        labels = selected(self.harbor, True)
+        return next((i for i, path in enumerate(self.paths)
+                     if labels[:2] == [path.name, str(path.parent)]), None)
 
     def follow(self):
         key = self.seat.key
@@ -66,8 +79,12 @@ class MirrorJourney(DesktopTest):
         start = time.monotonic_ns()
         for n, index in enumerate(expected):
             begin = time.monotonic_ns()
-            key("Down" if n < 18 else "Up", pause=.045)
-            wait(lambda: self.selected_row(index), f"Harbor focused row {index}", 3)
+            direction = "Down" if n < 18 else "Up"
+            key(direction, pause=.045)
+            wait(lambda: self.focused_photo() == index, f"Harbor focused row {index}", 3)
+            focused = self.focused_photo()
+            require(focused == index, "Harbor lost focus during input")
+            self.focus.append(dict(start=begin, key=direction, selected=focused, observed=time.monotonic_ns()))
             ack = wait(lambda: self.event("peer", begin, index=index), f"Gallery receipt {index}", 3)
             received.append([n, index, begin, ack["serial"], ack["ns"]])
             (self.out/"receipts.json").write_text(json.dumps(received))
@@ -117,7 +134,10 @@ class MirrorJourney(DesktopTest):
         self.gallery = Process(command, self.log("gallery"))
         self.children.append(self.gallery.proc)
         wait(lambda: self.event("paint"), "initial Gallery")
-        time.sleep(.26)
+        wait(lambda: self.event("scan_end", index=3, count=15), "initial directory")
+        wait(lambda: match(screenshot_pixel(1440, 270), self.rows[6]["rgb"]), "initial photograph")
+        opening = dict(pixel=screenshot_pixel(1440, 270), observed=time.monotonic_ns())
+        require(match(opening["pixel"], self.rows[6]["rgb"]), "changed before importing selection")
         key("ctrl", "v")
         wait(lambda: self.event("selection", count=20, index=6), "ordered file transfer")
         self.painted(6, 6)
@@ -156,10 +176,20 @@ class MirrorJourney(DesktopTest):
         require(h.wait(timeout=8) == 0, "Harbor close")
         run("swaymsg", "-q", f"[pid={m.pid}] kill")
         require(m.wait(timeout=10) == 0, "Mirror close")
+        self.unchanged()
+        for path in self.paths:
+            # These are the thirty generated test photographs only.
+            target = self.out/"inputs"/path.relative_to(self.photos)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("rb") as source, target.open("xb") as copy:
+                shutil.copyfileobj(source, copy)
+        with (self.out/"navigation.json").open("x") as file:
+            json.dump(dict(opened=opening, turns=self.turns, focus=self.focus), file)
         self.record("finished", status=0, preserved=30)
 
     def run(self):
         self.gallery = None
+        self.turns, self.focus = [], []
         try:
             with Seat() as self.seat:
                 self.present()

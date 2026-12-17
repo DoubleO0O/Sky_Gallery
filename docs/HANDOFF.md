@@ -76,7 +76,9 @@ bash tools/arch_profiles.sh
 
 ## 文件管理器与四格
 
-在专用来宾安装核验过的 Harbor、Mirror 与 Gallery，保留原默认程序。用上文的 `arch_session.sh` 入口在私有 Sway 桌面运行 `python3 -B tools/peer_journey.py "$run/journey" --installed`。依赖实际安装的两个对端、可用的登录会话、AT-SPI、Wayland 工具及 XKB。运行前确认没有其他桌面客户端连接本次专属总线。输出包含合成图、接收序号、屏幕和原件摘要。该流程使用物理键位的虚拟键盘，只连接本轮隔离桌面，禁止在日常桌面运行。
+在专用来宾安装核验过的 Harbor、Mirror 与 Gallery，保留原默认程序。用上文的 `arch_session.sh` 入口在私有 Sway 桌面运行 `python3 -B tools/peer_journey.py "$run/journey" --installed`。依赖实际安装的两个对端、可用的登录会话、AT-SPI、Wayland 工具及 XKB。运行前确认没有其他桌面客户端连接本次专属总线。该流程使用物理键位的虚拟键盘，只连接本轮隔离桌面，禁止在日常桌面运行。
+
+第 26 批起，将三十份合成原件保存在 journey/inputs，另存 navigation.json。逐键记录主格实际聚焦的行和时间、次格方向键与两端按键、绘制序号及画面像素。连同 receipts.json、viewer.json、六张截图、显示协议以及会话开始和结束时的三份程序核对结果一起复制。不要仅导出顶层文件。用 `python3 -B tools/record_desktop.py "$LAB" 26 组名 trip` 复读。旧批没有逐键像素记录，不能沿用为本批结果。
 
 同一入口另跑 `tools/list_journey.py`，验证列表替换、跨窗口编辑保护和另存副本。每轮使用独立新目录。在 Linux 运行 `python3 -B tools/acceptance.py --check` 核对已登记证据，放行条件参见 [TEST_REPORT.md](TEST_REPORT.md)。
 
