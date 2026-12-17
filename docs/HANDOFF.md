@@ -370,3 +370,16 @@ python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/
 仅在专用 Arch 来宾的新目录运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/save_races.py "$HOME/runs/writer-real-26a" --installed`。四个独立进程分别先开原件，等实际交换和读取完成或副本实际发布后再写入。同步点只控制时序，保存逻辑、文件锁、摘要、系统调用和错误处理均来自被测代码。样本全部由脚本生成，勿使用真实照片替换。
 
 将上述完整目录与配套桌面流程 `draft-real-26a` 保存在专用证据目录。复制时保留隐藏文件，不要只复制 PNG。执行 `python3 -B tools/record_save_races.py "$LAB" 26 26a`，实际测试换用该批编号和组名。检查独立进程、源提交、包摘要、原文件、占位文件、外部修改、草稿像素、复开结果及画面。未安装的开发运行不能用于该命令。
+
+## 实装文件的独立复读
+
+在专机安装同批 13 包后，确认系统没有包事务。在普通测试账号主目录内放置批准过的 BUILD.json 和 packages 目录。另行核对构建清单摘要并设置 `proof_sha`，用新的组名执行
+
+```sh
+GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_inventory.py \
+    "$batch/BUILD.json" "$proof_sha" "$batch/packages" "$HOME/runs/installed-real-26a"
+```
+
+脚本核对 pacman 每个包的版本、文件清单和完整性，再打开安装后的普通文件，检查私有树和全部上级目录。第二次用 GNU tar 只读取这些明确列出的程序文件，不递归、不读取用户数据。检查后再核对一次安装内容、启动标识、包清单与事务日志。若有差异请保留现场。只在受控的私有实验区保存结果。
+
+将五份文件放到证据宿主的 `evidence/installed-real-26a`，不用解开归档。用相同组名执行 `python3 -B tools/record_installed.py "$LAB" 26 26a "$batch/BUILD.json" "$proof_sha"`。该步骤从已审核的 13 个原包重新计算期望值，解析第二次读取的归档，核对每项权限、属主、大小、内容和包归属。不可用解包副本或仅有安装成功的输出替代实装检查。
