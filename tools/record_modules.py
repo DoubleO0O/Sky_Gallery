@@ -28,10 +28,29 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def journey(root):
+def journey(root, group=None):
     events = read(root / "events.json")
-    require(events[-1] == {"event": "finished", "status": 0}, "incomplete desktop run")
+    require(events and events[-1] == {"event": "finished", "status": 0}, "incomplete desktop run")
     screenshots(root, events)
+    if group:
+        repeated = {"auth": {"removal-scope", "authorization-visible"}, "system": {"package"}, "modules": set()}
+        unique = [row["event"] for row in events if row["event"] not in repeated[group]]
+        require(len(unique) == len(set(unique)), "duplicate desktop event")
+        if group == "auth":
+            # Validate all three decisions and both scope reviews before indexing by name.
+            steps = [r for r in events if r["event"] in repeated[group] | {"refused", "removed", "reinstalled"}]
+            require([r["event"] for r in steps] == [
+                "removal-scope", "authorization-visible", "refused", "removal-scope",
+                "authorization-visible", "removed", "authorization-visible", "reinstalled"], "authorization order")
+            for row, action in ((steps[0], "remove-denied"), (steps[3], "remove-retry")):
+                require(row["action"] == action and row["other_users"] is True
+                        and row["retained"] == ["python-pillow", "openjpeg2"], "incomplete removal review")
+            for row, choice in ((steps[1], False), (steps[4], True), (steps[6], True)):
+                require(row["stage"] == "等待授权" and row["approve"] is choice, "authorization decision")
+        if group == "system":
+            require([(r["action"], r["key"]) for r in events if r["event"] == "package"] == [
+                ("-R", "sky-gallery-extra"), ("-S", "sky-gallery-extra"),
+                ("-S", "sky-gallery-extra"), ("-S", "sky-gallery")], "external transaction order")
     return {e["event"]: e for e in events}
 
 
@@ -83,6 +102,21 @@ def check_variant_choices(folder, records, *, installed=True):
             with Image.open(shot) as image:
                 require(image.format == "PNG" and image.size == ((1920, 1080) if installed else (1440, 900))
                         and image.convert("RGB").getcolors(32) is None, "missing format chooser")
+
+
+def variant_results(build, folder, records, path, add):
+    observed = [name for name in records if name.startswith(("choice-", "disabled-", "select-"))]
+    if build < 26:
+        require(not observed, "unexpected variant receipts in earlier build")
+        for key in ("U1-12", "F0-12"):
+            add(key, "本次桌面记录没有同后缀变体检查", path, "第 26 批起单独实测", "未测")
+        return
+    expected = [prefix+key for key in ("apng", "webp-motion", "tiff-pages", "avif-motion")
+                for prefix in ("disabled-", "select-", "choice-")]
+    require(observed == expected, "missing or out-of-order variant events")
+    check_variant_choices(folder, records)
+    add("U1-12", "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页", path)
+    add("F0-12", "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整", path)
 
 
 def verified_build(root, build):
@@ -202,7 +236,7 @@ def review(root, build, run, *, desktop=False):
         if desktop:
             require(read(evidence/stem/"installed.json") == {"source": commit, "version": version},
                     group+" wrong installed build")
-        return journey(evidence / stem), stem + "/events.json"
+        return journey(evidence / stem, group if desktop else None), stem + "/events.json"
 
     auth, ap = ui("auth")
     denial = auth["refused"]
@@ -234,10 +268,8 @@ def review(root, build, run, *, desktop=False):
                 ("first-profile enabled", "second-profile disabled", "first-profile unchanged")), "profiles")
     add("M2-13", "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变", system)
     module, mp = ui("modules")
-    if desktop and int(build) >= 26:
-        check_variant_choices(evidence/mp.rsplit("/", 1)[0], module)
-        add("U1-12", "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页", mp)
-        add("F0-12", "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整", mp)
+    if desktop:
+        variant_results(int(build), evidence/mp.rsplit("/", 1)[0], module, mp, add)
     require(module["format-search-levels-cancel"]["levels"] == 5 and module["disabled"]["sibling"]
             and set(module["disabled"]["saved_subset"]) == {"dds", "pcx", "qoi", "tga"}
             and module["enabled"]["verified"] and module["enabled"]["subset"]
