@@ -209,3 +209,11 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 ## 画布与顶部操作
 
 在独立 Arch 的两次全新 Wayland 会话分别运行 `tools/view_journey.py`、`tools/controls_journey.py`，参数均为 `"$run/journey" --installed`，对应证据目录 `view-real-组名` 和 `controls-real-组名`。独立检查用 `python3 -B tools/record_view.py 实验目录 构建号 组名`。两次使用相同的合成图，回收站仅操作新建的副本。隐藏页实验使一次预取在调用解码器前等待取消，实际切换后再触发后台目录枚举，记录激活前后的解码请求。核对工作负载与硬件时区分合成器收到的虚拟指针和实体触摸板。
+
+## 属性、外部管理器和图库身份
+
+在隔离来宾内用两个全新会话分别运行 `tools/properties_journey.py "$run/journey"` 和 `tools/external_journey.py "$run/journey" --manager "$manager"`。按上文保留两份桌面证据为 `properties-real-组名` 和 `external-real-组名`，前者还要保留专属测试配置 `config/sky-gallery/settings.json`。检查错后缀的两幅画面、损坏与恢复。只在具有临时测试仓、无并发包事务及非交互测试授权的专机执行。后一流程会卸载、重装本项目的 extra，先核对计划只有这一个包。
+
+测试工具来自 [yay v13.1.0](https://github.com/Jguer/yay/releases/tag/v13.1.0) 的 x86_64 压缩包。核验发行方提供的 SHA-256 `18acab0ff3aa3927eba21cd774bac52cfd6dd366dc68b0d1a12b10120190cd3c` 后，只把其中的 yay 放在来宾用户专属 dev 子目录，脚本再次核对可执行文件摘要。它不随 Gallery 分发。测试不查询 AUR。
+
+在同版本安装下运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py --installed`，输出保留为 `logs/mount-guard-real-组名.log`。用 `python3 -B tools/record_details.py 实验目录 构建号 组名` 结合成品包独立核验。仅在全新的临时图库中制造索引碰撞，不改用户数据。

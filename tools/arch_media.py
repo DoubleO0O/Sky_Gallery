@@ -76,6 +76,62 @@ def controller(script, option):
         base.rmdir()
 
 
+def catalog_identity(base):
+    """Use a disposable index to force a digest tie without changing either candidate."""
+    from PIL import Image
+    from gallery.catalog import Catalog
+
+    a, b = (base/drive/"identity" for drive in ("first", "second"))
+    a.mkdir()
+    b.mkdir()
+    require(a.stat().st_dev != b.stat().st_dev)
+    original, duplicate, other = a/"A.bmp", b/"B.bmp", b/"C.bmp"
+    Image.new("RGB", (512, 256), (48, 99, 152)).save(original)
+    data = original.read_bytes()
+    duplicate.write_bytes(data)
+    different = data[:-1]+bytes([data[-1] ^ 0xff])
+    other.write_bytes(different)
+    require(len(data) > 262144 and data[:262144] == different[:262144])
+    with Image.open(other) as image:
+        require(image.size == (512, 256) and image.getpixel((511, 0)) == (207, 99, 152))
+    digests = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (original, duplicate, other)]
+    db = base/"data"/"identity.sqlite3"
+    catalog = Catalog(db)
+    for directory in (a, b):
+        require(not catalog.scan(directory, {"bmp"}).errors)
+    left, right, last = catalog.query()
+    require([obj.path for obj in (left, right, last)] == [original, duplicate, other]
+            and [obj.digest for obj in (left, right, last)] == digests)
+    album = catalog.collection("album", "测试集")
+    tag = catalog.collection("tag", "已核", "#995533")
+    catalog.assign(left.id, "album", album, True)
+    catalog.assign(left.id, "tag", tag, True)
+    catalog.mark(left.id, favorite=True, rating=5)
+    with catalog.connect() as conn:
+        conn.execute("UPDATE pictures SET digest=? WHERE id=?", (left.digest, last.id))
+    require(len({entry.digest for entry in catalog.query()}) == 1)
+    groups, _ = catalog.duplicates()
+    require(len(groups) == 1 and {entry.path for entry in groups[0]} == {original, duplicate})
+    with catalog.connect() as conn:
+        conn.execute("UPDATE pictures SET digest=? WHERE id=?", (last.digest, last.id))
+    keep = a.parent/"original-kept.bmp"
+    original.rename(keep)
+    original.write_bytes(different)
+    require(not catalog.current(left) and not catalog.scan(a, {"bmp"}).errors)
+    again = Catalog(db)
+    active = [entry for entry in again.query() if entry.path == original]
+    fresh, = active
+    old, = again.query(album=album, tag=tag, rating=5, favorite=True, include_offline=True)
+    require(old.id == left.id and not old.available and fresh.id != old.id and fresh.digest == digests[2]
+            and not fresh.rating and not fresh.favorite and not again.query(album=album)
+            and not again.query(tag=tag) and not again.query(favorite=True))
+    require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (keep, duplicate, other)] == digests
+            and original.read_bytes() == different)
+    return dict(bytes=len(data), difference=len(data)-1, digests=digests, equal_index=3, exact=2,
+                before_rating=old.rating, preserved_marks=True, active_rating=fresh.rating,
+                new_identity=True, unchanged=3, roots=len(again.roots()))
+
+
 def exercise(base, installed):
     from PIL import Image
     from gallery.catalog import Catalog, CatalogError
@@ -159,7 +215,8 @@ def exercise(base, installed):
                           replacement_rejected=["single", "batch"], remount_rejected=["single", "batch"],
                           newly_selected=True,
                           private_mount=True, export=code, offline=True, rejected_replacement=True,
-                          marks_restored=True, original_unchanged=True)), flush=True)
+                          marks_restored=True, original_unchanged=True,
+                          catalog=catalog_identity(base))), flush=True)
 
 
 if __name__ == "__main__":
