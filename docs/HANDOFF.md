@@ -241,3 +241,11 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 ## 选装目录与系统接入
 
 执行 `bash tools/check.sh`。对最小、完整和默认特性分别执行 Clippy、测试和构建，最后保留默认桌面程序供图形检查。Rust 仅有一个 desktop 开关，无互斥组合。按 [接口说明](INTEGRATION.md) 在专用来宾安装本次全部 13 份构建，保留签名仓，退出桌面测试。在来宾普通账号运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_catalogue.py "$HOME/runs/catalogue-real-组名"`。该命令只比较目录和状态，不代替实际软件包生命周期、首次登录或 Sky Linux 验收。
+
+## 独立 KMS 登录及离线恢复
+
+在专用 QEMU 来宾中使用空闲虚拟终端 tty8，确认 seat0、UID 1000、本次 PAM 登录和真实合成器命令。仅限该测试机。该账号需要测试授权才能在这个显示设备上抓取 KMS 输出并接入固定按键的 uinput 设备，请勿在日常桌面授权。脚本在打开测试键盘后立即放弃特权。使用 `GALLERY_TEST_GUEST=dedicated`，从本次源码根通过 `dbus-run-session -- bash tools/arch_mirror.sh kms-real-25a kms-real-25a` 进行首次登录。退出后切回原虚拟终端。新建下一次登录，执行 `dbus-run-session -- bash tools/arch_mirror.sh kms-again-25a kms-real-25a --again`。复验时同时更换所有组名，保留第一次登录的用户配置。
+
+另一组使用后缀 25b、私有挂载命名空间和移动存储测试控制端。首次把 GALLERY_TEST_VOLUME 指向专用虚拟卷上以 usb-real-kms- 开头的全新目录。首次退出后同步卸载。第二次登录前确认已核对的同一测试卷离线，块设备与链接均消失，保留同一环境变量值。测试完成后接回并核对原件。控制端另存 medium.json，首次记录 start、end，再次记录 start、drop、attach、end。不要对已有卷做初始化。每次仅复制版本、席位、测试日志和 journey 子目录至本次专用证据目录，另保留离线组的介质回执。
+
+离线复核命令为 `python3 -B tools/record_kms.py "$LAB" 25 25a 25b`。它检查四次登录、安装包、实际按键、画面像素、应用请求、两次会话快照和断开回执。仍需人工核对对话框提示和应用退出日志。手动移窗不计作自动恢复。

@@ -249,3 +249,15 @@ JPEG 质量 18 和 96 的输出分别为 8835、64324 字节，RGB 平均绝对�
 | `trip-real-24a`、`list-real-24a` | Harbor r11 与 Mirror Nested 实际收键、30 个跟随回执、选中、边界和定位，另测跨窗口编辑保护。Harbor 仍未提供按拍摄时间倒序的选择。 |
 
 `tools/record_peers.py` 独立核对三个包版本、来源清单、连接事件、回收记录、错误提示及实际像素。将 38 个字段分别改错后，复核逐例拒绝。见 `logs/negative-peers-24a.txt`。不外发原始记录或图片。
+
+## 0.1.0-25 安装与桌面实测
+
+由 `252edb5de419774c2f6143f6808c6fd0170ad785` 构建，核心 SHA-256 为 `d77c1744b3b457ff5c6c7f5d060756f92b5418165f43ca1c246abb74d64bcfbf`，extra 为 `e569d1f5941577a4ef30e4affa3e43b74bc0f059ea3540150cee13c48cb78ad5`。13 份成品均通过内容审核和签名测试仓升级，核心 71 个文件未改动。见 `artifacts/build-25/packages.sha256`、`logs/pkg-audit-25.log` 与 `logs/signed-repo-25.log`。Arch 153 项通过，第二套 Linux 152 项通过，缺少 pyvips 跳过一项。Rust 最小、完整、默认组合各自通过 Clippy、测试和构建。格式与 X11 四画面通过。未配置 GitHub CI。
+
+- `tx-25a` 的 20 个受控场景均已执行，包括客户端中断和重试。各场景实际安装一次，两种模块样本可读。`auth-real-25a`、`modules-real-25a`、`system-real-25a` 分别复验 Polkit、用户选择、外部修改和事务去重。客户端中断不代替来宾重启。回退拒绝与三个重启场景的旧证据单列。
+- `inspect-real-25a`、`edit-real-25a`、`library-real-25a`、`layout-real-25a`、`media-real-25a`、`load-real-25a` 共 76 条通过记录。复核窄窗、分数缩放、面板、不同窗口模式、画面、元数据、导出和本机图库。ICC 独立比对 288,000 个像素，最大通道误差为零。HDR 只验证 SDR 映射。
+- `session-real-25a`、`change-real-25a`、`conflict-real-25a`、`trip-real-25a`、`list-real-25a` 复测两次独立登录隔离、Harbor r11 的重命名剪切回收、替换冲突、30 次主格操作、反向定位及列表边界。日期顺序依然由 Gallery 提供。
+- `resume-real-25a` 核对保存、继续和清除均需确认，取消及中途状态改变保持旧记录，草稿受保护，离线及替换条目未展示。继续后两个标签保留各自放大倍率，原图摘要完整。
+- `kms-real-25a` 与 `kms-again-25a` 记录普通本机存储。另两次使用 `kms-real-25b` 与 `kms-again-25b` 记录虚拟 USB 离线。四次独立 KMS 登录的 Mirror 均正常退出，首次登录时单独关闭的 Gallery 进程返回 0。合成器退出当时仍在运行的 Harbor 和 Gallery 均因显示连接断开返回 1，桌面门户也出现退出警告。手动移窗后可恢复卡组，自动重绑仍未实现。详见[联动矩阵](INTEGRATION.md)。29 项被篡改记录均遭独立核验拒绝，见 `logs/negative-kms-25a.txt`。
+
+本次仅更新证据充分的项目。混合批次不能放行。
