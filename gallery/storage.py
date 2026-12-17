@@ -32,6 +32,8 @@ MESSAGES = {
     "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
     "WRITE-CANCEL": "操作已取消。",
     "WRITE-TRASH": "回收站不可用，已停止删除。",
+    "WRITE-MOVE-CONFLICT": "改名时文件或目录发生变化。请核对原位置和预览中的新名称，暂勿重复操作。",
+    "WRITE-TRASH-CONFLICT": "移入回收站期间发生冲突。请检查原位置和回收站，暂勿重复删除。",
     "WRITE-CONFLICT": "保存时发生冲突，请勿再次覆盖。请核对目标文件与目录中的隐藏文件 .sky-gallery-*.part，再另存副本。",
     "WRITE-SYNC": "设备未确认持久保存。请核对目标文件和可能保留的隐藏文件 .sky-gallery-*.part，暂勿断开设备。",
     "WRITE-IO": "写入未完成，请核对目录、可用空间和权限。",
@@ -149,7 +151,7 @@ def _original(path, expected, *, exclusive=True):
             os.close(fd)
 
 
-def _rename(directory, before, after, *, exchange=False):
+def _rename(directory, before, after, *, exchange=False, target_dir=None, temporary=False):
     # Linux RENAME_NOREPLACE and RENAME_EXCHANGE. Refuse filesystems which
     # cannot provide the requested primitive instead of relaxing guarantees.
     libc = C.CDLL(None, use_errno=True)
@@ -158,19 +160,21 @@ def _rename(directory, before, after, *, exchange=False):
     rename = libc.renameat2
     rename.argtypes = [C.c_int, C.c_char_p, C.c_int, C.c_char_p, C.c_uint]
     rename.restype = C.c_int
-    if rename(directory, os.fsencode(before), directory, os.fsencode(after), 2 if exchange else 1):
+    target_dir = directory if target_dir is None else target_dir
+    if rename(directory, os.fsencode(before), target_dir, os.fsencode(after), 2 if exchange else 1):
         reason = C.get_errno()
-        if exchange or reason not in {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP}:
+        if (exchange or not temporary or directory != target_dir
+                or reason not in {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP}):
             raise OSError(reason, "renameat2")
         # Some shared filesystems implement atomic hard links but not
         # RENAME_NOREPLACE. link() cannot overwrite a competing destination.
         # A crash can leave two names for the same data, never zero names.
         first = _current(directory, before)
         os.link(before, after, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+        _sync_dir(directory)
         if not (os.path.samestat(first, _current(directory, after))
                 and os.path.samestat(first, _current(directory, before))):
             raise SaveError("WRITE-CONFLICT")
-        _sync_dir(directory)
         os.unlink(before, dir_fd=directory)
 
 
@@ -216,11 +220,14 @@ def _validate(fd, frame, fmt):
         raise SaveError("WRITE-VERIFY")
 
 
-def _renamed(st, before):
-    # The rename itself updates ctime. All other identity and access fields
-    # must still describe the single file we verified before publication.
-    return (identity(st)[:4] == identity(before)[:4] and st.st_nlink == before.st_nlink == 1
+def _same_after_move(st, before):
+    # A rename changes ctime, but must preserve content, links and permissions.
+    return (identity(st)[:4] == identity(before)[:4] and st.st_nlink == before.st_nlink
             and (st.st_uid, st.st_gid, st.st_mode) == (before.st_uid, before.st_gid, before.st_mode))
+
+
+def _renamed(st, before):
+    return st.st_nlink == 1 and _same_after_move(st, before)
 
 
 def _finish_save(directory, name, target, output, verified, encoded_hash, original):
@@ -331,7 +338,7 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
                         if (verified.st_nlink != 1 or identity(_current(directory, name)) != identity(verified)
                                 or identity(os.fstat(fd)) != identity(verified)):
                             raise SaveError("WRITE-CHANGED")
-                        _rename(directory, name, target.name, exchange=replace_source)
+                        _rename(directory, name, target.name, exchange=replace_source, temporary=True)
                         staged = False
                         published = _finish_save(directory, name, target, fd, verified, encoded_hash,
                                                  (src, old, digest) if replace_source else None)
@@ -351,20 +358,61 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
         raise _error(error) from None
 
 
+def _sync_move(directory, target_dir):
+    _sync_dir(target_dir)
+    if target_dir != directory:
+        _sync_dir(directory)
+
+
+def _undo_move(directory, name, target_dir, target, moved, conflict):
+    """Return only the entry just moved, and never replace a new occupant."""
+    try:
+        current = _current(target_dir, target)
+        if not os.path.samestat(current, moved):
+            raise SaveError(conflict)
+        _rename(target_dir, target, name, target_dir=directory)
+        _sync_move(target_dir, directory)
+        if not os.path.samestat(_current(directory, name), current):
+            raise SaveError(conflict)
+    except (OSError, SaveError):
+        raise SaveError(conflict) from None
+    raise SaveError("WRITE-CHANGED")
+
+
+def _move_checked(source, directory, fd, original, target_dir, target, *,
+                  check_target=None, conflict="WRITE-MOVE-CONFLICT"):
+    """Move an existing entry without unlinking a pathname supplied by a user."""
+    digest = _hash(fd)
+    if check_target:
+        check_target()
+    _ensure(directory, source, identity(original))
+    _rename(directory, source.name, target, target_dir=target_dir)
+    try:
+        moved = _current(target_dir, target)
+    except OSError:
+        raise SaveError(conflict) from None
+    try:
+        if not _same_after_move(moved, original) or _hash(fd) != digest:
+            raise SaveError(conflict)
+        _sync_move(directory, target_dir)
+        if check_target:
+            check_target()
+        _same_dir(source.parent, directory)
+        if (identity(_current(target_dir, target)) != identity(moved)
+                or identity(os.fstat(fd)) != identity(moved)):
+            raise SaveError(conflict)
+    except (OSError, SaveError):
+        _undo_move(directory, source.name, target_dir, target, moved, conflict)
+    return identity(moved)
+
+
 def safe_rename(source, target, expected):
     source, target = _path(source), _path(target)
     if source.parent != target.parent:
         raise SaveError("WRITE-UNSAFE")
     try:
         with _original(source, expected) as (directory, fd, original):
-            digest = _hash(fd)
-            _ensure(directory, source, expected)
-            _rename(directory, source.name, target.name)
-            if (not os.path.samestat(_current(directory, target.name), original)
-                    or _hash(fd) != digest):
-                raise SaveError("WRITE-CONFLICT")
-            _sync_dir(directory)
-            return identity(os.fstat(fd))
+            return _move_checked(source, directory, fd, original, directory, target.name)
     except OSError as error:
         raise _error(error) from None
 
