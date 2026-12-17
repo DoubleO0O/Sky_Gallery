@@ -205,3 +205,7 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 ## 安装入口与文件管理器
 
 分别以文中专属会话入口运行 `tools/open_journey.py` 和 `tools/file_manager.py`，参数为新的 `"$run/journey"`。需要已装 Gallery、Thunar、imv、AT-SPI、中文字体和本地化源、wl-clipboard、grim。测试只更新本次临时用户总线的语言设置。勿连接日常会话。两次运行分别保存为 `open-real-组名` 和 `manager-real-组名`，保留完整测试目录中的 outputs.json、versions.txt、test.log 和 journey。对照程序原图、选择器、菜单以及拖入前后画面，核对中文是否缺字，再执行 `python3 -B tools/record_open.py 实验目录 构建号 组名 --reviewed`。未人工查看时移除最后一个参数。核对脚本要求 Linux 文件名语义，含双引号的图片应从 Linux 环境读取。
+
+## 画布与顶部操作
+
+在独立 Arch 的两次全新 Wayland 会话分别运行 `tools/view_journey.py`、`tools/controls_journey.py`，参数均为 `"$run/journey" --installed`，对应证据目录 `view-real-组名` 和 `controls-real-组名`。独立检查用 `python3 -B tools/record_view.py 实验目录 构建号 组名`。两次使用相同的合成图，回收站仅操作新建的副本。隐藏页实验使一次预取在调用解码器前等待取消，实际切换后再触发后台目录枚举，记录激活前后的解码请求。核对工作负载与硬件时区分合成器收到的虚拟指针和实体触摸板。

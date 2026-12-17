@@ -702,8 +702,8 @@
     "开发实装，最终候选重跑"
   ],
   "M1-01": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1050,8 +1050,8 @@
     "开发实装，最终候选重跑"
   ],
   "PKG-03": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1158,128 +1158,128 @@
     "开发实装，最终候选重跑"
   ],
   "SAFE-13": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-14": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-15": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-16": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "1025 帧 GIF 被拒绝 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "1025 帧 GIF 被拒绝 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-17": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-18": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "实装看门计时 22.044 秒，4 个进程全部退出，正常解码恢复 · boundary-real-19a/boundary.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "实装看门计时 22.025 秒，4 个进程全部退出，正常解码恢复 · boundary-real-20a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-19": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-20": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-19a/boundary.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-20a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-21": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-19a/boundary.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-20a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-22": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "实际加密 ZIP 明确提示加密限制 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "实际加密 ZIP 明确提示加密限制 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-23": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-24": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "非 UTF-8 条目显示名称编码限制 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "非 UTF-8 条目显示名称编码限制 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-25": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-19a/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-20a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "U1-01": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-20a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-02": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-03": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "传入第一、三、二张，双向遍历不混入第四张 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "传入第一、三、二张，双向遍历不混入第四张 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-04": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-20a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-05": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-06": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-07": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-08": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1343,6 +1343,12 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U2-08": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "切页取消已有预取，隐藏页完成目录枚举后无新增解码，切回才重启预取 · controls-real-20a/journey/events.json",
+    "通过",
+    "限测试环境内观测预取的取消信号及重新加载"
+  ],
   "U3-01": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
     "前进后第二张中心色和文件均正确 · layout-real-17a/journey/events.json",
@@ -1356,10 +1362,40 @@
     "开发实装，最终候选重跑"
   ],
   "U3-03": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
+  ],
+  "U3-04": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "两种浮窗大小均保持宽高比，抽检四边及中心屏幕颜色 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U3-05": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "按 1 恢复原大，屏幕 448 × 368 区域与 PNG 原像素逐点一致 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U3-06": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "偏离中心超过 100 像素，向上滚动一格，缩放前后原图位置相同 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U3-07": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "中键按住从 120% 到 240%，锚点未变，释放后倍率和偏移完全恢复 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U3-08": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "按住左键分五次拖动，画布跟随共 90 × 50 像素，原图锚点保持 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
   ],
   "U3-10": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
@@ -1391,11 +1427,23 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U3-15": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "从适应窗口直接拖动两边一致，左右分别滚动到 120% 和 144%，两图倍率、检查区域与像素正确 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
   "U3-16": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
     "同尺寸连拍切换后倍率 2 与偏移 48、−12 保持 · media-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
+  ],
+  "U3-17": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "初始配置滚轮使倍率从 100% 到 120%，未改变图片 · view-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
   ],
   "U3-18": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
@@ -1433,11 +1481,47 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U4-04": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "指针点击顶部全屏，Esc 返回原窗口 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U4-05": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "点击顶部编辑，在面板中核对旋转后的 640 × 960 画面并撤销 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U4-06": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "顶部信息显示当前文件，翻图后更新到第二张，核对文件名和 768 个直方图计数 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
   "U4-07": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
     "顶部收藏经确认后生效，独立进程重开保留 · library-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
+  ],
+  "U4-08": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "首次返回保留文件，第二次确认后在私有回收站核实副本摘要和原路径，其他两图无变化 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U4-09": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "顶部更多弹出搜索、39 个命令和两个设置入口 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
+  ],
+  "U4-10": [
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "430 × 400 时七项收起的工具可逐项搜索，均有唯一可点击的目标 · controls-real-20a/journey/events.json",
+    "通过",
+    "专用 Wayland 席位"
   ],
   "U4-11": [
     "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
@@ -1524,8 +1608,8 @@
     "开发实装，最终候选重跑"
   ],
   "U5-03": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1536,14 +1620,14 @@
     "开发实装，最终候选重跑"
   ],
   "U5-05": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U5-06": [
-    "e4741b6a86 / 0.1.0-19 / 419b4c195dbf / 12cac3020724",
-    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-19e/journey/events.json",
+    "359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5",
+    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-20a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
