@@ -410,3 +410,50 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/move_races.py "$HOME/runs/move-re
 ```
 
 保留整组目录，包括 profile 下的回收文件和原位置记录。证据宿主运行 `python3 -B tools/record_move_races.py "$LAB" 26 26a`，批次和组名按实替换。核对源码归档中的存储及回收模块、七组进程操作、原图和所有同名占位者、移走的目录、错误码及恢复路径。另用 `record_view.py` 和 `record_writes.py` 检查取消、正常回收、恢复信息和不可用情况。回收站冲突时不能直接开始下一次删除。
+
+## 按同一批次汇总证据
+
+在持有 Git 历史、原包、受信任的依赖库快照和独立实测目录的 Linux 证据宿主上运行。以下是部分核对的输入示例，摘要、编号及组名必须替换为实际值。核对清单保留在专用实验区。
+
+```json
+{
+  "schema": 1,
+  "build": "26",
+  "source": "本批源码提交的完整 40 位标识",
+  "proof": "独立核对的 BUILD.json 的 64 位 SHA-256",
+  "inputs": "26a",
+  "repositories": "arch-live-25a",
+  "runs": {
+    "move_races": ["26a"],
+    "save_races": ["26a"],
+    "catalogue": ["26a"],
+    "open": ["26a"],
+    "layout": ["26a"]
+  },
+  "inspected": {},
+  "sky_linux": "unknown"
+}
+```
+
+```sh
+python3 -B tools/qualification.py "$LAB" "$plan" 26a
+python3 -B tools/qualification.py "$LAB" "$plan" 26a --verify
+```
+
+inputs 对应 evidence 下的 delivery-inputs-组名。repositories 对应 cache 下包含本批 core.db 和 extra.db 的目录。已确认无可测试的 Sky Linux 候选时才填写 unavailable。工具拒绝用此字段报告发行版通过。runs 的名称取自 tools/qualification.py 的 COVERAGE，按下列方式给出有序参数。
+
+| 组 | 参数 |
+|---|---|
+| writes | 保存对话框与挂载检查组、独立存储服务组 |
+| devices | 双触点组、高分屏组、故障恢复组 |
+| disconnect | USB 组、网络目录组 |
+| peers | 登录隔离组、改名移动组、草稿冲突组 |
+| kms | 正常重登组、设备离线重登组 |
+| lifecycle | 旧批次号、生命周期组 |
+| restarts | 依次对应 M4-15、16、17 的三个完整目录名 |
+| endurance | 连续八小时组、对应 performance 组 |
+| 其余 | 各自独立检查器使用的单个组名 |
+
+人工审核过画面、输入和日志后，才可在 inspected 中登记 open、layout 或 endurance 和所审组名。未看画面时省略对应字段。长稳必须先单独检查整段趋势、宿主日志、导出和最后画面，之后才能把该组加入 runs。rebuild 和 guide 另需提供 exports 对象，current 为交付预演目录名和已批准顶层清单摘要组成的数组。guide 同时要求 prior 提供旧版对照。两份目录放在 evidence 下。
+
+检查器按固定映射重新执行各组实测读取器，核对原始归档与 13 包。不会读取以前汇总的通过条目。跨组条件有一项未核实时不能计为通过，同批已有的失败和阻塞也不会因为省略组名消失。生成的新目录为 evidence/qualification-组名，包含本次清单、逐组结果、汇总与缺项。加 --verify 会重读原始记录并逐字节比较已生成的文件。运行成功表示证据可复核。还要审阅缺陷、手册和联动矩阵，单独核实 DEL-05 与 DEL-06。此命令不会安装、推送、发布或自动更新仓库文件。
