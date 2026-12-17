@@ -17,13 +17,15 @@ from record_open import ordered
 from record_ui import session
 
 
-HARBOR_SOURCE = "d1238e4135cd8496578381aa638a58ad9a4a02a3"
+HARBOR_SOURCE = "ee1a0edd86a61985f6957e4d9afa824fd4339a8e"
+CURRENT_HARBOR = "05"
 MIRROR = "0.1.0.r1797439758.g9970ac9d54437e18db07dce0ef0dee531595de70-1"
 HARBOR_PACKAGES = {
     "01": ("0.1.1.r8.g7afd29dacadf-1", "80c7af74c51bc8a4c86238eb76d5e652a8a6cdee0079aaa708487c4215c2aedf"),
     "02": ("0.1.1.r10.g9d286111cacd-1", "aa86083a9ac2c65b3584e0ded18887aca9dd14f987cb221a23288bb932190354"),
     "03": ("0.1.1.r11.g78881ab5ea74-1", "52d6031b2148e918b77cd3f66e0d132bd97309a1a099903fc49f133c1c84f375"),
     "04": ("0.1.1.r12.gd1238e4135cd-1", "f9c969cbf4f36e3d2a3089a0644e269209dc7ccc9289dd7b11c977ebcd75fba0"),
+    "05": ("0.1.1.r13.gee1a0edd86a6-1", "d9b46b8356fb3f26bc516c8d34b34fe0c63afeccaa07115f160f85100a3f8f81"),
 }
 PREVIOUS = {11: "01", 12: "01", 14: "01", 17: "02", 22: "03", 23: "03", 24: "03", 25: "03"}
 
@@ -31,7 +33,7 @@ PREVIOUS = {11: "01", 12: "01", 14: "01", 17: "02", 22: "03", 23: "03", 24: "03"
 def client_inputs(version):
     match = re.fullmatch(r"0\.1\.0-([1-9]\d*)", version)
     require(match and (int(match[1]) in PREVIOUS or int(match[1]) >= 26), "unreviewed viewer version")
-    series = PREVIOUS.get(int(match[1]), "04")
+    series = PREVIOUS.get(int(match[1]), CURRENT_HARBOR)
     return ((series, "sky-harbor", *HARBOR_PACKAGES[series]),
             ("01", "sky-mirror", MIRROR, "477c4d8d708644561acd681d2aef74975401d3ce0e55ac59b12c295935903094"))
 
@@ -72,10 +74,10 @@ def check_clients(root, folder, stamp, events, version_file):
         package = root/"integration"/("inputs-"+series)/(name+"-"+ver+"-x86_64.pkg.tar.zst")
         require(not package.is_symlink() and digest(package) == sha, "peer archive")
         paths[name] = package
-    if inputs[0][0] != "04":
+    build = version.rsplit("-", 1)[1]
+    if int(build) in PREVIOUS:
         # Only the explicitly listed historical runs predate binary receipts.
         return
-    build = version.rsplit("-", 1)[1]
     _, commit, installed, _, packages, suffix = verified_build(root, build)
     require(stamp["source"] == commit and installed == version, "unmatched viewer")
     paths["sky-gallery"] = packages/("sky-gallery"+suffix)
