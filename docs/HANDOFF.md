@@ -191,3 +191,13 @@ bash tools/arch_write_faults.sh store-real-17b --installed
 按上文运行 30 次启动与 240 次翻图。Gallery、imv 和万图目录依次运行，每个会话使用新的独立目录 `bench-real-17a-gallery`、`bench-real-17a-imv`、`bench-real-17a-large`。保留最后一轮的 large 子目录。再用私有 Wayland 入口运行 `tools/slow_scan.py "$run/journey" --photos "$HOME/fixtures/photos01" --large "$HOME/runs/bench-real-17a-large/large"`，证据组名为 `scan-real-17a`。此处延迟只用于说明首图不依赖扫描完成。
 
 宿主的 `bench-real-17a` 目录保留启动配置 host.json、约五秒一次的处理器、可用内存、磁盘和虚拟机采样 host.csv，及来宾开始时的启动号、内核、磁盘、13 份 pacman 完整性结果和样本清单摘要 guest.txt。不要收录宿主名称、用户名、实际命令行或序列号。四组图形会话按上文取证，在宿主运行 `python3 -B tools/record_performance.py "$PRIVATE_ROOT" 17 17a`。输入要求见该脚本中的 host、viewer 和 directory 函数。复验更换构建号及全部目录。本组自始至终不得与同一来宾的其他测试、升级或重启并行。
+
+## 解码限额与隔离
+
+仅在上述无日常数据的专用 Arch 来宾执行，须有 7-Zip、bubblewrap、用户命名空间、sudo、systemd 和 pidfd。新建独立会话，运行 `tools/limits_journey.py "$run/journey" --installed`。使用自造测试图、内含惰性可执行标志文本的 ZIP、非 UTF-8 名称及每轮随机的临时测试密码。不会把样本、密码或测试账号带入安装包。另在对应代码目录执行以下命令。
+
+```sh
+GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18b
+```
+
+仅本次临时服务在私有挂载空间把测试负载只读映射到 worker 入口，普通用户运行实装的 Rust 启动器和隔离策略。该负载连接专属回环监听、尝试创建专用的空白标志文件、等待超时。父进程独立核验可连接可写、命名空间、资源限额、进程退出、真实解码器恢复和实装文件完整性。没有修改已安装的工作文件。复制 `limits-real-18b` 的桌面证据和 `boundary-real-18b` 中的两个 JSON、control、reference.png。在证据宿主运行 `python3 -B tools/record_limits.py "$PRIVATE_ROOT" 18 18b`，其他构建替换全部标识。

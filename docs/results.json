@@ -1145,6 +1145,84 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "SAFE-13": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-14": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-15": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-16": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "1025 帧 GIF 被拒绝 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-17": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-18": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "实装看门计时 22.032 秒，4 个进程全部退出，正常解码恢复 · boundary-real-18b/boundary.json",
+    "通过",
+    "仅临时服务内替换工作负载，核对实装隔离和进程回收"
+  ],
+  "SAFE-19": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-20": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-18b/boundary.json",
+    "通过",
+    "仅临时服务内替换工作负载，核对实装隔离和进程回收"
+  ],
+  "SAFE-21": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-18b/boundary.json",
+    "通过",
+    "仅临时服务内替换工作负载，核对实装隔离和进程回收"
+  ],
+  "SAFE-22": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "实际加密 ZIP 明确提示加密限制 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-23": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-24": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "非 UTF-8 条目显示名称编码限制 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
+  "SAFE-25": [
+    "169fda9d17 / 0.1.0-18 / aa5c016b10d4 / 579a7b27123a",
+    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-18b/journey/events.json",
+    "通过",
+    "每次复开对照 PNG，原件摘要不变"
+  ],
   "U1-09": [
     "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
     "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-15a/journey/events.json",
