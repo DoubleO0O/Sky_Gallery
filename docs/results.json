@@ -995,6 +995,72 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "SAFE-01": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-02": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "预览识别重名，执行时新冲突失败，另一项成功并复开，逐项核对 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-03": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-04": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-05": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-07": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-08": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-09": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-10": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "在独立数据目录调用实际 GIO 回收站，核对恢复信息及文件摘要 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-11": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "回收站路径被占用，GIO 失败后停止，原件及占位文件均未变 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "SAFE-12": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "输入和输出链接均被拒绝，无关图片未变 · store-real-17b/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
   "U1-09": [
     "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
     "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-15a/journey/events.json",
@@ -1343,6 +1409,18 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U6-12": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "卸载后四星和收藏保留，离线项默认隐藏 · logs/mount-guard-real-17a.log",
+    "通过",
+    "两个独立临时卷，USB 和网络目录另验"
+  ],
+  "U6-13": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "同路径另一卷被拒绝，重挂原卷并重扫后恢复四星和收藏 · logs/mount-guard-real-17a.log",
+    "通过",
+    "两个独立临时卷，USB 和网络目录另验"
+  ],
   "U7-01": [
     "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
     "方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-14a/journey/events.json",
@@ -1445,6 +1523,12 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U8-12": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "十张改名，复开像素与原始 SHA-256 均匹配 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
   "U8-13": [
     "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
     "批量预览无冲突，两项成功并分别复开，全部 RGBA 对照通过 · edit-real-14a/journey/events.json",
@@ -1460,6 +1544,18 @@
   "U8-17": [
     "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
     "默认另存对话框生成独立副本，原件 SHA-256 保持 · edit-real-14a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-22": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "覆盖前显示二次确认，返回时未写入且草稿仍在 · destination-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-23": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ]

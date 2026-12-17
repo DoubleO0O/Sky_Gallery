@@ -170,3 +170,14 @@ dbus-run-session -- bash tools/arch_session.sh "$run" \
 ## 另存与批量目标校验
 
 在上述独立 Wayland 会话中用 `tools/destination_journey.py "$run/journey" --installed`。检查换目录、只读、已有冲突、预览后被抢占、取消、十份改名逐一复开、占用和确认覆盖后外部替换。仅使用本次新目录里的可丢弃文件。另在专用来宾运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py --installed`。独立挂载空间中先断开，再挂载另一卷，最后重挂原卷并主动重选。即使目录本身未更换，重新挂载也必须拒绝旧的另存和批量请求。这里的两个临时卷不替代可移动设备与网络文件系统验收。
+
+## 存储与恢复复核
+
+从相同的已安装构建运行上面的保存窗口与挂载检查。再在同一专用来宾执行以下命令，每轮更换目录标识。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+bash tools/arch_write_faults.sh store-real-17b --installed
+```
+
+独立服务以普通用户写入 256 KiB 临时卷，另一个临时卷只读。命令会在该测试用户的 runs 子目录保留一份故意中断的临时图、回收站、未修改的对照图片和事件。检查完成后只复制 `events.json`、`profile`、`.sky-gallery-*.part` 和 `旁观文件.png`，不要跟随符号链接。保留原始进程输出。把对应的 3 组结果分别放入私有目录的 `evidence/destination-real-17a`、`logs/mount-guard-real-17a.log`、`evidence/store-real-17b`，执行 `python3 -B tools/record_writes.py "$PRIVATE_ROOT" 17 17a 17b`。复测应更换全部标识，不能混合构建。
