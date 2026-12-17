@@ -343,3 +343,18 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对 379 项的状态、归类、链接和返回操作。
 
 此工具只制作开发候选，没有批准放行或发布的能力。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
+
+## 第二台干净 Arch 来宾重建
+
+仅在可丢弃的 Arch x86_64 QEMU 来宾执行。核验官方基础镜像、签名与校验和，从原始镜像建立全新写盘。不要复制旧来宾的根文件系统、HOME、编译目录或程序集。由测试环境给专机配置 `gallery-lab` 主机名和普通用户 UID 1000。为避免选错环境，独立新系统还需由环境创建者提供只读标识 `/etc/gallery-clean-identity`，内容为 `sg-clean-` 后接唯一的小写字母数字组名。保留镜像核验和部署记录。标识本身无法证明这是一台干净机器。
+
+先从同一批受信任、已校验签名的 Arch 仓库完整更新，安装 base-devel 与 BUILD.json 中 core、build、check 列出的包。尚不安装 Gallery 或桌面对端。检查来源、系统清单、用户环境和可用空间。把经核实的交付目录放在普通用户的主目录下，预先创建私有的 runs 目录。另将已审查的复核源码解到独立目录并从该处执行。每次使用全新的工作目录。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/rebuild-real-25a"
+```
+
+`manifest_sha` 为从交付方另行核实的顶层 SHA256SUMS 摘要。脚本检查交付内容、拒绝旧系统包与遗留目录，仅复制五个输入文件。普通用户使用空 HOME、配置、缓存、Cargo 目录与临时目录进行离线 Cargo 构建。不会调用 sudo 或自动安装依赖。失败后保留输出与日志，核实原因后另建新组。
+
+从新组保留 before.json、after.json、makepkg.log、rebuild-audit.json、comparison.json 和 work 中的五个输入文件、13 份成品及 packages.sha256。不要复制签名材料或个人目录。在证据宿主的对应组名下放置这些记录，运行 `python3 -B tools/record_rebuild.py "$LAB" 25 25a "$candidate" "$manifest_sha"`。此处 candidate 为参与实测的原目录。逐项复核真实命令、检查阶段和用例数、前后系统包、每份 .BUILDINFO、原件与重建结果。使用原候选进行下一步实装，另留重建包，不能用新包的校验和替换原清单。
