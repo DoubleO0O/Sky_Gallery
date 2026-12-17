@@ -1,11 +1,123 @@
 """Verify a standalone draft can be rescued even without a desktop selection session."""
 import argparse
 from pathlib import Path
+from threading import Event
+from unittest.mock import patch
 
 from gtk_journey import Journey, check, digest
 
 
 class LocalDraft(Journey):
+    def pending_tab(self, win, *, reload):
+        """Order real worker completions, without replacing their pixel results."""
+        from gallery.app import Window
+        from gallery import edit_ui, loader
+        from gallery.edits import Edit
+        from gallery.engine import decode
+
+        a, b = self.paths
+        case = "late-read" if reload else "hidden-edit"
+        win.accept([a], exact=True)
+        yield from self.wait(lambda: not win.pending and win.canvas.frame, "single image")
+        owner, source = win.view, win.canvas.frame
+        original = digest(a)
+        change = Edit("rotate", (90,))
+        apply, read = edit_ui.apply_edits, loader.decode
+        editing, resume_edit, decoded, resume_read, returned = (Event() for _ in range(5))
+
+        def edit(frame, ops):
+            editing.set()
+            check(resume_edit.wait(20), "render barrier")
+            return apply(frame, ops)
+
+        def late(path, **kwargs):
+            image = read(path, **kwargs)
+            if path == a and not kwargs.get("edge"):
+                decoded.set()
+                check(resume_read.wait(20), "read barrier")
+                returned.set()
+            return image
+
+        if not reload:
+            other = Window(self.app, [a])
+            other.present()
+            yield from self.wait(lambda: not other.pending and other.canvas.frame, "other window")
+            edit_ui.trash_current(other)
+            yield from self.wait(lambda: self.top("移到回收站？"), "review before edit")
+            prompt = self.top("移到回收站？")
+
+        with patch.object(edit_ui, "apply_edits", edit):
+            try:
+                win.editor.apply(change)
+                yield from self.wait(editing.is_set, "first edit")
+                check(win.editor.busy and not owner.edits, "expected uncommitted first edit")
+                win.accept([b], exact=True)
+                yield from self.wait(lambda: not win.pending and win.canvas.frame, "second image")
+                check(win.view.current == b and owner in win.tabs and edit_ui.protected(self.app, {a})
+                      and not edit_ui.protected(self.app, {b}), "wrong protected tab")
+                win.close()
+                check(win.alive and not win.closing_dialog, "closed during render")
+                if not reload:
+                    prompt.get_child().get_last_child().get_last_child().emit("clicked")
+                    check(not other.saving and "已停止删除" in other.toast.get_text(), "stale consent")
+                    edit_ui.trash_current(other)
+                    check(not self.top("移到回收站？") and "草稿" in other.toast.get_text(), "unguarded trash")
+                    other.editor.batch()
+                    check(not self.top("批量处理") and "草稿" in other.toast.get_text(), "unguarded batch")
+                    other.editor.save()
+                    yield from self.wait(lambda: self.top("另存与压缩"), "other export")
+                    dialog = self.top("另存与压缩")
+                    dialog.overwrite.emit("clicked")
+                    yield from self.wait(lambda: self.top("确认覆盖当前原图？"), "review overwrite")
+                    self.top("确认覆盖当前原图？").get_child().get_last_child().get_last_child().emit("clicked")
+                    check(not other.saving and "其他窗口" in dialog.error.get_text(), "unguarded overwrite")
+                    dialog.close()
+                    other.close()
+                    yield from self.wait(lambda: not other.alive, "other window closed")
+                    resume_edit.set()
+                    yield from self.wait(lambda: not win.editor.busy, "hidden edit")
+                    tab = win.tabbar.get_first_child()
+                    for _ in range(win.tabs.index(owner)):
+                        tab = tab.get_next_sibling()
+                    check(tab.get_child().get_text().startswith("●") and win.view.current == b
+                          and win.canvas.frame.pixel(480, 320) == tuple(self.refs[1]["rgba"]),
+                          "background draft marker or foreground image")
+                    win.activate_tab(owner)
+                else:
+                    win.app.cache.clear()
+                    with patch.object(loader, "decode", late):
+                        win.activate_tab(owner)
+                        yield from self.wait(decoded.is_set, "original read in progress")
+                        check(win.pending, "uncontrolled read")
+                        resume_edit.set()
+                        yield from self.wait(lambda: not win.editor.busy, "render before read")
+                        check(not win.pending and "visible" not in win.loader.requests
+                              and "detail" not in win.loader.requests, "unretired read")
+                        resume_read.set()
+                        yield from self.wait(returned.is_set, "old read returned")
+                        yield from self.delay(.3)
+            finally:
+                resume_edit.set()
+                resume_read.set()
+        expected = apply(source, [change])
+        check(win.view is owner and owner.edits == [change] and win.canvas.frame is owner.preview
+              and win.canvas.frame.rgba == expected.rgba, "edited frame displaced")
+        yield from self.capture(case+"-preview")
+        target = self.files/(case+"-saved.png")
+        win.editor.save()
+        yield from self.wait(lambda: self.top("另存与压缩"), "export pending edit")
+        dialog = self.top("另存与压缩")
+        dialog.name.set_text(target.name)
+        dialog.submit.emit("clicked")
+        yield from self.wait(lambda: not win.saving and not win.pending and win.canvas.frame
+                             and win.view.current == target, "reopen after switching")
+        check(not owner.edits and not self.app.writing and digest(a) == original == self.refs[0]["sha256"]
+              and digest(b) == self.refs[1]["sha256"] and win.canvas.frame.rgba == expected.rgba == decode(target).rgba,
+              "wrong export or original changed")
+        self.record(case, original=original, other=digest(b), recovered=digest(target), size=[640, 960],
+                    controls=(["close", "late-read"] if reload else
+                              ["close", "earlier-consent", "trash", "batch", "overwrite", "tab-marker"]))
+
     def exercise(self):
         from gallery.app import Window
         from gallery.edits import Edit
@@ -80,6 +192,8 @@ class LocalDraft(Journey):
             self.record(case, original=digest(clean), other=digest(other), recovered=digest(target),
                         size=[draft.width, draft.height], protected=True, explicit=True)
             yield from self.capture(case+"-recovered")
+        for reload in (False, True):
+            yield from self.pending_tab(win, reload=reload)
         win.close()
         self.finished = True
 

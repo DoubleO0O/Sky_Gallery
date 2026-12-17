@@ -33,6 +33,10 @@ class ListChanges(Journey):
         other.editor.history(False)
         yield from self.wait(lambda: not other.editor.busy and not other.view.edits, "other undo")
         other.close()
+        yield from self.wait(lambda: not other.alive and not other.get_visible(), "other window closed")
+        # A bare Xvfb display has no window manager to return input focus.
+        # Journey.focus leaves the dedicated Wayland compositor in control.
+        self.focus("01 云海")
         yield from self.wait(win.is_active, "return")
         replacement = self.files/"替代.png"
         replacement.write_bytes(second.read_bytes())

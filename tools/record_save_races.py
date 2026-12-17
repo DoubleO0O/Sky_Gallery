@@ -14,6 +14,10 @@ from record_ui import events_for, session
 
 CASES = ("held", "displaced", "published", "copy")
 DRAFTS = ("replacement", "removed")
+PENDING = {
+    "hidden-edit": ["close", "earlier-consent", "trash", "batch", "overwrite", "tab-marker"],
+    "late-read": ["close", "late-read"],
+}
 
 
 def regular(path):
@@ -90,6 +94,7 @@ def check_writers(folder, stamp, storage_sha):
 
 def check_drafts(folder, stamp):
     names = [case+"-"+stage for case in DRAFTS for stage in ("notice", "recovered")]
+    names += [case+"-preview" for case in PENDING]
     if stamp is None:
         require(not (folder/"installed.json").exists(), "development mode requires an uninstalled run")
         events = read(regular(folder/"events.json"))
@@ -98,7 +103,8 @@ def check_drafts(folder, stamp):
         events, _ = events_for(folder, stamp, names)
     require([e["event"] for e in events] == [
         "replacement-notice", "replacement", "replacement-recovered",
-        "removed-notice", "removed", "removed-recovered", "finished"]
+        "removed-notice", "removed", "removed-recovered",
+        "hidden-edit-preview", "hidden-edit", "late-read-preview", "late-read", "finished"]
         and events[-1] == dict(event="finished", status=0), "missing standalone recovery checks")
     for name in names:
         require(any(e["event"] == name and e["screenshot"] for e in events), "missing recovery capture")
@@ -118,6 +124,11 @@ def check_drafts(folder, stamp):
         require(event == dict(event=case, original=hashes[0], other=hashes[1], recovered=digest(saved),
                               size=[640, 960], protected=True, explicit=True)
                 and pixels(saved) == rotated, "recovered draft or confirmation mismatch")
+    for case, event in zip(PENDING, (events[7], events[9]), strict=True):
+        saved = regular(files/(case+"-saved.png"))
+        require(event == dict(event=case, original=hashes[0], other=hashes[1], recovered=digest(saved),
+                              size=[640, 960], controls=PENDING[case])
+                and pixels(saved) == rotated, "lost hidden edit, stale read or missing guard")
 
 
 def review(root, build, tag):
@@ -143,6 +154,11 @@ def review(root, build, tag):
     note = "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · "+gui+"/journey/events.json"
     rows = {f"SAFE-{n}": [ref, fact+" · "+writer+"/events.json", "通过", note]
             for n, fact in enumerate(facts, 26)}
+    record = " · "+gui+"/journey/events.json"
+    rows["SAFE-33"] = [ref, "后台首次编辑保留未保存标记，拒绝退出、旧确认、回收、批处理和覆盖"+record,
+                       "通过", "两份原图摘要一致，另存后按顺时针旋转独立核对全部像素"]
+    rows["SAFE-34"] = [ref, "切回标签，渲染完成后放行旧读取，预览和另存画面均为 640 × 960"+record,
+                       "通过", "用同步点控制真实解码返回时机，独立复开核对旋转像素和原件摘要"]
     render(rows)
     return rows
 

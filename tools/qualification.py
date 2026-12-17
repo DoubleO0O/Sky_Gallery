@@ -40,7 +40,7 @@ COVERAGE = {
     "formats": {k for k in CASES if re.fullmatch(r"F[1-5]-\d\d-\d+-(?:V|X)", k)},
     "limits": keys("SAFE", *range(13, 26)),
     "writes": (keys("U8", 12, 22, 23) | keys("SAFE", *range(1, 6), *range(7, 13)) | keys("U6", 12, 13)),
-    "save_races": keys("SAFE", *range(26, 30)),
+    "save_races": keys("SAFE", *range(26, 30), 33, 34),
     "move_races": keys("SAFE", 30, 31, 32),
     "devices": {"U3-09", "U5-09", "M3-09"},
     "disconnect": {"SAFE-06", "PERF-12", "PERF-13"},

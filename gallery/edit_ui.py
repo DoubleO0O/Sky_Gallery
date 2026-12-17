@@ -14,7 +14,7 @@ def protected(app, paths, *, except_view=None):
     """Check all windows again when committing a previously reviewed operation."""
     return bool(app.writing.intersection(paths)) or any(
         tab is not except_view and tab.current in paths and
-        (tab.edits or (tab is window.view and (window.editor.busy or window.saving)))
+        (tab.edits or tab is window.editor.rendering)
         for window in app.get_windows() for tab in getattr(window, "tabs", ())
     )
 
@@ -73,13 +73,17 @@ class Editor:
 
     def __init__(self, host):
         self.host = host
-        self.busy = False
+        self.rendering = None
         self.gesture = []
         self.gesture_frame = None
         self.widget = Gtk.ScrolledWindow(visible=False, min_content_width=235,
                                          hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.widget.add_css_class("panel")
         self.built = False
+
+    @property
+    def busy(self):
+        return self.rendering is not None
 
     def build_panel(self):
         if self.built:
@@ -226,6 +230,10 @@ class Editor:
         if self.host.view.current in self.host.app.writing:
             self.host.notify_user("其他窗口正在处理此文件，请稍候")
             return False
+        if self.host.view.edits and self.host.canvas.frame is not self.host.view.preview:
+            self.host.show_current()
+            self.host.notify_user("已重新加载草稿，请核对预览后重试")
+            return False
         if self.host.canvas.frame.info.get("tiled"):
             if allow_tiles:
                 return True
@@ -260,12 +268,14 @@ class Editor:
             ops.append(view.redo[-1])
         else:
             ops.pop()
-        self.busy = True
+        # A new open can select another tab while this job is running.
+        # Keep the actual owner protected, even before its first edit lands.
+        self.rendering = view
         if self.built:
             self.status.set_text("正在更新预览…")
 
         def done(future):
-            self.busy = False
+            self.rendering = None
             if not win.alive or view not in win.tabs:
                 return
             try:
@@ -282,14 +292,21 @@ class Editor:
                 view.undo()
             view.original = original if view.edits or view.redo else None
             view.preview = result if view.edits else None
+            win.rebuild_tabs()
             if win.view is view:
+                # Returning to the tab may have started an asynchronous read
+                # of its original. It must never replace the rendered draft.
+                win.loader.stop("visible")
+                win.loader.stop("detail")
+                win.pending = False
+                win.prompt.set_visible(False)
                 view.fit()
                 win.canvas.display(result)
-                self.refresh()
                 win.update_status()
-                win.rebuild_tabs()
                 win.update_panels()
                 win.canvas.grab_focus()
+            else:
+                self.refresh()
         work = win.app.io.submit(apply_edits, original, ops)
         work.add_done_callback(lambda f: GLib.idle_add(done, f))
 
@@ -522,17 +539,21 @@ class ExportDialog(Dialog):
     def write(self, target, replace):
         if self.busy:
             return
+        if (self.view not in self.host.tabs or self.view.current != self.source
+                or self.view.edits and self.frame is not self.view.preview):
+            self.error.set_text("当前图片或草稿已变化，请关闭此窗口并重新确认要保存的画面。")
+            return
         if self.view.conflict and not self.recover:
             self.offer_recovery("原图已被替换或暂时不可用。")
             return
         if self.recover and (replace or not self.selection):
             self.error.set_text("请重新选择目录，只能将草稿另存为新文件。")
             return
-        if replace and protected(self.host.app, {self.source}, except_view=self.view):
+        if (self.source in self.host.app.writing
+                or replace and protected(self.host.app, {self.source}, except_view=self.view)):
             self.error.set_text("其他窗口正在编辑或处理原图，请先保存草稿。")
             return
-        if replace:
-            self.host.app.writing.add(self.source)
+        self.host.app.writing.add(self.source)
         self.busy = self.host.saving = True
         self.set_focus(None)
         self.area.set_sensitive(False)
@@ -544,8 +565,7 @@ class ExportDialog(Dialog):
 
         def finish(future):
             self.host.saving = self.busy = False
-            if replace:
-                self.host.app.writing.discard(self.source)
+            self.host.app.writing.discard(self.source)
             try:
                 saved = ",".join(map(str, future.result()))
             except Exception as err:
@@ -577,6 +597,8 @@ class ExportDialog(Dialog):
                     self.view.fit()
                 self.host.rebuild_tabs()
                 self.host.show_current()
+            else:
+                self.host.rebuild_tabs()
             self.host.notify_user("已校验并保存 · " + target.name)
         job.add_done_callback(lambda f: GLib.idle_add(finish, f))
 
@@ -755,8 +777,7 @@ def trash_current(win):
         return
     view = win.view
     path, expected = view.current, win.canvas.frame.identity
-    if any(t.edits and t.current == path for w in win.app.get_windows()
-           for t in getattr(w, "tabs", [])):
+    if protected(win.app, {path}):
         win.notify_user("这张图片有尚未保存的编辑，请先处理草稿")
         return
     win.pause_motion()

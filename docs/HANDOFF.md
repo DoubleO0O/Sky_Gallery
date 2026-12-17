@@ -340,7 +340,7 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 
 工具重新读取原包，核对源码号、配方、载荷与版本。复核提交须是实装源码的后继，不能包含运行代码或安装内容变化。只取明确列出的文件，拒绝链接和跨平台重名。重复核对时使用同一工具环境，程序重新生成数据并逐字节核对目录及 ZIP。不在交付目录中放置日志、截图、签名仓、私钥、其他项目安装包或旧版本。
 
-交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对 379 项的状态、归类、链接和返回操作。
+交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对该次清单中所有项目的状态、归类、链接和返回操作。
 
 此工具只制作开发候选，没有批准放行或发布的能力。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
 
@@ -370,6 +370,8 @@ python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/
 仅在专用 Arch 来宾的新目录运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/save_races.py "$HOME/runs/writer-real-26a" --installed`。四个独立进程分别先开原件，等实际交换和读取完成或副本实际发布后再写入。同步点只控制时序，保存逻辑、文件锁、摘要、系统调用和错误处理均来自被测代码。样本全部由脚本生成，勿使用真实照片替换。
 
 将上述完整目录与配套桌面流程 `draft-real-26a` 保存在专用证据目录。复制时保留隐藏文件，不要只复制 PNG。执行 `python3 -B tools/record_save_races.py "$LAB" 26 26a`，实际测试换用该批编号和组名。检查独立进程、源提交、包摘要、原文件、占位文件、外部修改、草稿像素、复开结果及画面。未安装的开发运行不能用于该命令。
+
+同一批次的 `draft_journey.py` 必须完成四个场景。除了原件替换、移走后的草稿恢复，还要在初次旋转未完成时切换标签，复核另一个窗口不能凭先前打开的确认框回收原件，也不能覆盖或批量改名。切回原标签时另行延迟解码返回，确认预览和导出不被原图替换。检查器复读四份实际副本并按另一路径旋转原件，比较全部像素。两组同步点只控制返回时序。请另看 hidden-edit-preview 和 late-read-preview 两幅画面。
 
 ## 实装文件的独立复读
 
