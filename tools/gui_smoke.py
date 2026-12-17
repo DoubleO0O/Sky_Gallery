@@ -78,8 +78,10 @@ def run(binary, dest):
                             region = im.crop((cx-140, cy-120, cx+140, cy+115))
                             # Wait for the labelled error and its open button. Blank loading
                             # frames and either test image must all fail this check.
-                            blue = sum(b > 230 and 95 < r < 175 and g > r for r, g, b in region.getdata())
-                            white = sum(min(p) > 196 for p in region.getdata())
+                            pixels = (region.get_flattened_data() if hasattr(region, "get_flattened_data")
+                                      else region.getdata())
+                            blue = sum(b > 230 and 95 < r < 175 and g > r for r, g, b in pixels)
+                            white = sum(min(p) > 196 for p in pixels)
                             if blue > 600 and white > 150 and color == (29, 31, 36):
                                 break
                     time.sleep(.1)

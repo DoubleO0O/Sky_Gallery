@@ -53,7 +53,9 @@ def check_ramp(path, index):
         if index:
             require(picture.tag_v2[258] == (16,), "wrong TIFF samples")
         column = [level*256+delta for level in range(256) for delta in (0, 255)]
-        require(list(picture.convert("I").getdata()) == column*256, "raw samples differ")
+        integers = picture.convert("I")
+        samples = integers.get_flattened_data() if hasattr(integers, "get_flattened_data") else integers.getdata()
+        require(list(samples) == column*256, "raw samples differ")
 
 
 def check_copy(path, entry, source, deep):

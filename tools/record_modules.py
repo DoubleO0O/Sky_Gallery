@@ -45,6 +45,46 @@ def screenshots(root, events):
                     "screenshot")
 
 
+def check_variant_choices(folder, records, *, installed=True):
+    from PIL import Image
+
+    pairs = [("png", "apng", "APNG", "高级图像"), ("webp", "webp-motion", "动态 WebP", "高级图像"),
+             ("tif", "tiff-pages", "多页 TIFF", "多页文档")]
+    selected = {"bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"}
+    if installed or "choice-avif-motion" in records:
+        pairs.append(("avif", "avif-motion", "动态 AVIF", "高级图像"))
+        selected.add("avif")
+    screens = set()
+    for suffix, key, name, component in pairs:
+        row = records["choice-"+key]
+        require(row["row"] == [key] and row["visited"] == [0, 1] and row["before"] == sorted(selected)
+                and row["after"] == sorted(selected | {key}) and row["refusal"] == "SG-DISABLED-"+key.upper()
+                and row["prompt"] == f"请在“格式与组件”中启用 {name}，所需组件为“{component}”",
+                "incorrect choice or explanation")
+        selected.add(key)
+        source = folder/("pair."+suffix)
+        target = folder/("saved-"+key+"-001.png")
+        require(not source.is_symlink() and not target.is_symlink() and row["filename"] == target.name
+                and digest(source) == row["source"] and digest(target) == row["exported"], "variant files")
+        with Image.open(source) as picture, Image.open(target) as copy:
+            require(picture.size == copy.size == (96, 64) and picture.n_frames == 2 and copy.format == "PNG"
+                    and picture.format == ("TIFF" if suffix == "tif" else suffix.upper()), "variant file format")
+            for index, rgb in enumerate(((172, 76, 4), (4, 82, 172))):
+                picture.seek(index)
+                expected = bytes((*rgb, 255))*96*64
+                require(picture.convert("RGBA").tobytes() == expected, "wrong source part")
+                if index == 0:
+                    require(copy.convert("RGBA").tobytes() == expected, "wrong exported part")
+        for prefix in ("disabled-", "select-"):
+            shot = folder/(prefix+key+".png")
+            require(not shot.is_symlink() and digest(shot) == records[prefix+key]["screenshot"]
+                    and digest(shot) not in screens, "changed or duplicate choice screenshot")
+            screens.add(digest(shot))
+            with Image.open(shot) as image:
+                require(image.format == "PNG" and image.size == ((1920, 1080) if installed else (1440, 900))
+                        and image.convert("RGB").getcolors(32) is None, "missing format chooser")
+
+
 def verified_build(root, build):
     require(re.fullmatch(r"[0-9]+", build), "build")
     audit = read(root / "logs" / f"pkg-audit-{build}.log")
@@ -194,6 +234,10 @@ def review(root, build, run, *, desktop=False):
                 ("first-profile enabled", "second-profile disabled", "first-profile unchanged")), "profiles")
     add("M2-13", "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变", system)
     module, mp = ui("modules")
+    if desktop and int(build) >= 26:
+        check_variant_choices(evidence/mp.rsplit("/", 1)[0], module)
+        add("U1-12", "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页", mp)
+        add("F0-12", "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整", mp)
     require(module["format-search-levels-cancel"]["levels"] == 5 and module["disabled"]["sibling"]
             and set(module["disabled"]["saved_subset"]) == {"dds", "pcx", "qoi", "tga"}
             and module["enabled"]["verified"] and module["enabled"]["subset"]

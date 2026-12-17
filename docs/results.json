@@ -89,6 +89,12 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "F0-12": [
+    "0df3d9397a / Linux 开发树，未打包",
+    "仅勾选实际动画或多页变体时，批量另存错误拒绝 APNG、动态 WebP 及多页 TIFF · logs/variant-code-red-26a.log",
+    "失败",
+    "P1 · 还要复查同后缀变体和动态 AVIF 的启停、批量另存与原件"
+  ],
   "F1-01-1-V": [
     "d0e6ead01c / 0.1.0-21 / b26a001be2b3 / 0af5accc33e3",
     "96×64，Pillow · JPEG，像素、方向与透明度符合清单 · matrix-real-21a/results.json#F1-01-1",
@@ -1660,6 +1666,12 @@
     "七个阶段默认图像程序仍为 imv，目录默认程序未变 · lifecycle-real-15a/journey/events.json",
     "通过",
     "开发构建 0.1.0-14（a0b5ea39fe），无历史正式版"
+  ],
+  "U1-12": [
+    "0df3d9397a / Linux 开发树，未打包",
+    "三种共用后缀的动画或多页图都提示启用已勾选的静态格式 · variant-help-red-26a/events.json",
+    "失败",
+    "P1 · 待同批核实提示、入口和启用后自动重开"
   ],
   "U2-01": [
     "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",

@@ -11,7 +11,7 @@ sys.path.insert(0, "/app")
 from PIL import Image, ImageOps
 from codec_document import SPECIAL, ArchiveError, RawError, FormatError, convert, exiftool
 from codec_sequence import avif_repeats, total_plays
-from raster import BROWSE, FAMILIES, signature, variant
+from raster import BROWSE, FAMILIES, SHARED, signature, variant
 
 Image.MAX_IMAGE_PIXELS = 160_000_000
 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -93,6 +93,12 @@ def standard(stream, request, header):
         raise FormatError("SG-LIMIT")
     if changed and variant(im.format, pages) not in accepted:
         raise FormatError("SG-MISMATCH")
+    if accepted is not None and im.format in SHARED:
+        actual = SHARED[im.format][int(pages > 1)]
+        if actual not in accepted:
+            # Return only the catalogue key. A disabled sibling must not leave
+            # a decoded frame or a sequence of neighbour frames in either cache.
+            raise FormatError("SG-DISABLED-"+actual.upper())
     if not 0 <= request["part"] < pages:
         raise FormatError("SG-PART")
     global_loop = im.info.get("loop")

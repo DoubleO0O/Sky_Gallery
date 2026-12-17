@@ -53,7 +53,7 @@ COVERAGE = {
     "performance": keys("PERF", *range(1, 8)),
     "endurance": {"PERF-08", "M2-14"},
     "catalogue": keys("I4", *range(1, 8)) | keys("PKG", 12, 13, 14) | {"M1-08"},
-    "modules": (keys("F0", *range(1, 12)) | keys("M1", 2, 4, 5, 6) | keys("M2", *range(5, 12), 13)
+    "modules": ({"U1-12"} | keys("F0", *range(1, 13)) | keys("M1", 2, 4, 5, 6) | keys("M2", *range(5, 12), 13)
                 | keys("M3", 1, 3, 4, 6, 9) | keys("M4", *range(1, 20)) | keys("PKG", 1, 2, 9)),
     "transfer": keys("M2", 2, 3, 4) | keys("M3", 2, 5, 7, 8) | keys("M4", 3, 13),
     "restarts": keys("M4", 15, 16, 17) | {"M2-12", "PKG-05", "U1-10"},

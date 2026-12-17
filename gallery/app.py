@@ -12,7 +12,7 @@ from .commands import Commands, PreferencesDialog, color_scheme
 from .engine import ERRORS
 from .loader import Cache, Loader, scan_directory
 from .model import View
-from .raster import browse_options
+from .raster import DISABLED, browse_options
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
 from .module_watch import ModuleWatch
@@ -286,9 +286,10 @@ class Window(Gtk.ApplicationWindow):
         opening.add_css_class("open")
         on(opening, "clicked", lambda _: self.choose())
         self.prompt.append(opening)
-        manage = Gtk.Button(label="选择格式与组件", halign=Gtk.Align.CENTER)
+        self.missing_format = None
+        self.format_button = manage = Gtk.Button(label="选择格式与组件", halign=Gtk.Align.CENTER)
         manage.add_css_class("flat")
-        on(manage, "clicked", lambda _: self.manage_modules())
+        on(manage, "clicked", lambda _: self.manage_modules(self.missing_format if self.view else None))
         self.prompt.append(manage)
         if not self.app.registry.active_formats:
             self.explanation.set_text("尚未启用图片格式，请先选择需要的组件")
@@ -422,7 +423,7 @@ class Window(Gtk.ApplicationWindow):
         if self.require("library"):
             self.get_library().toggle_favorite()
 
-    def manage_modules(self):
+    def manage_modules(self, wanted=None):
         from .module_ui import Modules
         for window in self.app.get_windows():
             dialog = getattr(window, "modules_window", None)
@@ -431,6 +432,9 @@ class Window(Gtk.ApplicationWindow):
                 return
         if not self.modules_window or not self.modules_window.get_visible():
             self.modules_window = Modules(self)
+        if wanted:
+            self.modules_window.stack.set_visible_child_name("formats")
+            self.modules_window.search.set_text(wanted.name)
         self.modules_window.present()
 
     def require(self, key):
@@ -720,6 +724,7 @@ class Window(Gtk.ApplicationWindow):
         self.request_frame()
 
     def reset_display(self):
+        self.missing_format = None
         self.drawn_frame = None
         self.playback.reset_image()
         self.title_text.set_text(self.view.current.name)
@@ -768,7 +773,9 @@ class Window(Gtk.ApplicationWindow):
         expected = self.view.stamps.get(self.view.current)
         if frame and expected and expected != ",".join(map(str, frame.identity)):
             frame, error = None, "SG-CHANGED"
+        self.missing_format = FORMATS.get(DISABLED.get(error))
         if frame and (gate := self.app.registry.gate(self.view.current, frame.info)):
+            self.missing_format = identify(self.view.current, frame.info)
             frame, error = None, gate
         self.pending = False
         if frame:
@@ -783,8 +790,9 @@ class Window(Gtk.ApplicationWindow):
             self.headline.set_text("暂时无法打开")
             self.symbol.set_from_icon_name("image-missing-symbolic")
             self.explanation.set_text(ERRORS.get(error, "解码失败") + "  ·  " + error)
-            if error == "SG-MODULE":
-                fmt = identify(self.view.current)
+            if error == "SG-MODULE" or error in DISABLED:
+                fmt = self.missing_format or identify(self.view.current)
+                self.missing_format = fmt
                 if fmt:
                     name = MODULES[fmt.module].title
                     self.explanation.set_text(f"请在“格式与组件”中启用 {fmt.name}，所需组件为“{name}”")

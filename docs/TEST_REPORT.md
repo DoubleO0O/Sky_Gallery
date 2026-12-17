@@ -1,5 +1,15 @@
 # 实装验证记录
 
+## 相同后缀下的动画和多页选择
+
+在 0df3d93 的开发程序只选常规格式。打开后缀为 png 的 APNG、动态 WebP 和多页 TIFF，三次都提示启用已经勾选的静态格式。只选择对应的动画或多页选项时，批量另存又会失败。读取器还会将已停用变体的像素交给调用方。见 `variant-help-red-26a/events.json` 与 `logs/variant-code-red-26a.log`，有十处断言失败。
+
+现在按实际帧数或页数核对选择，在向窗口及缓存返回像素前拒绝未选变体。提示可直达对应设置。批量另存和按拍摄时间读取列表也使用相同选择。两组专项分别通过 58 项和 36 项，有部分重叠，见 `logs/variant-code-green-26a.log` 和 `logs/variant-13-focus-26a.log`。
+
+第一次开发桌面复测误选了缺少后端的扩展元数据功能，组件校验失败并超时，见 `logs/variant-help-green-26a.log`。使用独立常规配置与所需的文档工具后复测前三种，见 `variant-help-green-26b`。在支持 AVIF 的 Pillow 13.0.0 上另测全部四种，见 `variant-help-green-26c`。已查看八幅提示与筛选图，逐次手动应用选择，复核其他选项、两帧或两页的颜色、原件摘要和四份批量另存副本。仅允许静态格式时四次导出都被拒绝。另有 28 组篡改对照被拒，见 `logs/variant-readback-26a.log`。U1-12 和 F0-12 仍须同一 Arch 成品复验。
+
+默认环境和 Pillow 13 各通过同一套 314 项 Python 测试，无跳过。两次 Rust 格式、三组特性的 Clippy、测试和构建均通过，X11 均通过打开、翻图、坏图与恢复四幅画面检查。见 `logs/variant-full-26a.log` 和 `logs/variant-full-13-26a.log`。后者提示截图检查使用了即将移除的像素接口。改用新版接口并保留旧版兼容后，在两套环境将弃用警告视为错误，四幅画面再次通过，见 `logs/variant-smoke-26a-original.log` 和 `logs/variant-smoke-26a-13.log`。
+
 ## 干净构建的检查依赖
 
 第 25 批的构建环境中已有 acl、fontconfig、libarchive 与 sqlite。原打包脚本没有单列这些检查依赖。直接核对脚本的回归测试在修改前失败，见 `logs/recipe-red-26a.log`。现在列入 checkdepends，核心的运行依赖保持原样。打包和复建专项 13 项通过，开发全量 310 项无跳过，三组 Rust 和四幅 X11 画面检查通过，见 `logs/recipe-green-26a.log` 与 `logs/recipe-full-26a.log`。软件包头和干净桌面重建仍待实测。

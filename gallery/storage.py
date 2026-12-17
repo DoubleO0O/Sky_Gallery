@@ -16,7 +16,7 @@ import weakref
 
 from . import atomic
 from .engine import DecodeError, decode, identity
-from .formats import identify
+from .formats import identify, matches
 from .raster import browse_options
 
 OUTPUT = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP", "tiff": "TIFF", "tif": "TIFF"}
@@ -546,7 +546,7 @@ def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=No
                 result = safe_rename(row.source, row.target, row.expected)
             else:
                 kind = identify(row.source)
-                if not kind or (allowed is not None and kind.key not in allowed):
+                if not kind or (allowed is not None and not any(f.key in allowed for f in matches(row.source))):
                     raise DecodeError("SG-MODULE")
                 frame = decode(row.source, kind=kind.key, cancel=cancel, **browse_options(kind.key, allowed))
                 if frame.identity != row.expected:

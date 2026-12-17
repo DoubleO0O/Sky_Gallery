@@ -4,6 +4,11 @@ FAMILIES = {
     "WEBP": ("webp", "webp-motion"), "ICO": ("ico",), "TIFF": ("tiff", "tiff-pages"),
 }
 BROWSE = frozenset(key for variants in FAMILIES.values() for key in variants)
+# Keep AVIF outside the suffix correction policy. Only its still and animated
+# readers share a setting boundary, never the other bitmap signatures.
+SHARED = {name: pair for name, pair in FAMILIES.items() if len(pair) == 2}
+SHARED["AVIF"] = ("avif", "avif-motion")
+DISABLED = {"SG-DISABLED-"+key.upper(): key for pair in SHARED.values() for key in pair}
 
 
 def signature(data):
@@ -29,6 +34,8 @@ def variant(fmt, count):
 
 
 def browse_options(kind, enabled):
+    if kind in SHARED["AVIF"] and enabled is not None:
+        return {"accepted": tuple(key for key in SHARED["AVIF"] if key in enabled)}
     if kind not in BROWSE or enabled is None:
         return {}
     # Loader options also form a cache key. Keep the selection immutable.

@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 from .catalog_scan import taken_at, version
 from .engine import DecodeError, decode
-from .formats import identify
+from .formats import identify, matches
 from .model import View
 from .raster import browse_options
 
@@ -108,7 +108,7 @@ def by_capture(selection, enabled, cancel, progress=None):
         if not same_file(path, selection.stamps.get(path)):
             raise ListError("列表中的文件有变化，已保留原顺序")
         fmt = identify(path)
-        if fmt and fmt.key in enabled:
+        if fmt and any(f.key in enabled for f in matches(path)):
             try:
                 frame = decode(path, edge=96, kind=fmt.key, cancel=cancel, **browse_options(fmt.key, enabled))
             except DecodeError:
@@ -116,7 +116,7 @@ def by_capture(selection, enabled, cancel, progress=None):
             else:
                 if ",".join(map(str, frame.identity)) != selection.stamps[path]:
                     raise ListError("图片在读取期间发生变化，已取消排序")
-                if date := taken_at(frame.info.get("meta", {})):
+                if identify(path, frame.info).key in enabled and (date := taken_at(frame.info.get("meta", {}))):
                     dates[path] = date
         if progress and (i+1) % 10 == 0:
             progress(i+1, len(selection.files))

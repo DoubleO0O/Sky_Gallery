@@ -1,11 +1,102 @@
 """Exercise module settings, per-user selection, resource release and draft guards."""
 import argparse
 from pathlib import Path
+import subprocess
+import tempfile
 
 from gtk_journey import Journey, check, digest
 
 
+def paired_picture(path):
+    from PIL import Image
+    first, second = [Image.new("RGB", (96, 64), color) for color in ((172, 76, 4), (4, 82, 172))]
+    if path.suffix == ".avif":
+        with tempfile.TemporaryDirectory() as temp:
+            left, right = Path(temp)/"first.png", Path(temp)/"second.png"
+            first.save(left)
+            second.save(right)
+            subprocess.run(["avifenc", "-s", "9", "-j", "1", "-l", "--timescale", "1000",
+                            "--repetition-count", "2", "--duration", "2500", left, "--duration", "2500", right, path],
+                           check=True, timeout=30, stdout=subprocess.DEVNULL)
+    else:
+        first.save(path, save_all=True, append_images=[second], duration=2500, lossless=True, loop=1)
+
+
+def batch_variant(path, key, ordinary):
+    from gallery.storage import batch_plan, process_batch
+    rows = batch_plan([path], path.parent, "saved-"+key+"-", extension="png")
+    denied, = process_batch(rows, "export", allowed={ordinary})
+    check(denied.status == "失败" and not rows[0].target.exists(), "disabled variant exported")
+    saved, = process_batch(rows, "export", allowed={key})
+    check(saved.status == "成功", "enabled variant export")
+    return denied.code, saved.row.target
+
+
 class ModuleJourney(Journey):
+    def check_variants(self):
+        from PIL import Image
+        from gallery.formats import FORMATS, MODULES
+        win = self.win
+        reg = win.app.registry
+        formats = [("png", "png", "apng"), ("webp", "webp", "webp-motion"), ("tif", "tiff", "tiff-pages")]
+        if reg.inventory.managed or ".avif" in Image.registered_extensions():
+            yield from self.manage()
+            self.dialog.checkboxes["avif"].set_active(True)
+            yield from self.apply()
+            formats.append(("avif", "avif", "avif-motion"))
+        for suffix, sibling, key in formats:
+            path = self.folder/("pair."+suffix)
+            fmt = FORMATS[key]
+            previous = reg.formats.copy()
+            check(sibling in previous and key not in previous, "need one active sibling")
+            paired_picture(path)
+            before = digest(path)
+            win.accept([path], exact=True)
+            yield from self.wait(lambda: not win.pending and win.view.current == path, "open "+suffix)
+            prompt = win.explanation.get_text()
+            yield from self.wait(win.prompt.get_mapped, "variant guidance")
+            check(not win.canvas.frame and fmt.name in prompt
+                  and MODULES[fmt.module].title in prompt and win.format_button.get_mapped(),
+                  "incorrect format help "+prompt)
+            for cache in (win.app.cache, win.app.thumb_cache):
+                with cache.lock:
+                    check(not any(k[0] == str(path) for k in cache.items), "disabled frame cached")
+            yield from self.capture("disabled-"+key)
+            win.format_button.emit("clicked")
+            dialog = win.modules_window
+            yield from self.wait(lambda: dialog.get_mapped() and not dialog.rows["jpeg"].get_visible(),
+                                 "open filtered format list")
+            matches = [k for k, row in dialog.rows.items() if row.get_visible()]
+            check(matches == [key] and dialog.checkboxes[key].get_mapped()
+                  and not dialog.checkboxes[key].get_active() and reg.formats == previous and not dialog.busy,
+                  "partial choice, unintended install, or filter mismatch")
+            yield from self.capture("select-"+key)
+            dialog.checkboxes[key].set_active(True)
+            dialog.save.emit("clicked")
+            yield from self.wait(lambda: bool(dialog.last_error)
+                                 or (not dialog.get_visible() and not win.pending and win.canvas.frame),
+                                 "load enabled variant", 80)
+            check(not dialog.last_error, dialog.message.get_text())
+            win.pause_motion()
+            check(reg.formats == previous | {key} and win.view.part == 0 and win.canvas.frame.info["parts"] == 2
+                  and win.canvas.frame.pixel(16, 36) == (172, 76, 4, 255), "first part or other choices")
+            win.playback.step(1)
+            yield from self.wait(lambda: win.view.part == 1 and not win.pending, "second part")
+            check(win.canvas.frame.pixel(16, 36) == (4, 82, 172, 255), "second part")
+            task = win.app.io.submit(batch_variant, path, key, sibling)
+            yield from self.wait(task.done, "batch variant")
+            refusal, copy = task.result()
+            with Image.open(copy) as result:
+                check(result.size == (96, 64) and result.convert("RGB").getpixel((16, 36)) == (172, 76, 4),
+                      "wrong batch pixels")
+            check(digest(path) == before, "input changed")
+            self.record("choice-"+key, prompt=prompt, row=matches, before=sorted(previous),
+                        after=sorted(reg.formats), source=before, exported=digest(copy), filename=copy.name,
+                        refusal=refusal, visited=[0, 1])
+        win.accept(self.paths, exact=True)
+        yield from self.wait(lambda: not win.pending and win.canvas.frame and win.view.current == self.paths[0],
+                             "return to original")
+
     def manage(self):
         self.win.manage_modules()
         self.dialog = dialog = self.win.modules_window
@@ -71,6 +162,8 @@ class ModuleJourney(Journey):
         check(reg.formats == choices(1) and reg.inventory.installed == versions, "level change uninstalled packages")
         if reg.inventory.managed:
             check(reg.snapshot().installed == versions, "package files changed after level decrease")
+        yield from self.check_variants()
+        check(reg.inventory.installed == versions, "variant changed installed packages")
         yield from self.manage()
         dialog = self.dialog
         dialog.dropdown.set_selected(0)
