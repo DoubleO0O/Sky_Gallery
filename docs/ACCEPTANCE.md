@@ -246,7 +246,7 @@
 | SAFE-03 | 隔离测试副本，保存前后 SHA-256 | 批量中途取消 | 未处理项记录取消，原图完好 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-04 | 隔离测试副本，保存前后 SHA-256 | 只读目标 | 无写入，保留草稿 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-05 | 隔离测试副本，保存前后 SHA-256 | 目标文件系统写满 | 报告不足且源未变 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-17b/events.json | 通过 | 开发实装，最终候选重跑 |
-| SAFE-06 | 隔离测试副本，保存前后 SHA-256 | 断开外盘 | 无误写或静默丢失 | — | — | 未测 | — |
+| SAFE-06 | 隔离测试副本，保存前后 SHA-256 | 断开外盘 | 无误写或静默丢失 | a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55 | 断开后单张和两项批量保存均失败，重连后旧目标仍拒绝，重选后旋转草稿和两份副本逐像素正确 · usb-real-22a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
 | SAFE-07 | 隔离测试副本，保存前后 SHA-256 | 写入中终止 | 原文件完整，残留可说明 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-17b/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-08 | 隔离测试副本，保存前后 SHA-256 | 并发重名目标 | 不覆盖既有数据 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-09 | 隔离测试副本，保存前后 SHA-256 | 占用或锁定目标 | 提示并保护旧内容 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
@@ -361,8 +361,8 @@
 | PERF-09 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 空闲回收 | 任务与缓存可回收 | 8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15 | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-12a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | PERF-10 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 超大图浏览 | 分块或降采样受控 | 8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15 | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-12a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | PERF-11 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 低内存 | 可恢复且无数据损坏 | 8796af99fd / 0.1.0-12 / 7c67c637d5c1 / 097445f82b15 | 内核限流 218 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-12a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-12 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开移动设备 | 保留记录 | — | — | 未测 | — |
-| PERF-13 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开网络目录 | 界面可用且可恢复 | — | — | 未测 | — |
+| PERF-12 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开移动设备 | 保留记录 | a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55 | 块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-22a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
+| PERF-13 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开网络目录 | 界面可用且可恢复 | a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55 | SSHFS 读图中断，调用 1.2 ms 返回，界面回调最大间隔 40.3 ms，提示离线，本地图及重连成功 · network-real-22a/journey/events.json | 通过 | 私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS |
 | PKG-01 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建核心 | 产生可校验包 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 核心审核及 SHA-256 复核通过 · logs/pkg-audit-17.log | 通过 | 开发实装，最终候选重跑 |
 | PKG-02 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建模块 | 真实可拆分包 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-17.log | 通过 | 开发实装，最终候选重跑 |
 | PKG-03 | 干净 Arch 独立来宾 | 普通用户桌面启动 | 看到正确图片 | 359beaeffe / 0.1.0-20 / 06cca4390588 / 96da5107b2a5 | 以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-20a/journey/events.json | 通过 | 独立中文 Wayland 会话，原 PNG 关联保持 imv |

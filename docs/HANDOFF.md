@@ -223,3 +223,11 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 - 按前文的授权测试准备隔离来宾和临时登录。仅在该服务加入 `PrivateMounts=yes` 与 `MountFlags=private`，运行 `tools/rollback_journey.py "$run/journey" --approval-fd "$fd"`。测试加载已审核的签名包，只在私有挂载中绑定无效样本。首次卸载在授权窗口取消，手动重试和重装各需一次独立确认。保留 `rollback-real-组名`。不得复制日常凭据、放宽系统签名或授权策略。
 - 在专机的本地 tty8 登录中执行同一桌面脚本，最后一段命令为 `python3 -B tools/pinch_journey.py "$run/journey" --installed`，使用虚拟输出及 libinput。需要 libevdev、uinput 和来宾内的测试授权。仅固定两次双指手势，打开设备后立即放弃特权，退出销毁设备。保留 `pinch-real-组名`。这项测试不能给出物理触摸板的手感或硬件兼容性结论。
 - 另开通常的独立桌面运行 `tools/hidpi_journey.py "$run/journey" --installed`，保留 `hidpi-real-组名`。检查两侧工具图标与底栏，使用 `python3 -B tools/record_devices.py 实验目录 构建号 手势组名 高分屏组名 回退组名` 核对三组证据。输出缩放只在本次临时合成器内变更。
+
+## 移动存储和网络断连
+
+使用单独的虚拟机本地登录、只属于该测试的挂载命名空间和前文的无头 Wayland 输出。禁止使用实盘或日常目录。
+
+1. 为 `tools/usb_journey.py "$run/journey" --mount "$case" --control "$fd"` 准备常驻测试控制端及匿名 Unix SEQPACKET 套接字。应用端只发出 start、drop、attach 和 end。测试控制端必须独立核对专用的 64 MiB 虚拟 USB 存储、卷标及身份。将专用 ext4 卷挂在 /run 下的空挂载点，并在卷内创建与本次组名相同的空目录。同步后让来宾内核停用该 USB 设备，确认块设备与卷标链接已消失，分离旧挂载。重新启用并核对 UUID 后再挂载同一卷。结束时同步并卸载，遇到异常时也需核对设备及挂载状态。此控制端仅存在于隔离实验区。桌面操作、套接字协议、文件与图库核对在测试脚本中。
+2. 为网络试验额外指定 `PrivateNetwork=yes`。只有回环网卡启用后执行 `python3 -B tools/network_journey.py "$run/journey" --installed`。需要 sshfs、fuse3、OpenSSH、iproute2。使用只读 SFTP、SSHFS directport 和单次私有 TCP 连接，关闭目录及属性缓存。没有开启 SSH 登录、监听外网或改动系统网络配置。
+3. 保留 `usb-real-组名`、`network-real-组名` 两组桌面证据，包括试验数据库和三份输出。检查离线与重选提示，执行 `python3 -B tools/record_disconnect.py 实验目录 构建号 介质组名 网络组名` 重新比对。
