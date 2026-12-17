@@ -84,6 +84,20 @@ class Registry:
             self.verified[key] = self.inventory.installed[key]
             self.problems.pop(key, None)
 
+    def check_summary(self):
+        if self.inventory.source:
+            return "重新检测完成。已更新组件清单，可点“验证”单独检查样本。"
+        selected = plan_modules(self.formats, self.features)[0]
+        states = [self.state(key) for key in selected]
+        if states:
+            text = (f"重新检测完成。已应用的选择中，{states.count('启用')} 个通过样本验证，"
+                    f"{states.count('未安装')} 个未安装，{states.count('故障')} 个故障。")
+        else:
+            text = "重新检测完成。当前没有启用组件，请选择需要的格式或功能。"
+        if any(self.state(key) == "故障" for key in MODULES):
+            text += "请在“功能与安装”查看故障组件。"
+        return text
+
     def snapshot(self):
         fresh = Inventory(None if self.inventory.source else self.inventory.directory)
         fresh.system_probe()

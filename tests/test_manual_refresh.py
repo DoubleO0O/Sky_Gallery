@@ -1,0 +1,140 @@
+"""A manual module scan must end, without a stale callback or lost failure diagnostics."""
+from concurrent.futures import Future
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+from gallery.formats import Inventory
+from gallery.module_ui import Modules
+from gallery.module_watch import ModuleWatch
+from gallery.modules import Registry
+from gallery.recovery import Outcome
+from gallery.transactions import Failure
+
+
+def done(value=None, error=None):
+    future = Future()
+    if error:
+        future.set_exception(error)
+    else:
+        future.set_result(value)
+    return future
+
+
+class ManualRefresh(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.inv = Inventory(Path(tmp.name))
+        self.inv.installed = {"raster": "1-1"}
+        self.reg = Registry(dict(formats=["png", "qoi"]), self.inv, journal=Path(tmp.name)/"journal")
+        self.win = SimpleNamespace(alive=True, modules_changed=Mock(), notify_user=Mock())
+        self.watch = ModuleWatch(SimpleNamespace(registry=self.reg, get_windows=lambda: [self.win]))
+        self.addCleanup(self.watch.stop)
+        self.dialog = SimpleNamespace(registry=self.reg, watch=self.watch, waiting_for=0, busy=False,
+                                      disposed=False, message=Mock(), copy=Mock(), last_error=None,
+                                      refresh=Mock(), sync=Mock(), show_recovery=Mock())
+        self.dialog.redetected = lambda *args: Modules.redetected(self.dialog, *args)
+        self.dialog.status_message = lambda text: Modules.status_message(self.dialog, text)
+        self.win.modules_window = self.dialog
+        self.enterContext(patch("gallery.module_watch.GLib.timeout_add", return_value=0))
+        self.enterContext(patch("gallery.module_watch.GLib.idle_add", side_effect=lambda f, *a: f(*a)))
+        self.submit = self.enterContext(patch.object(self.watch.pool, "submit"))
+
+    def request(self):
+        Modules.redetect(self.dialog)
+        self.assertIn("正在", self.dialog.message.set_text.call_args.args[0])
+        self.dialog.refresh.set_sensitive.assert_called_with(False)
+        self.assertGreater(self.dialog.waiting_for, 0)
+
+    def response(self):
+        self.assertEqual(self.dialog.waiting_for, 0)
+        return self.dialog.message.set_text.call_args.args[0]
+
+    def test_completion_waits_for_actual_verification_and_counts_gaps(self):
+        self.request()
+        delayed = Future()
+        self.submit.side_effect = [done((self.inv, None)), delayed]
+        self.watch.refresh()
+        self.assertTrue(self.watch.active)
+        self.assertIn("正在", self.dialog.message.set_text.call_args.args[0])
+        delayed.set_result(None)
+        text = self.response()
+        self.assertIn("重新检测完成", text)
+        self.assertIn("1 个通过样本验证", text)
+        self.assertIn("1 个未安装", text)
+        self.assertNotIn("正在", text)
+        self.assertFalse(self.watch.active)
+
+    def test_failed_sample_is_not_counted_as_a_success(self):
+        self.request()
+        self.submit.side_effect = [done((self.inv, None)), done(error=Failure("M-LOADER"))]
+        self.watch.refresh()
+        text = self.response()
+        self.assertIn("0 个通过样本验证", text)
+        self.assertIn("1 个故障", text)
+        self.assertEqual(self.reg.state("raster"), "故障")
+
+    def test_earlier_scan_cannot_finish_a_new_request(self):
+        old = Future()
+        self.submit.side_effect = [old, done(None), done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        self.request()
+        old.set_result((self.inv, None))
+        self.assertTrue(self.dialog.waiting_for)
+        self.assertEqual(self.submit.call_count, 2)
+        self.watch.refresh()
+        self.assertIn("重新检测完成", self.response())
+        self.assertEqual(self.submit.call_count, 4)
+
+    def test_busy_defers_and_unknown_or_restart_never_announce_success(self):
+        self.request()
+        self.submit.side_effect = [done(error=Failure("M-LOCK")), done(error=RuntimeError()), done((None, None))]
+        self.watch.refresh()
+        self.assertTrue(self.dialog.waiting_for)
+        self.assertIn("事务", self.dialog.message.set_text.call_args.args[0])
+        self.watch.refresh()
+        self.assertIn("无法核实", self.response())
+        self.request()
+        self.watch.refresh()
+        self.assertIn("重启", self.response())
+        self.assertTrue(self.reg.restart)
+
+    def test_keep_recovery_and_existing_diagnostics(self):
+        self.request()
+        outcome = Outcome("broken", "raster", "install")
+        self.submit.side_effect = [done((self.inv, outcome)), done(error=Failure("M-LOADER"))]
+        self.watch.refresh()
+        self.dialog.show_recovery.assert_called_once_with(outcome)
+        self.assertEqual(self.dialog.waiting_for, 0)
+        self.dialog.last_error = "diagnostic"
+        self.dialog.copy.get_visible.return_value = True
+        self.dialog.message.get_text.return_value = "回退未完成 · M-AUTH\n旧检测信息"
+        self.request()
+        self.submit.side_effect = [done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        text = self.response()
+        self.assertIn("回退未完成 · M-AUTH", text)
+        self.assertIn("重新检测完成", text)
+        self.assertNotIn("旧检测信息", text)
+
+    def test_inventory_only_does_not_claim_real_sample_checks(self):
+        self.inv.source = True
+        self.request()
+        self.submit.side_effect = [done((self.inv, None))]
+        self.watch.refresh()
+        self.assertIn("组件清单", self.response())
+        self.assertNotIn("通过", self.response())
+        self.assertEqual(self.submit.call_count, 1)
+
+    def test_no_choice_and_duplicate_request_do_not_claim_any_sample_checks(self):
+        self.reg.prefs["formats"] = []
+        self.request()
+        Modules.redetect(self.dialog)
+        self.assertEqual(self.dialog.refresh.set_sensitive.call_count, 1)
+        self.submit.side_effect = [done((self.inv, None))]
+        self.watch.refresh()
+        self.assertIn("没有启用组件", self.response())
+        self.assertEqual(self.submit.call_count, 1)

@@ -15,6 +15,7 @@ class ModuleWatch:
         self.monitors = []
         self.timer = 0
         self.generation = 0
+        self.cycle = 0
         self.active = False
         self.closed = False
         self.again = False
@@ -53,6 +54,7 @@ class ModuleWatch:
             self.request(800)
             return False
         self.active, self.again = True, False
+        self.cycle += 1
         generation = self.generation
         check, self.recheck = self.recheck, False
         future = self.pool.submit(self.scan)
@@ -87,11 +89,13 @@ class ModuleWatch:
                 self.request(1800, verify=check)
             else:
                 self.display(Outcome("unknown").message, notify=True)
+                self.finish_check(False)
             return
         if fresh is None:
             if not reg.restart:
                 reg.restart = True
                 self.display("核心包已在外部更新。请先另存草稿，退出全部窗口后重启。", notify=True)
+            self.finish_check(False)
             return
         changed = reg.probe(fresh)
         if outcome:
@@ -112,13 +116,17 @@ class ModuleWatch:
         self.display()
         if keys and not fresh.source:
             self.active = True
-            self.verify_next(keys, generation, Registry({}, fresh))
+            self.verify_next(keys, generation, Registry({}, fresh), outcome is None)
+        else:
+            self.finish_check(outcome is None)
 
-    def verify_next(self, keys, generation, registry):
+    def verify_next(self, keys, generation, registry, report):
         if self.stale(generation) or not keys:
             self.active = False
+            if not self.stale(generation):
+                self.finish_check(report)
             if not self.closed and (self.again or self.stale(generation)):
-                self.request(500)
+                self.request(500, verify=self.stale(generation))
             return
         key = keys.pop(0)
         self.registry.checking.add(key)
@@ -138,10 +146,16 @@ class ModuleWatch:
                 if failed != (key in reg.problems):
                     self.reload()
                 self.display()
-            self.verify_next(keys, generation, registry)
+            self.verify_next(keys, generation, registry, report)
 
         job = self.pool.submit(registry.verify, key)
         job.add_done_callback(lambda f: GLib.idle_add(complete, f))
+
+    def finish_check(self, report):
+        for window in self.app.get_windows():
+            dialog = getattr(window, "modules_window", None)
+            if dialog and not dialog.disposed and not dialog.busy:
+                dialog.redetected(self.cycle, report)
 
     def display(self, message=None, *, notify=False, recovery=None):
         for window in self.app.get_windows():
@@ -149,13 +163,10 @@ class ModuleWatch:
             if dialog and not dialog.disposed and not dialog.busy:
                 dialog.sync()
                 if message:
-                    if dialog.last_error and dialog.copy.get_visible():
-                        summary = dialog.message.get_text().split("\n", 1)[0]
-                        dialog.message.set_text(summary+"\n"+message)
-                    elif recovery is not None:
+                    if recovery is not None and not (dialog.last_error and dialog.copy.get_visible()):
                         dialog.show_recovery(recovery)
                     else:
-                        dialog.message.set_text(message)
+                        dialog.status_message(message)
             elif notify and getattr(window, "alive", False):
                 window.notify_user(message)
 

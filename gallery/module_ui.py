@@ -30,6 +30,7 @@ class Modules(Dialog):
         self.current = None
         self.stage = "检查"
         self.busy = False
+        self.waiting_for = 0
         self.updating = False
         self.disposed = False
         self.last_error = None
@@ -262,18 +263,38 @@ class Modules(Dialog):
             remove.set_sensitive(bool(version))
             action = "修复" if state == "故障" else "验证" if version else "安装"
             verify.set_label(action)
+            # GtkButton binds its accessible name to the short visible label.
+            # Drop the implicit relation so AT-SPI gets the component name too.
+            verify.reset_relation(Gtk.AccessibleRelation.LABELLED_BY)
             verify.update_property([Gtk.AccessibleProperty.LABEL], [action + module.title])
             if self.busy and self.current and self.current[0] == key:
                 state = self.stage
             self.statuses[key].set_text(f"{state} {version}    {module.note}")
         self.stack.set_sensitive(not self.busy and not self.registry.restart)
         self.save.set_sensitive(not self.busy and not self.registry.restart)
-        self.refresh.set_sensitive(not self.busy and not self.registry.restart)
+        self.refresh.set_sensitive(not self.busy and not self.registry.restart and not self.waiting_for)
         self.updating = False
 
+    def status_message(self, text):
+        if self.last_error and self.copy.get_visible():
+            text = self.message.get_text().split("\n", 1)[0]+"\n"+text
+        self.message.set_text(text)
+
     def redetect(self):
-        self.message.set_text("正在核对系统包与验证样本。外部卸载不会清除个人选择。")
+        if self.waiting_for or self.busy or self.registry.restart:
+            return
+        self.waiting_for = self.watch.cycle + 1
+        self.refresh.set_sensitive(False)
+        self.status_message("正在核对系统包与验证样本。外部卸载不会清除个人选择。")
         self.watch.request(1, verify=True)
+
+    def redetected(self, cycle, report):
+        if not self.waiting_for or cycle < self.waiting_for:
+            return
+        self.waiting_for = 0
+        if report:
+            self.status_message(self.registry.check_summary())
+        self.sync()
 
     def protected(self):
         for win in self.host.app.get_windows():
@@ -399,6 +420,7 @@ class Modules(Dialog):
 
     def set_busy(self, active):
         if active:
+            self.waiting_for = 0
             self.watch.invalidate()
             self.last_error = None
         self.busy = active
