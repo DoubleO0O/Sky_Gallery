@@ -1,5 +1,9 @@
 # 实装验证记录
 
+## 干净构建的检查依赖
+
+第 25 批的构建环境中已有 acl、fontconfig、libarchive 与 sqlite。原打包脚本没有单列这些检查依赖。直接核对脚本的回归测试在修改前失败，见 `logs/recipe-red-26a.log`。现在列入 checkdepends，核心的运行依赖保持原样。打包和复建专项 13 项通过，开发全量 310 项无跳过，三组 Rust 和四幅 X11 画面检查通过，见 `logs/recipe-green-26a.log` 与 `logs/recipe-full-26a.log`。软件包头和干净桌面重建仍待实测。
+
 ## 16 位图片的显示与覆盖保护
 
 在 c4f095c 的开发程序上用合成渐变图复现。PNG、大小端 TIFF 的灰度样本超过 255 后几乎都变成白色。一张有 256 个亮度等级和文字说明的 16 位 PNG 在被覆盖后只剩 8 位、两个亮度等级，文字丢失。只有文字说明的普通 PNG、JPEG 和 TIFF 也未收到元数据损失提示。见 `logs/precision-baseline-red-26a.log`、`logs/high-depth-overwrite-red-26a.log` 和 `logs/precision-unit-red-26a.log`。

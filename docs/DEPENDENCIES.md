@@ -17,6 +17,8 @@
 | sqlite | 3.55.0-1 | LicenseRef-Sqlite | 本机目录与偏好记录 |
 | acl | 2.4.0-1 | LGPL-2.1-or-later AND GPL-2.0-or-later | 仅用于测试，getfacl 和 setfacl 独立核对普通权限及访问控制表。应用通过 Python 的文件描述符接口读取、设置和核实 POSIX ACL |
 
+干净构建的检查阶段单列 acl、fontconfig、libarchive 和 sqlite。测试会运行访问控制工具、匹配字体、读取压缩包中的样图、执行图库查询及中断恢复。它们不会因此成为核心包的直接运行依赖。文字编辑、只读归档和图库仍由对应的选装包声明运行依赖。
+
 ## 后端候选
 
 | 组件 | 版本 | 许可证摘要 | 限制 |

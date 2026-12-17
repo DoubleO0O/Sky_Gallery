@@ -1,5 +1,7 @@
 """Package payloads must not claim unmanaged caches from a previous installation."""
 import io
+import re
+import shlex
 import tarfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,18 @@ from tools.package_check import audit, expected
 
 
 class Packaging(unittest.TestCase):
+    def test_clean_build_declares_test_only_tools_without_adding_them_to_core(self):
+        recipe = (Path(__file__).resolve().parents[1]/"packaging/arch/PKGBUILD.in").read_text()
+
+        def packages(field):
+            match = re.search(r"^"+field+r"=\(([^)]*)\)$", recipe, re.M)
+            self.assertIsNotNone(match, field)
+            return set(shlex.split(match[1]))
+
+        required = {"acl", "fontconfig", "libarchive", "sqlite"}
+        self.assertTrue(required <= packages("checkdepends"))
+        self.assertTrue(required.isdisjoint(packages("depends")))
+
     def test_helper_is_isolated_and_writes_no_bytecode(self):
         helper = Path(__file__).resolve().parents[1]/"packaging/arch/package-helper"
         self.assertEqual(helper.read_bytes().splitlines()[0], b"#!/usr/bin/python3 -IB")
