@@ -122,10 +122,24 @@ def pixel(folder, name, x, color):
         require(region.getcolors() == [(144, tuple(color))], name+" pixels")
 
 
+def byte_handoff(ui, trace, rows):
+    record = ui["byte-open"]
+    require(ui["foreign-direct"].get("byte_rejected") is True and record["reused"] is True
+            and record["names"] == [b"02-\xff.jpg".hex(), b"02-\\xff.jpg".hex()]
+            and record["hashes"] == [rows[i]["sha256"] for i in (2, 5)], "unverified byte handoff")
+    steps = [(e["index"], e["count"], e["ns"]) for e in trace
+             if e["event"] == "request" and e["ns"] > ui["local-reveal"]["ns"]]
+    require(len(steps) == 2 and [s[:2] for s in steps] == [(0, 2), (1, 2)]
+            and steps[0][2] < ui["05-byte"]["ns"] < steps[1][2] < ui["06-literal"]["ns"] < record["ns"],
+            "wrong byte request order")
+
+
 def logins(root, folder, stamp):
+    byte_names = int(stamp["version"].rsplit("-", 1)[1]) >= 27
+    extra = "05-byte 06-literal byte-open " if byte_names else ""
     p, events, ui, trace, rows = clients(root, folder, stamp,
         "setup separate foreign-reveal 01-foreign foreign-open 02-logins 03-offline offline foreign-direct "
-        "same-open 04-local-0 local-reveal 04-local-1 local-reveal finished")
+        "same-open 04-local-0 local-reveal 04-local-1 local-reveal "+extra+"finished")
     require(all(ui["separate"][k] is True for k in ("same_uid", "distinct_sessions", "shared_bus", "real_harbor")),
             "separate login conditions")
     remote, other = ui["foreign-reveal"], ui["foreign-open"]
@@ -137,9 +151,17 @@ def logins(root, folder, stamp):
     require(ui["same-open"]["reused"] and ui["same-open"]["second"] == 5 and
             [(r["attempt"], r["unique"], r["tabs"], r["selected"]) for r in events if r["event"] == "local-reveal"]
             == [(1, True, 2, 5), (2, True, 2, 5)], "same-session reconnection")
+    expected = [(0, 2), (0, 2), (1, 2)]
+    if byte_names:
+        byte_handoff(ui, trace, rows)
+        expected += [(0, 2), (1, 2)]
+        for name, index in (("05-byte", 2), ("06-literal", 5)):
+            pixel(p, name, 960, rows[index]["rgb"])
+        log = (p/"byte-gallery.log").read_bytes()
+        require(not any(key in log for key in (b"Traceback", b"02-", b"gallery-handoff-")), "handoff log")
     require([e["accepted"] for e in trace if e["event"] == "reveal"] == [False, False, True, True]
             and [(e["index"], e["count"]) for e in trace if e["event"] == "request"]
-            == [(0, 2), (0, 2), (1, 2)]
+            == expected
             and not any(e["event"] == "request" and ui["separate"]["ns"] <= e["ns"] <= ui["foreign-direct"]["ns"]
                         for e in trace), "unexpected handoff")
     for scene, x, i in (("01-foreign", 1440, 0), ("02-logins", 480, 0), ("02-logins", 1440, 7),

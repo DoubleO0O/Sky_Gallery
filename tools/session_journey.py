@@ -1,9 +1,11 @@
 """Verify file handoff between two real logins of the *same* disposable account."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess as sp
+from tempfile import TemporaryDirectory
 import time
 
 from bench_support import Process
@@ -64,12 +66,29 @@ class Sessions(DesktopTest):
         return next((e for e in reversed(self.gallery.events) if e["event"] == key and e["ns"] >= since
                      and all(e.get(k) == v for k, v in values.items())), None)
 
-    def picture(self, pid, index):
+    def picture(self, pid, index, label=None):
         node = surface(pid)
-        if not node or node.get("name") != self.paths[index].name+" — Sky Gallery":
+        if not node or node.get("name") != (label or self.paths[index].name)+" — Sky Gallery":
             return False
         r = node["rect"]
         return match(screenshot_pixel(r["x"]+r["width"]//2, r["y"]+r["height"]//2), self.rows[index]["rgb"])
+
+    def byte_transfer(self, primary):
+        with TemporaryDirectory(prefix="gallery-handoff-") as temporary:
+            raw = Path(temporary)/os.fsdecode(b"02-\xff.jpg")
+            literal = Path(temporary)/r"02-\xff.jpg"
+            raw.write_bytes(self.paths[2].read_bytes())
+            literal.write_bytes(self.paths[5].read_bytes())
+            second = self.start("byte-gallery", [self.viewer, "--", raw, literal])
+            require(second.wait(timeout=10) == 0, "byte argument invocation")
+            wait(lambda: self.picture(primary, 2, r"02-\xff.jpg"), "byte filename")
+            require(len(surfaces()) == 1 and surface(primary)["focused"], "handoff replaced viewer")
+            self.capture("05-byte")
+            self.seat.key("Right")
+            wait(lambda: self.picture(primary, 5, r"02-\\xff.jpg"), "literal backslash")
+            self.capture("06-literal")
+            self.record("byte-open", reused=True, names=[os.fsencode(p.name).hex() for p in (raw, literal)],
+                        hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in (raw, literal)])
 
     def present(self):
         empty = self.root/"empty"
@@ -136,14 +155,17 @@ class Sessions(DesktopTest):
                  if line.startswith(interface+".s")]
         require(len(names) == 1 and holder(names[0]) == primary, "primary Gallery service")
         begin = time.monotonic_ns()
-        response = run("sudo", "-n", "systemd-run", "--quiet", "--collect", "--wait", "--pipe",
-                       "--uid=gallery", "--property=PAMName=login", "--property=RuntimeMaxSec=12",
-                       "/usr/bin/busctl", "--address="+self.env["DBUS_SESSION_BUS_ADDRESS"],
-                       "--auto-start=no", "call", names[0], "/io/github/DoubleO0O/SkyGallery/Open1",
-                       interface, "Open", "as", "1", str(self.paths[9]))
-        require(response.strip() == "b false" and self.picture(primary, 0)
-                and not self.event("request", begin), "direct cross-login message")
-        self.record("foreign-direct", rejected=True, retained=True)
+        raw = os.fsencode(self.paths[9])
+        for arguments in (("Open", "as", "1", str(self.paths[9])),
+                          ("OpenBytes", "ay", str(len(raw)), *map(str, raw))):
+            response = run("sudo", "-n", "systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+                           "--uid=gallery", "--property=PAMName=login", "--property=RuntimeMaxSec=12",
+                           "/usr/bin/busctl", "--address="+self.env["DBUS_SESSION_BUS_ADDRESS"],
+                           "--auto-start=no", "call", names[0], "/io/github/DoubleO0O/SkyGallery/Open1",
+                           interface, *arguments)
+            require(response.strip() == "b false" and self.picture(primary, 0)
+                    and not self.event("request", begin), "direct cross-login message")
+        self.record("foreign-direct", rejected=True, retained=True, byte_rejected=True)
         second = self.start("same-gallery", [self.viewer, "--", str(self.paths[2]), str(self.paths[5])])
         require(second.wait(timeout=10) == 0, "second invocation")
         wait(lambda: self.picture(primary, 2), "same-login handoff")
@@ -171,6 +193,7 @@ class Sessions(DesktopTest):
             require(h.wait(timeout=10) == 0 and not owner(), "local Harbor stopped")
             remote = current
         focus(primary)
+        self.byte_transfer(primary)
         key("ctrl", "w")
         require(self.gallery.proc.wait(timeout=8) == 0, "Gallery exit")
         self.unchanged()

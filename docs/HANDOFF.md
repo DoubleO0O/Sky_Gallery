@@ -7,6 +7,20 @@
 - 用普通用户从应用菜单启动，核对正确画面、错误提示与恢复。对已安装的每个组件执行样本验证。单独检查真实授权流程与包管理器故障恢复。
 - 运行 `python3 tools/acceptance.py --check` 核对验收表。原始日志、图片、设备信息、临时签名仓及其密钥均留在隔离环境。
 
+## 特殊文件名复测
+
+第 26 批已复现选中项和显示图片不一致。仅用隔离目录中的生成样图演练。第 27 批起增加 U1-13、U6-15 和 SAFE-48。请让临时目录位于支持原始字节名称及可靠文件身份的 Linux 本地文件系统。应用本身接收真实文件名。证据目录只留按序号命名的测试副本和各文件名的十六进制字节。
+
+在专用 Arch 测试机全新会话中，使用同一批的核心、常规图像、编辑、图库和信息组件。以下组名仅为示例，请选尚未用过的目录。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/filenames-real-27a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/filenames_journey.py "$run/journey" --installed
+```
+
+保留原始会话输出、版本及整个 journey 目录。将该次运行的目录存入证据区，执行 `python3 -B tools/record_filenames.py "$LAB" 27 27a`。核对屏幕照片和面板、复开的副本与所有原件。汇总时在 runs 使用 `"filenames": ["27a"]`。另在 session_journey 中实测双登录拒绝及同登录复用。独立 X11 的开发验证去掉 --installed，不能代替这两项 Arch 实测。
+
 开发验证曾在 0.1.0-3 的实装包上运行 12 个组件探测、47 组格式测试和四个 Wayland 画面检查。此结果仅适用于该构建。0.1.0-4 与旧版运行时生成的三份未受管字节码冲突，pacman 拒绝升级，旧包完整。跳过该构建。后续版本禁止助手写入字节码，不分发解释器缓存，不清除现场或强制覆盖。
 
 构建后在干净检出的同一提交执行 `sha256sum *.pkg.tar.zst > packages.sha256`（在构建输出目录中），再从源码运行 `python3 -IB tools/package_check.py 构建输出目录`。需 zstd。逐包复核校验和、版本绑定、文件类型、路径、核心源码、模块清单和入口。此检查不能代替仓库签名校验与实际解码。
