@@ -153,3 +153,16 @@ python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-14a"
 3. 保留上次个人数据与配置。只将测试桌面放在新的网络命名空间，只有回环接口，用户为原测试 UID。用前述 `arch_session.sh` 启动 `python3 -IB "$PWD/tools/arch_restart.py" verify "$dir" "$编号"`，使用新界面证据目录。首次启动自行对账，复制提示由第二个 Wayland 客户端核验。仅在 16 操作重试，在私有回环中验证实际 Range。三个场景均复开 PNG 和 QOI 并检查安装计数。
 4. 另验证从开机就无外网的场景。检查来宾外网隔离参数、外部网址及回环仓不可达，系统安装的同批次 13 个包用 `pacman -Qkk` 复核。将实际启动编号、宿主隔离核验、仓状态、外部连通性及包计数保存在该轮的 `offline-boot.json`。桌面命名空间断网本身不能计为整机离线启动。
 5. 按独立桌面方式取证，每组额外复制 `before.json`、`holding.json` 到私有证据中该组的 `before` 子目录。第 15 组还需 `interrupted.json`。按 15、16、17 顺序在证据宿主运行 `python3 -B tools/record_restarts.py "$PRIVATE_ROOT" 15 reconcile-15a-15 reconcile-15a-16b reconcile-15b-17`。脚本要求三个独立的启动标识、相同构建、实际回执和图片。
+
+## 升级、回退与重装
+
+只在上文的独立 Arch 来宾操作。需要两批不同源码的完整受信任开发构建及签名，当前批次应与活动测试仓和实装的 13 个包一致。确认无图形或包事务，普通用户 UID 为 1000，先保留可恢复的测试盘。流程会实际卸载、重装来宾的全部 Gallery 包。禁止在个人系统运行。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/lifecycle-real-15a"
+dbus-run-session -- bash tools/arch_session.sh "$run" \
+    python3 -B tools/arch_lifecycle.py "$run/journey" 15 14
+```
+
+脚本用独立配置指定已有的 imv 为临时默认图像应用。两批输入先核对签名、包名、版本和摘要，再依次验证完整安装、回退、升级、移除、仅核心、补装常规图像、重装全套。仅核心阶段另用只读覆盖隐藏 Pillow，人工查看 `core-no-pillow.png` 的提示。原图、数据库及偏好均在本次的专用目录。保留每步事务日志，按上文复制该组完整证据。证据宿主执行 `python3 -B tools/record_lifecycle.py "$PRIVATE_ROOT" 15 14 15a`。复测更换两个构建号和目录标识。不得用两次安装同一个包替代跨版本检查。
