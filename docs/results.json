@@ -630,68 +630,116 @@
     "开发实装，最终候选重跑"
   ],
   "I1-01": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "I1-02": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "I1-03": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "同 UID 两次 PAM 登录共享总线，定位、启动转交与异会话直调全部隔离，核对两窗口像素 · session-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I1-04": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "对端退出后拒绝旧连接，重新启动两次均定位至新连接。另测失效进程描述符和换主 · session-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
   "I2-01": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-24a/journey/events.json",
     "阻塞",
     "当前受测 Harbor 未提供拍摄时间倒序的有序选择"
   ],
   "I2-02": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-24a/journey/events.json",
     "未测",
     "等待 Harbor 自身的日期顺序"
   ],
   "I2-03": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-24a/journey/events.json",
     "未测",
     "等待 Harbor 自身的日期顺序"
   ],
   "I2-04": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "两种顺序各遍历 20 张且边界不越界 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "两种顺序各遍历 20 张且边界不越界 · trip-real-24a/journey/events.json",
     "未测",
     "日期倒序来自 Gallery，待对端传入"
   ],
   "I2-05": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "两次反向定位均选中原件并保持两个目录标签 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "两次反向定位均选中原件并保持两个目录标签 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "I2-06": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "Harbor 改名后同一文件编号与摘要，Gallery 改名并反向定位到正确行 · change-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I2-07": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "跨目录剪切粘贴，画面未变，反向定位命中目标文件夹且只收到一次移动 · change-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I2-08": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "确认回收并核对恢复信息与原摘要，旧图撤下，可继续翻图 · change-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I2-09": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "同名替换不自动显示，离开再返回仍拒绝，Harbor 重新选择后才显示新内容 · change-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I2-12": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "退出 Harbor 后定位保持原图与列表，未自动启动对方，提示路径未发出 · session-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
+  "I2-13": [
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "替换原图后保留旋转草稿并提示，拒绝两个已有名称，另选目录保存新文件并逐像素复开 · conflict-real-24a/journey/events.json",
+    "通过",
+    "隔离 Arch 实装，人工生成图片"
+  ],
   "I3-01": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "I3-02": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "I3-03": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "I3-04": [
-    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
-    "切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-17a/journey/events.json",
+    "7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb",
+    "切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-24a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],

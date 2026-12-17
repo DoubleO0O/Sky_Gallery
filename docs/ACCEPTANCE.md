@@ -316,27 +316,27 @@
 | M4-17 | 本地隔离签名仓与已装格式 | 注入事务后重启并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图，对账无重复安装和假成功 | 0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25 | 系统提交后、程序验证前重启，重新核验成功，未重复安装，M-RESTART 剪贴板与 PNG、QOI 通过 · reconcile-15b-17/journey/events.json | 通过 | 隔离 Arch 来宾正常关机重启，不模拟突然掉电 |
 | M4-18 | 本地隔离签名仓与已装格式 | 注入已装解码器加载失败并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-17a/M4-18/result.json | 通过 | 开发实装，最终候选重跑 |
 | M4-19 | 本地隔离签名仓与已装格式 | 注入未知错误并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-17a/M4-19/result.json | 通过 | 开发实装，最终候选重跑 |
-| I1-01 | 核对三仓版本 | 检查 Harbor 源码和运行接口 | 记录有序列表、当前项和会话能力 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I1-02 | 核对三仓版本 | 检查 Mirror 源码和运行接口 | 记录放置及焦点能力 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I1-03 | 核对三仓版本 | 非本会话客户端请求 | 不接收私密内容 | — | — | 未测 | — |
-| I1-04 | 核对三仓版本 | 迟到旧身份或 PID 复用 | 不错误绑定 | — | — | 未测 | — |
-| I2-01 | 真实 Harbor，两个目录 30 张图 | 跨目录筛出 20 张按拍摄时间倒序 | 记录完整基准顺序 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-17a/journey/events.json | 阻塞 | 当前受测 Harbor 未提供拍摄时间倒序的有序选择 |
-| I2-02 | 真实 Harbor，两个目录 30 张图 | 打开第 7 张再前进 | 精确第 8 张 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-17a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
-| I2-03 | 真实 Harbor，两个目录 30 张图 | 后退一步 | 精确第 7 张 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-17a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
-| I2-04 | 真实 Harbor，两个目录 30 张图 | 前后完整遍历 | 不越界不混入其他图 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 两种顺序各遍历 20 张且边界不越界 · trip-real-17a/journey/events.json | 未测 | 日期倒序来自 Gallery，待对端传入 |
-| I2-05 | 真实 Harbor，两个目录 30 张图 | 从 Gallery 反向定位 | 复用正确标签并选中原文件 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 两次反向定位均选中原件并保持两个目录标签 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I2-06 | 真实 Harbor，两个目录 30 张图 | 重命名后双向核对 | 身份保持，无循环 | — | — | 未测 | — |
-| I2-07 | 真实 Harbor，两个目录 30 张图 | 跨目录移动后核对 | 双方指向相同文件 | — | — | 未测 | — |
-| I2-08 | 真实 Harbor，两个目录 30 张图 | 删除后核对 | 不再展示已删内容 | — | — | 未测 | — |
-| I2-09 | 真实 Harbor，两个目录 30 张图 | 同名替换后核对 | 不误认原文件 | — | — | 未测 | — |
+| I1-01 | 核对三仓版本 | 检查 Harbor 源码和运行接口 | 记录有序列表、当前项和会话能力 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I1-02 | 核对三仓版本 | 检查 Mirror 源码和运行接口 | 记录放置及焦点能力 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I1-03 | 核对三仓版本 | 非本会话客户端请求 | 不接收私密内容 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 同 UID 两次 PAM 登录共享总线，定位、启动转交与异会话直调全部隔离，核对两窗口像素 · session-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I1-04 | 核对三仓版本 | 迟到旧身份或 PID 复用 | 不错误绑定 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 对端退出后拒绝旧连接，重新启动两次均定位至新连接。另测失效进程描述符和换主 · session-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-01 | 真实 Harbor，两个目录 30 张图 | 跨目录筛出 20 张按拍摄时间倒序 | 记录完整基准顺序 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-24a/journey/events.json | 阻塞 | 当前受测 Harbor 未提供拍摄时间倒序的有序选择 |
+| I2-02 | 真实 Harbor，两个目录 30 张图 | 打开第 7 张再前进 | 精确第 8 张 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-24a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
+| I2-03 | 真实 Harbor，两个目录 30 张图 | 后退一步 | 精确第 7 张 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-24a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
+| I2-04 | 真实 Harbor，两个目录 30 张图 | 前后完整遍历 | 不越界不混入其他图 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 两种顺序各遍历 20 张且边界不越界 · trip-real-24a/journey/events.json | 未测 | 日期倒序来自 Gallery，待对端传入 |
+| I2-05 | 真实 Harbor，两个目录 30 张图 | 从 Gallery 反向定位 | 复用正确标签并选中原文件 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 两次反向定位均选中原件并保持两个目录标签 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I2-06 | 真实 Harbor，两个目录 30 张图 | 重命名后双向核对 | 身份保持，无循环 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | Harbor 改名后同一文件编号与摘要，Gallery 改名并反向定位到正确行 · change-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-07 | 真实 Harbor，两个目录 30 张图 | 跨目录移动后核对 | 双方指向相同文件 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 跨目录剪切粘贴，画面未变，反向定位命中目标文件夹且只收到一次移动 · change-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-08 | 真实 Harbor，两个目录 30 张图 | 删除后核对 | 不再展示已删内容 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 确认回收并核对恢复信息与原摘要，旧图撤下，可继续翻图 · change-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-09 | 真实 Harbor，两个目录 30 张图 | 同名替换后核对 | 不误认原文件 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 同名替换不自动显示，离开再返回仍拒绝，Harbor 重新选择后才显示新内容 · change-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
 | I2-10 | 真实 Harbor，两个目录 30 张图 | 修改标签 | 双向一致，无循环 | — | — | 未测 | — |
 | I2-11 | 真实 Harbor，两个目录 30 张图 | 切换收藏 | 双向一致，无循环 | — | — | 未测 | — |
-| I2-12 | 真实 Harbor，两个目录 30 张图 | 对方离线 | 保留本地数据并提示 | — | — | 未测 | — |
-| I2-13 | 真实 Harbor，两个目录 30 张图 | 冲突事件 | 保留本地数据并提示 | — | — | 未测 | — |
-| I3-01 | 真实 Mirror 四格与 Harbor | 主格打开 Harbor，指定另一格放 Gallery | 布局匹配 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-02 | 真实 Mirror 四格与 Harbor | 连续方向键 30 次 | Harbor 输入回执完整 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-03 | 真实 Mirror 四格与 Harbor | 核对最终图和焦点 | 主格保焦，旧结果不覆盖 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-04 | 真实 Mirror 四格与 Harbor | 跨格翻图 | 键盘目标与内容正确 | 2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf | 切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-17a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I2-12 | 真实 Harbor，两个目录 30 张图 | 对方离线 | 保留本地数据并提示 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 退出 Harbor 后定位保持原图与列表，未自动启动对方，提示路径未发出 · session-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-13 | 真实 Harbor，两个目录 30 张图 | 冲突事件 | 保留本地数据并提示 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 替换原图后保留旋转草稿并提示，拒绝两个已有名称，另选目录保存新文件并逐像素复开 · conflict-real-24a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I3-01 | 真实 Mirror 四格与 Harbor | 主格打开 Harbor，指定另一格放 Gallery | 布局匹配 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-02 | 真实 Mirror 四格与 Harbor | 连续方向键 30 次 | Harbor 输入回执完整 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-03 | 真实 Mirror 四格与 Harbor | 核对最终图和焦点 | 主格保焦，旧结果不覆盖 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-04 | 真实 Mirror 四格与 Harbor | 跨格翻图 | 键盘目标与内容正确 | 7ef11f6bd8 / 0.1.0-24 / d1eeaf7edb42 / ea760adc94fb | 切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-24a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | I3-05 | 真实 Mirror 四格与 Harbor | 切换隐藏卡 | 可见卡和焦点同步 | — | — | 未测 | — |
 | I3-06 | 真实 Mirror 四格与 Harbor | 关闭重开 | 身份重新绑定 | — | — | 未测 | — |
 | I3-07 | 真实 Mirror 四格与 Harbor | 注销再登录 | 选择继续后恢复布局、标签、可见卡 | — | — | 未测 | — |

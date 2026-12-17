@@ -231,3 +231,9 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 1. 为 `tools/usb_journey.py "$run/journey" --mount "$case" --control "$fd"` 准备常驻测试控制端及匿名 Unix SEQPACKET 套接字。应用端只发出 start、drop、attach 和 end。测试控制端必须独立核对专用的 64 MiB 虚拟 USB 存储、卷标及身份。将专用 ext4 卷挂在 /run 下的空挂载点，并在卷内创建与本次组名相同的空目录。同步后让来宾内核停用该 USB 设备，确认块设备与卷标链接已消失，分离旧挂载。重新启用并核对 UUID 后再挂载同一卷。结束时同步并卸载，遇到异常时也需核对设备及挂载状态。此控制端仅存在于隔离实验区。桌面操作、套接字协议、文件与图库核对在测试脚本中。
 2. 为网络试验额外指定 `PrivateNetwork=yes`。只有回环网卡启用后执行 `python3 -B tools/network_journey.py "$run/journey" --installed`。需要 sshfs、fuse3、OpenSSH、iproute2。使用只读 SFTP、SSHFS directport 和单次私有 TCP 连接，关闭目录及属性缓存。没有开启 SSH 登录、监听外网或改动系统网络配置。
 3. 保留 `usb-real-组名`、`network-real-组名` 两组桌面证据，包括试验数据库和三份输出。检查离线与重选提示，执行 `python3 -B tools/record_disconnect.py 实验目录 构建号 介质组名 网络组名` 重新比对。
+
+## 多登录与文件变更
+
+仅在专用 Arch 图形测试机的隔离桌面运行。安装本次构建及 [联动矩阵](INTEGRATION.md) 所列的两个对端。分别在全新会话目录执行 `tools/session_journey.py`、`tools/peer_files.py`、`tools/conflict_journey.py` 和 `tools/peer_journey.py`，每个命令都传入专用的 journey 输出目录和 `--installed`。第一项需要在同一测试账号下运行第二个受时限约束的 PAM 登录。使用应用自己生成的照片，读回两次登录所属关系、窗口内容、可见行和真实磁盘文件。仅以公开源码另行重建时，应先准备自己的测试室与对端成品，不能照搬其他环境的摘要。
+
+独立复核使用 `python3 -B tools/record_peers.py "$LAB" 24 24a 24a 24a` 和 `python3 -B tools/record_desktop.py "$LAB" 24 24a trip`。依次接受构建号和各自运行后缀。变更、登录和冲突验证使用的目录前缀分别为 `change-real-`、`session-real-` 和 `conflict-real-`。先核对错误提示与上一次失败根因，再登记结果。对端版本改变后，重新核对包成员、来源、二进制和实测行为，不能仅更换版本常量。

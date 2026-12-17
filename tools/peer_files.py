@@ -158,12 +158,28 @@ class PeerFiles(Sessions):
         focus(self.primary)
         key("Right")
         wait(lambda: self.picture(self.primary, 2), "recovery after replacement")
+        start = time.monotonic_ns()
         key("Left")
-        wait(lambda: self.event("loaded", when, valid=True) and not self.picture(self.primary, 2), "return")
+        wait(lambda: self.event("loaded", start) and not self.picture(self.primary, 2), "return")
         time.sleep(.45)
-        require(not self.picture(self.primary, 1), "silent substitution")
+        color = screenshot_pixel(node["x"]+node["width"]//2, node["y"]+node["height"]//2)
+        require(not self.event("paint", start) and not any(match(color, self.rows[i]["rgb"]) for i in (1, 9)),
+                "silent substitution")
         self.capture("08-refused")
-        self.record("replace", new=digest(source), prior=digest(saved), substituted=False, recovered=True)
+        focus(self.h.pid)
+        key("F5", pause=.5)
+        key("Home", pause=.3)
+        wait(lambda: selected(self.harbor, False)[:1] == [source.name], "replacement row")
+        key("ctrl", "c", pause=.38)
+        focus(self.primary)
+        start = time.monotonic_ns()
+        key("ctrl", "v")
+        wait(lambda: self.event("selection", start, index=0, count=1), "user reselected replacement")
+        wait(lambda: match(screenshot_pixel(node["x"]+node["width"]//2, node["y"]+node["height"]//2),
+                           self.rows[9]["rgb"]), "explicit replacement content")
+        self.capture("09-reselected")
+        self.record("replace", new=digest(source), prior=digest(saved), substituted=False, recovered=True,
+                    selected_again=True)
 
     def present(self):
         require(not owner(), "file manager service already in use")
