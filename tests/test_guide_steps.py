@@ -1,0 +1,93 @@
+"""The rehearsal must use exactly the reviewed local packages, messages and sample files."""
+from pathlib import Path
+from copy import deepcopy
+from hashlib import sha256
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from test_offline_guide import example
+
+with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
+    from arch_guide import COLORS, SAMPLES, actions, commands, paired
+    from offline_guide import create
+    from record_guide import check_operation, desktop
+    from record_modules import digest
+
+
+class GuideSteps(unittest.TestCase):
+    def test_both_readers_agree_on_every_operation(self):
+        build = example()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create(build, root)
+            plan = commands(root, build)
+            self.assertEqual(plan["open"], ["sky-gallery", "--", "./samples/01 云海 #1.png"])
+            self.assertEqual(plan["install"][3:], ["./packages/sky-gallery-0.1.0-25-x86_64.pkg.tar.zst",
+                                                   "./packages/sky-gallery-raster-0.1.0-25-x86_64.pkg.tar.zst"])
+            self.assertEqual(plan["repair"][3:], plan["install"][4:])
+            self.assertEqual(plan["remove"], ["sudo", "pacman", "-R", "sky-gallery-raster", "sky-gallery"])
+            for file in ("README.txt", "index.html"):
+                path = root/file
+                original = path.read_text()
+                for wrong, replacement in (("sha256sum -c SHA256SUMS", "true"), ("./packages/", "../"),
+                                           ("sky-gallery --", "sky-gallery -v"),
+                                           ("sudo pacman -U", "sudo pacman -U --noscriptlet"),
+                                           ("sudo pacman -R sky-gallery-raster", "sudo pacman -Rs sky-gallery-raster"),
+                                           ("sky-gallery-raster-0.1.0-25", "sky-gallery-raster-0.1.0-26")):
+                    with self.subTest(file=file, change=wrong), self.assertRaises(ValueError):
+                        path.write_text(original.replace(wrong, replacement))
+                        commands(root, build)
+                path.write_text(original)
+
+    def test_demonstrate_rollback_only_with_distinct_releases(self):
+        old = example()
+        new = old | {"version": "0.1.0-26", "source": "b"*40,
+                     "packages": {k.replace("0.1.0-25", "0.1.0-26"): "0"*64 for k in old["packages"]}}
+        paired(new, old)
+        for a, b in ((new, new), (old, new), (new, old | {"source": new["source"]}),
+                     (new, old | {"version": "0.1.0-27"})):
+            with self.assertRaises(ValueError):
+                paired(a, b)
+
+    def test_unrequested_installations_and_false_repairs_are_rejected(self):
+        self.assertEqual(list(actions()), ["install", "missing", "repair", "rollback", "upgrade", "remove"])
+        section = ":: Processing package changes...\n"
+        transaction = "installing sky-gallery-raster...\n"
+        check_operation("repair", section+transaction)
+        for log in ("", section, section+transaction*2, section+transaction+"installing other...\n",
+                    section+transaction+"error: failed\n", section+transaction+section,
+                    section+"reinstalling sky-gallery-raster...\n", section+"installing sky-gallery...\n"):
+            with self.subTest(log=log), self.assertRaises(ValueError):
+                check_operation("repair", log)
+
+    def test_first_run_requires_two_real_screen_colors_and_keyboard_return(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            launch = ["sky-gallery", "--", "./samples/"+SAMPLES[0]]
+            sums = {"samples/"+name: sha256(name.encode()).hexdigest() for name in SAMPLES}
+            log = folder/"install-app.log"
+            log.write_bytes(b"")
+            data = dict(status=0, command=launch, pid=77, samples=[], captures=[], log=digest(log),
+                        message="", controls=None)
+            for n, key, name in ((0, "", "first"), (1, "Right", "second"), (0, "Left", "back")):
+                path = folder/("install-"+name+".png")
+                Image.new("RGB", (1920, 1080), COLORS[n]).save(path)
+                data["captures"].append(dict(name=path.name, sha256=digest(path)))
+                data["samples"].append(dict(title=SAMPLES[n]+" — Sky Gallery", key=key,
+                                             input=sums["samples/"+SAMPLES[n]], rgb=list(COLORS[n])))
+            self.assertEqual(desktop(folder, "install", data, launch, sums), 77)
+            for key, value in (("key", "Right"), ("title", "changed"), ("rgb", list(COLORS[1])),
+                               ("input", sums["samples/"+SAMPLES[1]])):
+                bad = deepcopy(data)
+                bad["samples"][2][key] = value
+                with self.assertRaises(ValueError):
+                    desktop(folder, "install", bad, launch, sums)
+            path = folder/"install-back.png"
+            path.write_bytes((folder/"install-second.png").read_bytes())
+            data["captures"][2]["sha256"] = digest(path)
+            with self.assertRaisesRegex(ValueError, "different landscape"):
+                desktop(folder, "install", data, launch, sums)

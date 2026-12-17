@@ -1,6 +1,7 @@
 // Run with playwright-core against a local copy. A real network request is always an error.
 "use strict";
 const assert = require("node:assert/strict");
+const {createHash} = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
@@ -11,9 +12,16 @@ const folder = path.dirname(pageFile);
 const summaryFile = path.join(folder, "docs", "CANDIDATE.json");
 const ledger = fs.existsSync(summaryFile) ? JSON.parse(fs.readFileSync(summaryFile, "utf8")) : null;
 const reportURL = new URL("docs/CANDIDATE.html", local).href;
+function inputs() {
+  const files = ["index.html", "README.txt", "samples/01 云海 #1.png", "samples/02 山谷 (青).png"];
+  if (ledger) files.push("SHA256SUMS", "BUILD.json", "docs/CANDIDATE.html", "docs/CANDIDATE.json");
+  return Object.fromEntries(files.map(name =>
+    [name, createHash("sha256").update(fs.readFileSync(path.join(folder, name))).digest("hex")]));
+}
 
 async function run() {
   assert.ok(fs.statSync(pageFile).isFile());
+  const hashes = inputs();
   fs.mkdirSync(output, {mode: 0o700});
   const browser = await chromium.launch({
     executablePath: browserExe, headless: true, chromiumSandbox: true,
@@ -114,11 +122,15 @@ async function run() {
         await page.locator("header a").first().click();
         await page.waitForURL(local);
       }
-      checks.push({width, height, scripting, sections: 9, images: 2, cases: ledger && Object.keys(ledger.rows).length});
+      await page.locator("#help").evaluate(node => node.scrollIntoView());
+      await capture("repair");
+      checks.push({width, height, scripting, sections: 9, images: 2, repair: await repair.textContent(),
+                   cases: ledger && Object.keys(ledger.rows).length});
       await context.close();
     }
     assert.deepEqual(events, []);
-    const result = {version: browser.version(), checks, events};
+    assert.deepEqual(inputs(), hashes);
+    const result = {browser: path.basename(browserExe), version: browser.version(), hashes, checks, events};
     fs.writeFileSync(path.join(output,"report.json"), JSON.stringify(result,null,2)+"\n", {flag:"wx"});
     console.log(JSON.stringify(result));
   } finally {

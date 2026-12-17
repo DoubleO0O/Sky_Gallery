@@ -383,3 +383,20 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_inventory.py \
 脚本核对 pacman 每个包的版本、文件清单和完整性，再打开安装后的普通文件，检查私有树和全部上级目录。第二次用 GNU tar 只读取这些明确列出的程序文件，不递归、不读取用户数据。检查后再核对一次安装内容、启动标识、包清单与事务日志。若有差异请保留现场。只在受控的私有实验区保存结果。
 
 将五份文件放到证据宿主的 `evidence/installed-real-26a`，不用解开归档。用相同组名执行 `python3 -B tools/record_installed.py "$LAB" 26 26a "$batch/BUILD.json" "$proof_sha"`。该步骤从已审核的 13 个原包重新计算期望值，解析第二次读取的归档，核对每项权限、属主、大小、内容和包归属。不可用解包副本或仅有安装成功的输出替代实装检查。
+
+## 按离线手册实装
+
+使用两份独立核准的完整交付目录和两份顶层 SHA256SUMS 的可信摘要。当前目录须含修复指令。旧批次只用作隔离回退参照，仅读取生成的两张样图。先在无 Gallery、Harbor 和 Mirror 的独立 Arch 来宾做完干净重建。确认 base-devel、构建与常规图像依赖、Sway、wtype、grim、jq、imv、AT-SPI、中文字体及 xdg-utils 齐备。保留原有系统签名策略。若系统要求本地包签名而未提供受信任签名，请停止并取得配套软件包。
+
+只在测试来宾上执行。两个目录放在临时用户主目录的下一级，目录权限 0700。脚本位于该用户的 dev 下。这项测试通过来宾 sudo 执行真实 pacman 操作，先比对预览，额外依赖、其他包变更或不匹配的版本都会中止。不会在日常系统安装，也不从手册执行任意字符串。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/guide-real-26a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -IB tools/arch_guide.py \
+    "$run/journey" "$batch" "$manifest_sha" "$old_batch" "$old_manifest_sha"
+```
+
+每步复验顶层清单和 13 包。空系统安装两包，用普通账号实际打开第一张图，翻到第二张再返回。移除常规图像，确认窗口说明缺失组件。按本批命令单独修复，点“重新检测”，通过辅助接口核对十二项动作和真实验证结果。退出后再整批回退、升级、卸载，核对桌面关联、包清单和样图。中途失败时先保存所在步骤、输出和当前系统包状态，不自动续装。
+
+在证据宿主按同一组名保留 outputs.json、versions.txt、test.log 和完整 journey。另对同一份本批交付目录运行两次离线浏览器检查，结果目录分别为 `browser-chrome-26a` 和 `browser-edge-26a`。查看画面后，用 `python3 -B tools/record_guide.py "$LAB" 26 26a "$batch" "$manifest_sha" "$old_batch" "$old_manifest_sha"` 核验。正式记录使用实际批次和组名。浏览器和实装要与各自核验的目录逐字节对应。后续更新报告生成新目录时，另行核实实测包、样图和操作步骤未变，再重测最终网页。
