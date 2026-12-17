@@ -296,3 +296,15 @@ makepkg -s
 源包 SHA-256 为 `e24209cb730f759b7d1bde6caad105935a63b1f8315d91391edc9201561b3652`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
 
 在有独立实验资料的源码树执行 `python3 -IB tools/delivery_inputs.py "$LAB" 25 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
+
+## 长稳最终复核
+
+运行中只读检查原进程和采样，不启动第二组。结束后，保存驱动的完整输出到 `logs/soak-full-25a.log`。来宾组 `soak-full-25a` 保留 outputs.json、versions.txt、test.log 和完整 journey 目录。宿主组 `soak-host-25a` 保留独立记录的 host.json、host.csv 和含本次启动标识、13 包核对、照片清单摘要的 guest.txt。完整证据留在实验区。以下参数依次为实验根目录、构建号、长稳组名、同候选性能样本组名。
+
+```sh
+python3 -B tools/record_endurance.py "$LAB" 25 25a 25a
+```
+
+复核要求同一次实装、同一套照片，每整分钟有资源采样和有效翻图，所有另存文件与原件旋转结果逐像素一致，最后一张画面清晰、空闲释放且无残留解码进程。查看 resources.settled_eighths 与 comparable.eighths，后者只比较相同缓存字节数、无草稿和后台任务、单进程单标签的样本。核对每一段的样本数、RSS、线程和句柄，查验异常增长、峰值及空闲状态。不要从单一峰值或末次读数推断趋势。
+
+检查原始日志、宿主负载、最终画面、所有时段和退出回执后，只有在没有未解释的增长及错误时才给上述命令追加 `--reviewed` 产生待登记条目。试跑及中断组不能作为正式证据。

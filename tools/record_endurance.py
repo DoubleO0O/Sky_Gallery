@@ -1,0 +1,225 @@
+"""Bind an installed uninterrupted soak to host, guest, edits and software manifests."""
+import argparse
+from collections import Counter
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import statistics
+
+from PIL import Image
+
+from acceptance import ROOT, render
+from endurance_report import review as recheck, rows
+from record_modules import digest, read, require, screenshots, verified_build
+from record_performance import stats
+from record_ui import session
+
+SECOND = 10**9
+MINUTE = 60*SECOND
+TOOLS = "arch_session.sh arch_endurance.sh endurance.py endurance_report.py bench_support.py".split()
+
+
+def counters(activity):
+    flips = cycles = 0
+    for row in activity:
+        flips += int(row["event"] == "flip")
+        cycles += int(row["event"] == "cycle-complete")
+        require((row["flips"], row["cycles"]) == (flips, cycles), "inconsistent running counters")
+
+
+def release_state(activity):
+    require(len(activity) >= 2 and [row["event"] for row in activity[-2:]] == ["mixed-complete", "released"]
+            and sum(e["event"] == "released" for e in activity) == 1, "not a single idle release")
+    status = activity[-1]
+    usage = status["usage"]
+    require(status["cache"] == 0 and usage["processes"] == 1
+            and min(usage[k] for k in ("threads", "handles", "rss")) > 0
+            and activity[-2]["ns"] <= usage["ns"] < status["ns"], "invalid release or child still active")
+    return dict(seconds=round((status["ns"]-activity[-2]["ns"])/SECOND, 2),
+                **{k: usage[k] for k in ("rss", "threads", "handles", "processes")})
+
+
+def minute_samples(samples, activity, mixed):
+    start, end = mixed["start"], mixed["end"]
+    minutes = (end-start)//MINUTE
+    require(minutes > 0 and samples and all(
+        abs((s["ns"]-samples[0]["ns"])/SECOND-(s["elapsed"]-samples[0]["elapsed"])) < 1
+        and s["processes"] > 0 and s["tabs"] in (1, 2) and s["jobs"] >= 0 and s["drafts"] >= 0
+        for s in samples), "incorrect process sample or elapsed time")
+    counts = Counter((s["ns"]-start)//MINUTE for s in samples)
+    switches = Counter((e["ns"]-start)//MINUTE for e in activity if e["event"] == "flip")
+    require(all(counts[m] and switches[m] for m in range(minutes)), "minute without activity or samples")
+    return dict(minute_count=minutes, min_samples=min(counts[m] for m in range(minutes)),
+                min_flips=min(switches[m] for m in range(minutes)),
+                max_gap=round(max(b["ns"]-a["ns"] for a, b in zip(samples, samples[1:]))/SECOND, 3))
+
+
+def comparable_windows(samples, mixed):
+    """Keep workload and cache bytes constant, without inferring a leak from an RSS peak."""
+    start, end = mixed["start"], mixed["end"]
+    settled = [s for s in samples if start <= s["ns"] < end and s["processes"] == s["tabs"] == 1
+               and not s["jobs"] and not s["drafts"] and not s["thumbnails"]]
+    require(settled, "no settled samples")
+    cache = Counter(s["cache"] for s in settled).most_common(1)[0][0]
+    periods = []
+    for index in range(8):
+        group = [s for s in settled if s["cache"] == cache and 8*(s["ns"]-start)//(end-start) == index]
+        order = sorted(s["rss"] for s in group)
+        periods.append(dict(n=len(group), **(dict(min=order[0], rss=statistics.median(order), max=order[-1],
+                        handles=statistics.median(s["handles"] for s in group),
+                        threads=statistics.median(s["threads"] for s in group)) if group else {})))
+    return dict(fixed_cache=cache, eighths=periods)
+
+
+def image_checks(folder, activity, inputs, manifest):
+    photos, large = inputs["photos"], inputs["large"]
+    require(photos == manifest and len(photos) == len({tuple(p["rgb"]) for p in photos}) == 12
+            and all((p["width"], p["height"]) == (4000, 3000) and p["source"] == "tools/photos.py"
+                    and re.fullmatch("[0-9a-f]{64}", p["sha256"]) for p in photos), "12 MP input set")
+    require(set(large) == {"large.jpg", "rotated.jpg", "large.png", "large.tif"}
+            and all(v["source"] == [12000, 8000] and v["orientation"] == (6 if k == "rotated.jpg" else 1)
+                    and re.fullmatch("[0-9a-f]{64}", v["sha256"]) for k, v in large.items()), "96 MP input set")
+    files = folder/"桌面试图"
+    require([row["name"] for row in inputs["edits"]] == ["01 云海 #1.png", "02 山谷 (青).png"]
+            and all(digest(files/row["name"]) == row["sha256"] for row in inputs["edits"]), "edit sources")
+    with Image.open(files/"01 云海 #1.png") as original:
+        expect = original.transpose(Image.Transpose.ROTATE_270).convert("RGBA").tobytes()
+    expected_hash = hashlib.sha256(expect).hexdigest()
+    exports = [e for e in activity if e["event"] == "export"]
+    require(exports and len(exports) == len(list(files.glob("循环-*.png"))), "unexpected exports")
+    for i, event in enumerate(exports):
+        target = files/f"循环-{i:04}.png"
+        require(not target.is_symlink() and event["pixels"] == expected_hash, "changed export evidence")
+        with Image.open(target) as image:
+            require(image.format == "PNG" and image.size == (640, 960)
+                    and image.convert("RGBA").tobytes() == expect, "rotated image mismatch")
+    blocks = [e for e in activity if e["event"] == "large"]
+    require(len(blocks) == len(exports), "incomplete cycle")
+    for n, event in enumerate(blocks):
+        k = event["name"]
+        x, y, w, h, scale = event["area"]
+        width, height = (8000, 12000) if large[k]["orientation"] == 6 else (12000, 8000)
+        require(k == list(large)[n % 4] and 0 <= x <= width//2 < x+w <= width
+                and 0 <= y <= height//2 < y+h <= height and scale == 1, "missing cursor region")
+    expected = photos[next(e["index"] for e in reversed(activity) if e["event"] == "flip")]["rgb"]
+    with Image.open(folder/"mixed.png") as image:
+        require(image.format == "PNG" and image.size == (1920, 1080), "final capture geometry")
+        pixel = image.convert("RGB").getpixel((960, 540))
+        stripe = image.crop((610, 540, 665, 541)).convert("L").tobytes()
+        require(all(abs(a-b) <= 4 for a, b in zip(pixel, expected)) and statistics.pstdev(stripe) >= 15,
+                "incorrect final display or preview")
+    return dict(exports=len(exports), pixels_per_export=640*960, large=dict(Counter(e["name"] for e in blocks)))
+
+
+def journey_checks(folder, result, manifest):
+    activity = rows(folder/"activity.jsonl")
+    samples = rows(folder/"resources.jsonl")
+    events = read(folder/"events.json")
+    require([r["event"] for r in events] == ["setup", "mixed", "mixed", "finished"]
+            and events[1].get("screenshot") and events[0]["pid"] > 0
+            and read(folder/"installed.json") == {"source": result["source"],
+                                                  "version": result["package"].split()[1]}, "installed run identity")
+    screenshots(folder, events)
+    counters(activity)
+    settings = read(folder/"XDG_CONFIG_HOME/sky-gallery/settings.json")
+    require("video" not in settings["features"] and {"qoi", "jpeg", "png"} <= set(settings["formats"]),
+            "module choices not restored")
+    return dict(release=release_state(activity), coverage=minute_samples(samples, activity, result["mixed"]),
+                comparable=comparable_windows(samples, result["mixed"]),
+                images=image_checks(folder, activity, read(folder/"inputs.json"), manifest))
+
+
+def driver(log, setup, names, result):
+    lines = log.splitlines()
+    require(lines[-1] == "qualification-exit=0" and lines[2] == setup["boot"]
+            and re.fullmatch("driver=[1-9][0-9]*", lines[1]) and lines[1] != "driver="+str(setup["pid"]),
+            "missing successful driver exit or changed boot")
+    for n, tool in enumerate(TOOLS, 3):
+        require(lines[n] == digest(ROOT/"tools"/tool)+"  tools/"+tool, "different test driver "+tool)
+    checks = re.findall(r"^(sky-gallery(?:-[a-z]+)?): ([1-9][0-9]*) total files, 0 altered files$", log, re.M)
+    require(len(checks) == 2*len(names) and set(dict(checks)) == names
+            and checks[:len(names)] == checks[len(names):], "package integrity before and after")
+    require("Traceback (most recent call last)" not in log and "AssertionError" not in log
+            and json.loads(log[log.rindex('\n{\n')+1:log.rindex('\n}\n')+2]) == result,
+            "endurance report differs from driver")
+    def stamp(s):
+        return datetime.strptime(s, "%a %b %d %H:%M:%S UTC %Y").replace(tzinfo=timezone.utc).timestamp()
+    start, end = stamp(lines[0]), stamp(lines[-2])
+    require(end > start and abs((end-start)-result["mixed"]["seconds"]) < 180, "wall clock duration")
+    return start, end
+
+
+def host_samples(path, start, end, setup, sample_hash):
+    cfg = read(path/"host.json")
+    guest = (path/"guest.txt").read_text()
+    require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
+            and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and setup["boot"] in guest
+            and setup["source"] in guest and setup["memory"] in guest and sample_hash in guest
+            and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608
+            and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
+            "dedicated guest and installed files")
+    with (path/"host.csv").open(encoding="utf-8-sig") as stream:
+        samples = list(csv.DictReader(stream))
+    times = [datetime.fromisoformat(s["UTC"]).timestamp() for s in samples]
+    require(len(samples) >= 480 and times[0] <= start+30 and times[-1] >= end-30
+            and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:]))
+            and all(0 <= int(s["Load"]) <= 100 and int(s["VMBytes"]) > 0 for s in samples)
+            and all(float(b["CPUSeconds"]) >= float(a["CPUSeconds"]) for a, b in zip(samples, samples[1:]))
+            and float(samples[-1]["CPUSeconds"]) > float(samples[0]["CPUSeconds"]), "host monitoring span")
+    return dict(samples=len(samples), cpu=stats(int(s["Load"]) for s in samples),
+                free_disk_min=min(int(s["SpaceE"]) for s in samples),
+                free_commit_min=min(int(s["FreeCommitMB"]) for s in samples),
+                max_gap=round(max(b-a for a, b in zip(times, times[1:])), 3))
+
+
+def review(root, build, run, bench, reviewed=False):
+    require(all(re.fullmatch("[a-z0-9-]+", part) for part in (run, bench)), "run")
+    ref, commit, version, _, _, suffix = verified_build(root, build)
+    names = {name.removesuffix(suffix) for name in read(root/"logs"/f"pkg-audit-{build}.log")["packages"]}
+    evidence = root/"evidence"
+    name = "soak-full-"+run
+    base = evidence/name
+    session(base)
+    folder = base/"journey"
+    result = recheck(folder)
+    require(result == read(folder/"report.json") and result["source"] == commit and result["pilot"] is False
+            and result["package"] == "sky-gallery "+version and len(names) == 13
+            and read(folder/"packages-before.json")["packages"] == dict.fromkeys(names, version),
+            "cross-build data or report discrepancy")
+    setup = read(folder/"events.json")[0]
+    first = rows(folder/"activity.jsonl")[0]
+    require((first["seconds"], first["target"], first["interval"]) == (28800, 11520, 120),
+            "different qualification parameters")
+    manifest = evidence/("bench-real-"+bench+"-gallery")/"journey/manifest.json"
+    extra = journey_checks(folder, result, read(manifest))
+    start, end = driver((root/"logs"/(name+".log")).read_text(), setup, names, result)
+    extra["host"] = host_samples(evidence/("soak-host-"+run), start, end, setup, digest(manifest))
+    combined = result | extra
+    if not reviewed:
+        return combined
+    life, usage = result["mixed"], result["resources"]
+    path = name+"/journey/"
+    rows_out = {
+        "M2-14": [ref, f"视频组件在 {usage['samples']} 次采样中始终已安装且未启用，清单和包事务记录未变 · "
+                  +path+"resources.jsonl", "通过", "独立检查运行前后 13 包完整性及个人设置"],
+        "PERF-08": [ref, f"单次连续 {life['seconds']:.2f} 秒，{life['flips']} 次切换、{life['cycles']} 轮混合操作，"
+                    f"{extra['coverage']['minute_count']} 整分钟有采样，导出逐像素一致，空闲释放 · "
+                    +path+"report.json", "通过", "已人工复核各时段稳定负载趋势及宿主日志，详见测试报告"],
+    }
+    render(rows_out)
+    return rows_out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("build")
+    parser.add_argument("run")
+    parser.add_argument("bench")
+    parser.add_argument("--reviewed", action="store_true",
+                        help="Emit rows only after reviewing all periods, host and guest logs, and the final screen.")
+    args = parser.parse_args()
+    print(json.dumps(review(args.root, args.build, args.run, args.bench, args.reviewed), ensure_ascii=False, indent=2))

@@ -298,3 +298,5 @@ JPEG 质量 18 和 96 的输出分别为 8835、64324 字节，RGB 平均绝对�
 取原提交的全新源码，独立重算 13 份包摘要和内容，结果同 `logs/pkg-audit-25.log`。13 份 .BUILDINFO 中的已安装清单、PKGBUILD 摘要和时间戳一致，构建时机器上有前一批 Gallery。原包的重新检查与清空已安装 Gallery 后的独立重建分开记录。
 
 较早的 Arch 数据库中 FFmpeg 为 `2:9.1-3`，实际构建使用 `2:9.1-4`，首次比对拒绝该快照。保留旧资料，另取 [Arch 镜像](https://geo.mirror.pkgbuild.com/) 的 core 和 extra 成对复核，41 项依赖或后端全部匹配。三次只读目录检查使用的 13 项系统依赖摘要在两组快照中相同。两次独立复核的 BUILD.json 一致，见 `delivery-inputs-25a`、`delivery-inputs-25b`。[依赖锁定表](DEPENDENCY_LOCK.md) 列明包声明和分发条件。未指定项目发行许可。
+
+独立长稳复核器另对 `soak-pilot-25a` 重新读取了六份 640 × 960 输出并核对旋转后的全部像素、实际大图视区、最后一帧与释放回执。22 例缺项或错误记录都被拒绝，详见 `logs/negative-soak-25a.txt`。这只验证审核流程，不构成正式长稳通过记录。
