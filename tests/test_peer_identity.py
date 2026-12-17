@@ -1,7 +1,10 @@
 """Keep peer versions, execution evidence and original package identities together."""
 from copy import deepcopy
+import hashlib
+import io
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -47,14 +50,16 @@ class DesktopPair(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/"versions.txt").write_text("".join(f"{k} {v}\n" for k, v in self.versions.items()))
-            packages = client_inputs(self.current)
             metadata = [None, self.stamp["source"], self.current, "", root, "-test"]
-            with (patch.object(peers, "digest", side_effect=[p[-1] for p in packages]),
-                  patch.object(peers, "verified_build", return_value=metadata),
+            audit = {"sky-gallery-test": "c"*64}
+            with (patch.object(peers, "verified_archives", return_value=(metadata, audit)),
                   patch.object(peers, "binary_digest", return_value="e"*64) as binaries,
                   self.assertRaises(FileNotFoundError)):
                 peers.check_clients(root, root, self.stamp, self.events, root/"versions.txt")
             self.assertEqual(binaries.call_count, 3)
+            expected = {name: sha for _, name, _, sha in client_inputs(self.current)}
+            expected["sky-gallery"] = audit["sky-gallery-test"]
+            self.assertEqual({call.args[1]: call.args[2] for call in binaries.call_args_list}, expected)
 
     def test_untimed_or_changed_binaries_cannot_certify_a_session(self):
         def check(a, b):
@@ -64,6 +69,7 @@ class DesktopPair(unittest.TestCase):
         for view, update in (
             ("before", {"ns": 123}), ("after", {"ns": 456}), ("after", {"boot": "0"*36}),
             ("before", {"source": "b"*40}), ("after", {"harbor": "c"*40}),
+            ("before", {"ns": True}), ("after", {"ns": float("inf")}),
             ("before", {"owners": self.data["owners"] | {"sky-mirror": "sky-harbor"}}),
             ("after", {"binaries": self.hashes | {"sky-gallery": "d"*64}}),
             ("before", {"versions": self.versions | {"sky-harbor": "old"}}),
@@ -75,3 +81,33 @@ class DesktopPair(unittest.TestCase):
             wrong = self.data[key] | {"sky-harbor": "bad"}
             with self.assertRaises(ValueError):
                 check(self.before | {key: wrong}, self.after | {key: wrong})
+
+
+class PackageRead(unittest.TestCase):
+    @staticmethod
+    def small_archive(body):
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as archive:
+            item = tarfile.TarInfo("usr/bin/sky-harbor")
+            item.mode, item.size = 0o755, len(body)
+            archive.addfile(item, io.BytesIO(body))
+        return raw.getvalue()
+
+    def test_decoder_receives_only_the_bytes_that_were_approved(self):
+        original = self.small_archive(b"approved")
+        replacement = self.small_archive(b"different")
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)/"package"
+            package.write_bytes(original)
+            approved = hashlib.sha256(original).hexdigest()
+
+            def decode(argv, **options):
+                package.write_bytes(replacement)
+                return options["input"] if "input" in options else Path(argv[-1]).read_bytes()
+
+            with patch.object(peers.sp, "check_output", side_effect=decode) as decoder:
+                self.assertEqual(peers.binary_digest(package, "sky-harbor", approved),
+                                 hashlib.sha256(b"approved").hexdigest())
+                with self.assertRaises(ValueError):
+                    peers.binary_digest(package, "sky-harbor", approved)
+                decoder.assert_called_once()

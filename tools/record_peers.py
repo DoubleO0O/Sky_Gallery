@@ -12,7 +12,7 @@ import uuid
 from PIL import Image
 
 from acceptance import render
-from record_modules import digest, read, require, screenshots, verified_build
+from record_modules import approved_bytes, digest, read, require, screenshots, verified_archives, verified_build
 from record_open import ordered
 from record_ui import session
 
@@ -46,7 +46,9 @@ def version_rows(lines, version):
 
 
 def verify_receipts(before, after, stamp, events, versions, hashes):
-    require(before["ns"] < events[0]["ns"] < events[-1]["ns"] < after["ns"], "peer receipt order")
+    times = [before["ns"], *(e["ns"] for e in events), after["ns"]]
+    require(len(events) >= 2 and all(type(t) is int and t > 0 for t in times)
+            and all(a < b for a, b in zip(times, times[1:])), "peer receipt order")
     boot = before["boot"]
     require(str(uuid.UUID(boot)) == boot, "invalid client boot")
     expected = dict(versions=versions, owners={name: name for name in versions}, binaries=hashes,
@@ -55,9 +57,9 @@ def verify_receipts(before, after, stamp, events, versions, hashes):
         require(row == dict(expected, ns=row["ns"]), "peer installation changed")
 
 
-def binary_digest(path, name):
-    # This is called only on archives whose complete hash has been checked.
-    raw = sp.check_output(["zstd", "-dc", "--", path], timeout=30)
+def binary_digest(path, name, approved):
+    compressed = approved_bytes(path, approved, 32*1024**2)
+    raw = sp.check_output(["zstd", "-dc"], input=compressed, timeout=30)
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
         member, = [m for m in archive if m.name == "usr/bin/"+name]
         require(member.isreg() and member.mode == 0o755 and member.uid == member.gid == 0
@@ -69,19 +71,22 @@ def check_clients(root, folder, stamp, events, version_file):
     version = stamp["version"]
     versions = version_rows(version_file.read_text().splitlines(), version)
     inputs = client_inputs(version)
-    paths = {}
+    archives = {}
     for series, name, ver, sha in inputs:
         package = root/"integration"/("inputs-"+series)/(name+"-"+ver+"-x86_64.pkg.tar.zst")
-        require(not package.is_symlink() and digest(package) == sha, "peer archive")
-        paths[name] = package
+        archives[name] = (package, sha)
     build = version.rsplit("-", 1)[1]
     if int(build) in PREVIOUS:
         # Only the explicitly listed historical runs predate binary receipts.
+        for package, sha in archives.values():
+            approved_bytes(package, sha, 32*1024**2)
         return
-    _, commit, installed, _, packages, suffix = verified_build(root, build)
+    identity, checksums = verified_archives(root, build)
+    _, commit, installed, _, packages, suffix = identity
     require(stamp["source"] == commit and installed == version, "unmatched viewer")
-    paths["sky-gallery"] = packages/("sky-gallery"+suffix)
-    hashes = {name: binary_digest(path, name) for name, path in paths.items()}
+    core = "sky-gallery"+suffix
+    archives["sky-gallery"] = (packages/core, checksums[core])
+    hashes = {name: binary_digest(path, name, sha) for name, (path, sha) in archives.items()}
     before, after = (read(folder/("clients-"+phase+".json")) for phase in ("before", "after"))
     verify_receipts(before, after, stamp, events, versions, hashes)
 

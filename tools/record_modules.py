@@ -34,17 +34,20 @@ def read(path):
     return decode(path.read_text(encoding="utf-8"))
 
 
-def approved_input(path, approved):
-    """Hash and decode the same bytes. Never reopen a pathname after approval."""
-    limit = 256*1024
+def approved_bytes(path, approved, limit):
+    """Return only the bytes covered by the supplied digest."""
     require(re.fullmatch("[0-9a-f]{64}", approved) and path.absolute() == path.resolve()
-            and path.is_file(), "expected approved build metadata")
+            and path.is_file(), "expected approved input")
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
         info = os.fstat(stream.fileno())
-        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, "invalid build metadata")
+        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, "invalid approved input")
         raw = stream.read(limit+1)
-    require(len(raw) == info.st_size and hashlib.sha256(raw).hexdigest() == approved, "untrusted build metadata")
-    data = decode(raw)
+    require(len(raw) == info.st_size and hashlib.sha256(raw).hexdigest() == approved, "untrusted input")
+    return raw
+
+
+def approved_input(path, approved):
+    data = decode(approved_bytes(path, approved, 256*1024))
     manifest(data)
     return data
 
@@ -145,7 +148,8 @@ def variant_results(build, folder, records, path, add):
     add("F0-12", "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整", path)
 
 
-def verified_build(root, build, *, expected_packages=None):
+def verified_archives(root, build, *, expected_packages=None):
+    """Keep the complete package hashes with the identity derived from that same audit."""
     require(re.fullmatch(r"[0-9]+", build), "build")
     audit = read(root / "logs" / f"pkg-audit-{build}.log")
     commit, version = audit["commit"], audit["version"]
@@ -162,7 +166,12 @@ def verified_build(root, build, *, expected_packages=None):
                 and digest(artifacts / name) == sha, "package hash")
     core, extra = packages["sky-gallery" + suffix], packages["sky-gallery-extra" + suffix]
     ref = f"{commit[:10]} / {version} / {core[:12]} / {extra[:12]}"
-    return ref, commit, version, extra, artifacts, suffix
+    return (ref, commit, version, extra, artifacts, suffix), packages
+
+
+def verified_build(root, build, *, expected_packages=None):
+    identity, _ = verified_archives(root, build, expected_packages=expected_packages)
+    return identity
 
 
 def original_packages(root, number, proof, approved):
