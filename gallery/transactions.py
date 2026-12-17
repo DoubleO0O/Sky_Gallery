@@ -60,11 +60,23 @@ class Failure(Exception):
         if self.code in ("M-DEPEND", "M-CONFLICT") and isinstance(constraint, str) and DEPENDENCY.fullmatch(constraint):
             self.details["dependency"] = constraint
 
+    def rollback_blocked(self, confirmed):
+        self.details["recovery"] = "rollback-blocked" if confirmed else "rollback-unknown"
+
+    @property
+    def advice(self):
+        message = MESSAGES[self.code]
+        if self.details.get("recovery") == "rollback-blocked":
+            message += "回退未完成，组件仍已安装且验图失败。请重新检测，选择修复或重试卸载。"
+        elif self.details.get("recovery") == "rollback-unknown":
+            message += "无法确认回退结果。请重新检测组件和依赖，再决定是否修复或重试。"
+        return message
+
     def public(self, key, stage):
         return json.dumps({"module": key if key in MODULES else "unknown",
                            "stage": stage if stage in STATES else "检查",
                            "code": self.code, "details": self.details,
-                           "next": MESSAGES[self.code]}, ensure_ascii=False)
+                           "next": self.advice}, ensure_ascii=False)
 
 
 def classify(error):

@@ -69,7 +69,8 @@ def parse(data):
         if set(raw) == {"module", "action"} and raw["module"] in MODULES and raw["action"] in ("install", "remove"):
             return Outcome("legacy", raw["module"], raw["action"])
         rec = Record(**raw)
-        if (raw.get("schema") != 2 or rec.key not in MODULES or rec.action not in ("install", "remove")
+        if (raw.get("schema") != 2 or rec.key not in MODULES or rec.action not in ("install", "remove", "rollback")
+                or (rec.action == "rollback" and not rec.previous)
                 or rec.stage not in (*STATES, "检查") or bool(rec.target) != (rec.action == "install")
                 or not all(re.fullmatch(r"[a-zA-Z0-9._+:-]{0,100}", value)
                            for value in (rec.previous, rec.target))):
@@ -110,13 +111,16 @@ class Journal:
         finally:
             os.close(fd)
 
-    def begin(self, plan, previous):
+    def begin(self, plan, previous, *, rollback=False):
         target = ""
         if plan.action == "install":
             target = next((p.version for p in plan.packages if p.name == MODULES[plan.key].package), "")
             if not target:
                 raise Failure("M-CHANGED")
-        self.write(Record(plan.key, plan.action, "检查", previous, target))
+        # A rollback is still an explicit, confirmed removal. This label is
+        # only for crash recovery and is never a command sent to the helper.
+        action = "rollback" if rollback and plan.action == "remove" else plan.action
+        self.write(Record(plan.key, action, "检查", previous, target))
 
     def write(self, record):
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -149,9 +153,16 @@ class Journal:
     def decide(self, record, version, verify):
         if isinstance(record, Outcome):
             return record
-        if record.action == "remove":
+        if record.action in ("remove", "rollback"):
             status = ("removed" if not version else
                       "unchanged" if version == record.previous else "changed")
+            if record.action == "rollback" and status == "unchanged":
+                try:
+                    verify(record.key)
+                except Failure as exc:
+                    if exc.code != "M-LOADER":
+                        raise
+                    status = "broken"
         elif version == record.target:
             try:
                 verify(record.key)

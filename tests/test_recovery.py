@@ -9,7 +9,7 @@ from unittest.mock import patch
 from gallery.formats import Inventory
 from gallery.modules import Registry
 from gallery.recovery import Outcome
-from gallery.transactions import Failure, Package, Plan
+from gallery.transactions import Control, Failure, Package, Plan
 
 
 class Recovery(unittest.TestCase):
@@ -103,6 +103,112 @@ class Recovery(unittest.TestCase):
         self.assertTrue(self.record.exists())
         with patch.object(Registry, "verify"):
             self.assertEqual(self.registry().reconcile().status, "verified")
+
+    def test_rollback_refusal_preserves_the_original_failed_install_across_restart(self):
+        for code in ("M-AUTH", "M-LOCK", "M-CANCEL", "M-INPUT", "M-HASH"):
+            with self.subTest(code=code), patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+                self.install()
+                registry = self.registry()
+                registry.journal.begin(self.plan, "")
+                registry.journal.progress("验证中")
+                registry.recovery = registry.reconcile()
+                original = self.record.read_bytes()
+                plan = Plan("extra", "remove", (), previous=self.version)
+
+                def refuse(_plan, control, report, helper):
+                    if code != "M-CANCEL":
+                        control.authorize()
+                        report("等待授权", 0, 0)
+                    raise Failure(code)
+
+                with patch("gallery.transactions.transact", side_effect=refuse):
+                    with self.assertRaisesRegex(Failure, code):
+                        registry.perform(plan, Control(), lambda *_: None)
+                self.assertTrue(self.record.exists(), code)
+                self.assertEqual(self.record.read_bytes(), original)
+                with patch("gallery.transactions.transact") as replay:
+                    self.assertEqual(self.registry().reconcile(), registry.recovery)
+                    replay.assert_not_called()
+
+    def test_rollback_observes_the_real_package_after_an_uncertain_exit(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        plan = Plan("extra", "remove", (), previous=self.version)
+
+        def interrupted(_plan, control, report, helper):
+            control.authorize()
+            report("卸载中", 0, 0)
+            raise Failure("M-UNKNOWN")
+
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            registry.recovery = registry.reconcile()
+            with patch("gallery.transactions.transact", side_effect=interrupted):
+                with self.assertRaises(Failure) as caught:
+                    registry.perform(plan, Control(), lambda *_: None)
+            self.assertIn("无法确认回退结果", caught.exception.advice)
+            self.assertNotIn("仍已安装", caught.exception.advice)
+            self.assertEqual(self.registry().reconcile().status, "broken")
+            self.assertTrue(self.record.exists())
+        self.path.unlink()
+        self.sample.unlink()
+        with patch("gallery.transactions.transact") as replay:
+            self.assertEqual(self.registry().reconcile().status, "removed")
+            replay.assert_not_called()
+        self.assertFalse(self.record.exists())
+
+    def test_rollback_reports_a_confirmed_residual_only_after_rechecking_it(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        plan = Plan("extra", "remove", (), previous=self.version)
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            registry.recovery = registry.reconcile()
+            for changed in (False, True):
+                def refuse(_plan, control, report, helper):
+                    control.authorize()
+                    if changed:
+                        self.install("2.0-1")
+                    raise Failure("M-AUTH")
+
+                with patch("gallery.transactions.transact", side_effect=refuse):
+                    with self.assertRaises(Failure) as caught:
+                        registry.perform(plan, Control(), lambda *_: None)
+                public = json.loads(caught.exception.public("extra", "等待授权"))
+                expected = "rollback-unknown" if changed else "rollback-blocked"
+                self.assertEqual(public["details"], {"recovery": expected})
+                self.assertEqual("仍已安装" in public["next"], not changed)
+                self.assertIn("修复", public["next"])
+                self.assertNotIn(self.version, str(public))
+                self.assertNotIn(str(self.root), str(public))
+        self.assertEqual(self.registry().reconcile().status, "changed")
+
+    def test_rollback_of_an_upgrade_is_not_a_removal(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, "1.0.0-1")
+        plan = Plan("extra", "remove", (), previous=self.version)
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            registry.recovery = registry.reconcile()
+            with patch("gallery.transactions.transact", side_effect=Failure("M-AUTH")):
+                with self.assertRaises(Failure) as caught:
+                    registry.perform(plan, Control(), lambda *_: None)
+            self.assertNotIn("回退", caught.exception.advice)
+            self.assertEqual(registry.journal.read().previous, "1.0.0-1")
+
+    def test_rollback_never_replaces_a_different_pending_module(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            registry.recovery = registry.reconcile()
+            original = self.record.read_bytes()
+            package = replace(self.package, name="sky-gallery-raster")
+            with patch("gallery.transactions.transact") as tx:
+                with self.assertRaisesRegex(Failure, "M-RESTART"):
+                    registry.perform(Plan("raster", "install", (package,)), Control(), lambda *_: None)
+                tx.assert_not_called()
+            self.assertEqual(self.record.read_bytes(), original)
 
     def test_copyable_recovery_reports_the_outcome_and_safe_next_step(self):
         for status, code, text in (("retry", "M-RESTART", "手动重试"), ("verified", "M-RESTART", "验证通过"),

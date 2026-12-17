@@ -2,7 +2,7 @@
 from concurrent.futures import CancelledError
 from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note, Dialog, on
 from .formats import CORE_DEPENDENCIES, FORMATS, LEVELS, MODULES, choices, plan_modules, preset
-from .transactions import Control, Failure, MESSAGES, classify, resolve
+from .transactions import Control, Failure, classify, resolve
 
 
 def size(n):
@@ -518,7 +518,7 @@ class Modules(Dialog):
         self.sync()
         self.copy.set_visible(True)
         self.retry.set_visible(True)
-        text = f"{MODULES[key].title} · {self.stage} · {error.code}  {MESSAGES[error.code]}"
+        text = f"{MODULES[key].title} · {self.stage} · {error.code}  {error.advice}"
         if "short" in error.details:
             d = error.details
             text += f"  需要 {size(d['required'])}，可用 {size(d['free'])}，差 {size(d['short'])}。"

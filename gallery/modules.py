@@ -170,11 +170,14 @@ class Registry:
             before = self.snapshot()
             if before.installed.get(plan.key, "") != plan.previous:
                 raise Failure("M-CHANGED")
+            rollback = False
             if pending:
                 previous = self.inspect(pending, before)
-                if (previous.status != "broken" or not self.recovery or previous != self.recovery):
+                if previous.status != "broken" or previous != self.recovery or pending.key != plan.key:
                     raise Failure("M-RESTART")
-            self.journal.begin(plan, before.installed.get(plan.key, ""))
+                rollback = plan.action == "remove" and (
+                    pending.action == "rollback" or (pending.action == "install" and not pending.previous))
+            self.journal.begin(plan, plan.previous, rollback=rollback)
             log_failed = False
 
             def advance(stage, amount, rate):
@@ -191,8 +194,21 @@ class Registry:
             try:
                 transact(plan, control, advance, helper)
             except Failure as exc:
-                if not control.committed or exc.code in ("M-AUTH", "M-INPUT", "M-SIGN", "M-HASH"):
+                refused = not control.committed or exc.code in ("M-AUTH", "M-INPUT", "M-SIGN", "M-HASH", "M-LOCK")
+                if refused and pending:
+                    # A rejected retry must not erase the original failed probe.
+                    self.journal.write(pending)
+                elif refused:
                     self.journal.finish()
+                if rollback:
+                    confirmed = False
+                    if refused:
+                        try:
+                            confirmed = self.inspect(pending, self.snapshot()) == previous
+                        except (Failure, OSError):
+                            # A live package lock can block verification too.
+                            pass
+                    exc.rollback_blocked(confirmed)
                 raise
             fresh = self.snapshot()
             result = self.inspect(self.journal.record, fresh)
