@@ -23,7 +23,7 @@ REMOVE = "sudo pacman -R sky-gallery-raster sky-gallery"
 CHECK = "sha256sum -c SHA256SUMS"
 RECHECK = "(cd packages && sha256sum -c packages.sha256)"
 CONDITION = "开发候选，未通过稳定版验收。请在隔离桌面使用样图或副本，请勿覆盖原图。"
-OLDER = "没有可信且安全的旧包时请暂停回退。0.1.0-25 及更早开发批次有并发覆盖风险，只能在隔离测试机上用样图演练读取。"
+OLDER = "没有可信且安全的旧包时请暂停回退。0.1.0-25 及更早开发批次有并发覆盖、误改名和误回收风险，只能在隔离测试机上用样图演练读取。"
 
 
 def names():

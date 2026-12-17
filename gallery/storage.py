@@ -73,13 +73,24 @@ def _path(value):
 
 
 @contextmanager
-def _directory(path):
+def _directory(path, *, create=False):
     """Do not follow symlinks, including in parents of a writable filename."""
+    if path.anchor != "/" or ".." in path.parts:
+        raise SaveError("WRITE-UNSAFE")
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | os.O_CLOEXEC
     fd = os.open("/", flags)
     try:
         for part in path.parts[1:]:
-            child = os.open(part, flags, dir_fd=fd)
+            try:
+                child = os.open(part, flags, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    raise
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=fd)
+                except FileExistsError:
+                    pass
+                child = os.open(part, flags, dir_fd=fd)
             os.close(fd)
             fd = child
         yield fd
@@ -417,20 +428,12 @@ def safe_rename(source, target, expected):
         raise _error(error) from None
 
 
-def checked_trash(path, expected, trash=None):
+def checked_trash(path, expected):
+    from .trash import recycle
     path = _path(path)
-    if trash is None:
-        from gi.repository import Gio, GLib
-
-        def trash(p):
-            try:
-                return Gio.File.new_for_path(os.fspath(p)).trash(None)
-            except GLib.Error:
-                return False
     try:
-        with _original(path, expected):
-            if not trash(path):
-                raise SaveError("WRITE-TRASH")
+        with _original(path, expected) as (directory, fd, original):
+            recycle(path, directory, fd, original)
     except OSError as error:
         raise _error(error) from None
 

@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import re
+from datetime import datetime
+from urllib.parse import unquote
 
 from PIL import Image
 
@@ -90,6 +92,15 @@ def filesystem(root, stamp):
             "interrupted overwrite evidence")
     trash = root/"profile/Trash"
     info = trash/"info/不可丢失.png.trashinfo"
+    header, path, date = info.read_text().splitlines()
+    original_path = Path(unquote(path.removeprefix("Path="), errors="strict"))
+    require(header == "[Trash Info]" and path.startswith("Path=") and original_path.is_absolute()
+            and original_path.parts[-3:] == ("runs", root.name, "不可丢失.png")
+            and ".." not in original_path.parts, "trash original path")
+    datetime.strptime(date, "DeletionDate=%Y-%m-%dT%H:%M:%S")
+    if int(stamp["version"].rsplit("-", 1)[-1]) >= 26:
+        require(events["trash"]["original"] == original_path.name
+                and events["trash"]["inode_preserved"] is True, "trash file identity")
     require(events["trash"]["recoverable"] and digest(info) == events["trash"]["metadata"]
             and "[Trash Info]" in info.read_text() and digest(trash/"files/不可丢失.png") == digest(original)
             and (root/"profile/saved-barrier").read_bytes() == b"occupied", "trash evidence")
@@ -130,8 +141,8 @@ def review(root, build, run, service):
         "SAFE-01": "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整",
         "SAFE-05": "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变",
         "SAFE-07": "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本",
-        "SAFE-10": "在独立数据目录调用实际 GIO 回收站，核对恢复信息及文件摘要",
-        "SAFE-11": "回收站路径被占用，GIO 失败后停止，原件及占位文件均未变",
+        "SAFE-10": "核对独立桌面回收站中的原路径、删除日期、恢复信息和文件摘要",
+        "SAFE-11": "回收站路径被占用，停止操作，原件及占位文件均未变",
         "SAFE-12": "输入和输出链接均被拒绝，无关图片未变",
     })
     add(path, {"U6-12": "卸载后四星和收藏保留，离线项默认隐藏",

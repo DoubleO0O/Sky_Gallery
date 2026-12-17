@@ -112,8 +112,8 @@ export(path, path, draft, replace_source=True, before_commit=lambda: os._exit(17
     check((recovered.width, recovered.height) == (1000, 1200), "residual is not the intended export")
     record("interrupted", exit=17, unchanged=True, residual=digest(leftover), rotated=[1000, 1200])
 
-    # A regular file at the user's would-be Trash directory makes GIO's real
-    # trash operation unavailable without touching any system-wide location.
+    # A regular file at the user's would-be Trash directory makes trash
+    # unavailable without touching any system-wide location.
     barrier = data/"Trash"
     barrier.write_bytes(b"occupied")
     refuse("trash-unavailable", "WRITE-TRASH", lambda: checked_trash(source, frame.identity))
@@ -123,7 +123,9 @@ export(path, path, draft, replace_source=True, before_commit=lambda: os._exit(17
     saved = data/"Trash/files"/source.name
     info = data/"Trash/info"/(source.name+".trashinfo")
     check(not source.exists() and digest(saved) == original and info.is_file(), "no recoverable trash entry")
-    record("trash", recoverable=True, metadata=digest(info))
+    record("trash", recoverable=True, metadata=digest(info), original=source.name,
+           inode_preserved=os.path.samestat(saved.stat(), saved.lstat()) and
+           (saved.stat().st_dev, saved.stat().st_ino) == frame.identity[:2])
     record("finished", status=0)
 
 

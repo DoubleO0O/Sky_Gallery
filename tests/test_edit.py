@@ -316,8 +316,8 @@ export(p, p, decode(p), replace_source=True, before_commit=lambda: os._exit(17))
         self.assertEqual(sha(result.row.target), self.initial)
 
     def test_no_trash_never_falls_back_to_unlink(self):
-        with self.assertRaises(SaveError):
-            checked_trash(self.src, self.frame.identity, lambda _: False)
+        with patch("gallery.trash.permitted", return_value=False), self.assertRaises(SaveError):
+            checked_trash(self.src, self.frame.identity)
         self.unchanged()
         with self.assertRaises(SaveError):
             safe_rename(self.src, self.root/"new.png", (0,)*5)
