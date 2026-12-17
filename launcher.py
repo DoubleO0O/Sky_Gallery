@@ -13,4 +13,4 @@ if __name__ == "__main__":
     metrics.emit("python")
     from gallery.app import Gallery
     metrics.emit("imports")
-    raise SystemExit(Gallery().run(desktop_arguments(sys.argv)))
+    raise SystemExit(Gallery().run_local(desktop_arguments(sys.argv)))

@@ -225,7 +225,7 @@ class Journey:
                 return False
         sys.excepthook = failure
         self.GLib.timeout_add(50, advance)
-        status = self.app.run(["gallery-test", *map(str, self.paths)])
+        status = self.app.run_local(["gallery-test", *map(str, self.paths)])
         check(self.finished and not self.failed and status == 0, "journey did not finish")
         self.record("finished", status=status)
 

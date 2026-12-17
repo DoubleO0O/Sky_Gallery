@@ -2,7 +2,7 @@
 from pathlib import Path
 import threading
 
-from . import exchange, metrics
+from . import exchange, metrics, session_bus
 from .gtk import Gio, GLib, button, confirm
 
 
@@ -170,13 +170,28 @@ class Desktop:
         file = view.current
         expected = view.stamps.get(file) or ",".join(map(str, win.canvas.frame.identity))
 
-        def send(valid):
-            bus = win.app.get_dbus_connection()
-            if not valid:
-                win.notify_user("文件已移动、离线或被替换，请核对原图")
-                return
+        manager = "org.freedesktop.FileManager1"
+
+        def verify(cancel, _progress):
+            if not exchange.same_file(file, expected):
+                return None, None
+            try:
+                bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+                with session_bus.pinned(bus, manager) as (owner, _pid, poll):
+                    if cancel.is_set() or not exchange.same_file(file, expected):
+                        return None, None
+                    if session_bus.current(bus, manager, owner, poll):
+                        return bus, owner
+            except session_bus.ERRORS:
+                pass
+            return None, ""
+
+        def send(result):
+            bus, owner = result
             if not bus:
-                win.notify_user("文件管理器离线，原列表已保留")
+                metrics.emit("reveal", accepted=False)
+                win.notify_user("文件已移动、离线或被替换，请核对原图" if owner is None else
+                                "文件管理器离线或无法确认属于本次登录，未发送路径，原列表已保留")
                 return
             self.transfer = pending = Gio.Cancellable()
 
@@ -187,16 +202,17 @@ class Desktop:
                 try:
                     connection.call_finish(result)
                 except GLib.Error:
+                    metrics.emit("reveal", accepted=False)
                     if win.alive:
                         win.notify_user("文件管理器未响应，原列表已保留")
                 else:
                     metrics.emit("reveal", accepted=True)
             uri = Gio.File.new_for_path(str(file)).get_uri()
-            bus.call("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                     "org.freedesktop.FileManager1", "ShowItems", GLib.Variant("(ass)", ([uri], "")),
-                     GLib.VariantType.new("()"), Gio.DBusCallFlags.NONE, 4000, pending, completed)
+            bus.call(owner, "/org/freedesktop/FileManager1", manager, "ShowItems",
+                     GLib.Variant("(ass)", ([uri], "")), GLib.VariantType.new("()"),
+                     session_bus.NO_START, 4000, pending, completed)
 
-        self.work(lambda *_: exchange.same_file(file, expected), send)
+        self.work(verify, send)
 
     def toggle_follow(self):
         if self.observer:

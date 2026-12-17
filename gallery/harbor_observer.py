@@ -25,27 +25,15 @@ def observe():
     import gi
     gi.require_version("Atspi", "2.0")
     from gi.repository import Atspi, Gio, GLib
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from session_bus import credentials, login, query
 
     salt = sys.stdin.buffer.read(32)
     ensure(len(salt) == 32)
     session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    system = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-
-    def call(bus, destination, path, interface, action, signature, param, reply):
-        return bus.call_sync(destination, path, interface, action, GLib.Variant(signature, (param,)),
-                             GLib.VariantType.new(reply), Gio.DBusCallFlags.NO_AUTO_START, 1000, None).unpack()[0]
-
-    def query(action, name, result="(s)"):
-        return call(session, DBUS, "/org/freedesktop/DBus", DBUS, action, "(s)", name, result)
-
-    def login(pid):
-        return call(system, "org.freedesktop.login1", "/org/freedesktop/login1",
-                    "org.freedesktop.login1.Manager", "GetSessionByPID", "(u)", pid, "(o)")
-
-    owner = query("GetNameOwner", HARBOR)
-    ensure(owner.startswith(":") and query("GetConnectionUnixUser", owner, "(u)") == os.getuid())
-    pid = query("GetConnectionUnixProcessID", owner, "(u)")
-    handle = os.pidfd_open(pid)
+    owner = query(session, "GetNameOwner", HARBOR)
+    ensure(Gio.dbus_is_unique_name(owner))
+    pid, handle = credentials(session, owner)
     poll = select.poll()
     poll.register(handle, select.POLLIN)
     poll.register(0, select.POLLHUP)
@@ -64,7 +52,7 @@ def observe():
             break
     ensure(app and app.get_name() == "sky-harbor")
     endpoint = app.app.bus_name
-    ensure(endpoint.startswith(":") and not poll.poll(0) and query("GetNameOwner", HARBOR) == owner)
+    ensure(endpoint.startswith(":") and not poll.poll(0) and query(session, "GetNameOwner", HARBOR) == owner)
 
     loop = GLib.MainLoop()
     serial = 0
@@ -123,7 +111,7 @@ def observe():
 
     session.signal_subscribe(DBUS, DBUS, "NameOwnerChanged", "/org/freedesktop/DBus",
                              HARBOR, Gio.DBusSignalFlags.NONE, changed)
-    ensure(not poll.poll(0) and query("GetNameOwner", HARBOR) == owner)
+    ensure(not poll.poll(0) and query(session, "GetNameOwner", HARBOR) == owner)
     GLib.timeout_add(400, check_owner)
     print("ready 1", flush=True)
     try:

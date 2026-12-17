@@ -16,6 +16,7 @@ from .raster import browse_options
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
 from .module_watch import ModuleWatch
+from .instance import Instance
 from .gtk import confirm
 from .edit_ui import Editor, trash_current
 from .edits import Edit
@@ -27,7 +28,9 @@ APP_ID = "io.github.DoubleO0O.SkyGallery"
 
 class Gallery(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.instance = Instance(self)
+        self.initial_paths = None
         self.prefs = settings.read()
         self.preference_writer = settings.Preferences()
         self.preference_timer = 0
@@ -116,6 +119,7 @@ class Gallery(Gtk.Application):
         GLib.source_remove(self.idle_sweep)
         self.monitor.disconnect(self.memory_signal)
         self.module_watch.stop()
+        self.instance.close()
         if self.preference_timer:
             GLib.source_remove(self.preference_timer)
             self.preference_timer = 0
@@ -154,12 +158,19 @@ class Gallery(Gtk.Application):
         future.add_done_callback(lambda f: GLib.idle_add(finished, f))
         return GLib.SOURCE_REMOVE
 
-    def do_activate(self):
-        self.open_paths([])
+    def run_local(self, argv):
+        # Keep filenames out of GApplication's automatic, bus-wide forwarding.
+        # Only the authenticated Open1 interface accepts subsequent files.
+        if argv[1:2] in (["--help"], ["-h"], ["--help-all"]):
+            return self.run(argv)
+        files = (Gio.File.new_for_commandline_arg(arg) for arg in argv[1:])
+        self.initial_paths = [Path(path) for f in files if (path := f.get_path())]
+        return self.run(argv[:1])
 
-    def do_open(self, files, _count, _hint):
-        paths = [Path(f.get_path()) for f in files if f.get_path()]
-        self.open_paths(paths)
+    def do_activate(self):
+        if self.initial_paths is not None:
+            paths, self.initial_paths = self.initial_paths, None
+            self.instance.route(paths)
 
     def open_paths(self, paths):
         window = self.get_active_window()
