@@ -1,5 +1,13 @@
 # 实装验证记录
 
+## 个人设置和中断记录
+
+在 10688a8 的 Linux 开发树上，以合成文件复现了经目录链接改写其他资料、命名管道阻塞读取、相对目录落盘及旧任务误清除换入的事务记录。原始记录见 `logs/prefs-state-red-26a.jsonl` 和 `logs/profiles-red-26a.log`。后续还复现了调换锁文件导致并发进入、授权助手启动前未及时停止、最后一次检查后改写换入内容，见 `logs/profiles-lock-red-26a.log`、`logs/profiles-auth-red-26a.log` 和 `logs/profiles-late-red-26a.log`。
+
+修复后逐层核对用户目录，按已打开的目录和记录身份操作。用目录及锁文件共同协调事务。进入系统事务后若记录写入失败，继续读取系统结果并要求重新核对。116 项相关回归通过，见 `logs/profiles-late-green-26a.log`。独立 X11 实际启动的两组检查见 `profiles-x11-26a`，分别核对两张图、损坏提示和恢复。开发全量 271 项无跳过，Rust 三组和 X11 四幅画面通过，见 `logs/profiles-full-26a.log`。尚待新 Arch 安装包复验。
+
+后续独立检查还发现 SQLite 会使用链接的数据目录和辅助文件，见 `logs/catalog-profile-red-26a.log`。未用真实图库。SAFE-40 和 SAFE-41 单列为 P0。
+
 ## 覆盖保存时的访问控制
 
 在开发提交 `d1df87e` 的存储模块上，用独立私有目录内的合成 PNG 复现了两种 P0。只复制普通权限位会使新文件继承目录默认允许的指定账号，还会丢掉原图单独拒绝的账号规则。两个场景均返回成功。测试目录的上级保持 0700，没有给其他账号开放访问。见 `logs/acl-red-26a.log`。新增的最初七项回归中六项失败，见 `logs/acl-unit-red-26a.log`。

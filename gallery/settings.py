@@ -1,11 +1,11 @@
 """Small, private per-user preferences. Never restore paths without consent."""
 import json
-import os
-from pathlib import Path
-import tempfile
 import threading
 from copy import deepcopy
+from . import user_files
 from .layout import clamp_layout
+
+MAX_SIZE = 128 * 1024
 
 
 class Preferences:
@@ -26,29 +26,19 @@ class Preferences:
 
 
 def config_path():
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home()/".config")) / "sky-gallery" / "settings.json"
+    return user_files.home("CONFIG")/"sky-gallery/settings.json"
 
 
 def read():
     try:
-        with config_path().open("rb") as f:
-            prefs = json.loads(f.read(131073))
-        return clamp_layout(prefs)
+        data, _ = user_files.read(config_path(), MAX_SIZE)
+        return clamp_layout(json.loads(data)) if len(data) <= MAX_SIZE else {}
     except (ValueError, OSError, RecursionError):
         return {}
 
 
 def write(prefs):
-    path = config_path()
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    tmp = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
-            tmp = Path(f.name)
-            f.write(json.dumps(prefs, ensure_ascii=True).encode())
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    finally:
-        if tmp:
-            tmp.unlink(missing_ok=True)
+    data = json.dumps(prefs, ensure_ascii=True).encode()
+    if len(data) > MAX_SIZE:
+        raise OSError("Settings too large")
+    user_files.write(config_path(), data)

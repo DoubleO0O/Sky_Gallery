@@ -31,8 +31,17 @@ class ModuleWatch:
                     self.monitors.append(monitor)
                 except GLib.Error:
                     pass
-        if self.registry.journal_path.exists():
-            self.request(100)
+        self.pool.submit(self.check_for_record)
+
+    def check_for_record(self):
+        from .transactions import Failure
+        try:
+            pending = self.registry.journal.present()
+        except (Failure, OSError):
+            # A missing or unsafe link target must not hide a bad record.
+            pending = True
+        if pending:
+            GLib.idle_add(self.request)
 
     def changed(self, *_):
         self.request(650, verify=True)
@@ -65,7 +74,7 @@ class ModuleWatch:
         reg = self.registry
         if reg.inventory.managed and file_stamp(self.core) != self.initial:
             return None, None
-        outcome = reg.reconcile() if reg.journal_path.exists() else None
+        outcome = reg.reconcile()
         return reg.snapshot(), outcome
 
     def stale(self, generation):
@@ -87,6 +96,10 @@ class ModuleWatch:
             if isinstance(exc, Failure) and exc.code == "M-LOCK":
                 self.display(Outcome("busy").message)
                 self.request(1800, verify=check)
+            elif isinstance(exc, Failure) and exc.code == "M-STATE-ENTRY":
+                reg.recovery = Outcome("unsafe")
+                self.display(reg.recovery.message, notify=True, recovery=reg.recovery)
+                self.finish_check(False)
             else:
                 self.display(Outcome("unknown").message, notify=True)
                 self.finish_check(False)
@@ -98,6 +111,8 @@ class ModuleWatch:
             self.finish_check(False)
             return
         changed = reg.probe(fresh)
+        if reg.recovery and reg.recovery.status == "unsafe":
+            reg.recovery = None
         if outcome:
             reg.recovery = outcome
             if outcome.status == "broken":

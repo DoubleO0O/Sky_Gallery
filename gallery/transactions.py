@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 from .formats import MODULES
+from . import user_files
 
 MESSAGES = {
     "M-OFFLINE": "网络不可达。检查本机连接后手动重试。",
@@ -29,6 +30,7 @@ MESSAGES = {
     "M-SPACE": "安装分区空间不足。释放空间后重新检测。",
     "M-CACHE": "下载缓存空间不足。释放空间后重新检测。",
     "M-CACHE-ENTRY": "下载缓存目录或文件不安全。请检查所有者、权限和链接后重试，未清理任何文件。",
+    "M-STATE-ENTRY": "个人事务记录或所在目录已变化。请检查所有者、权限和链接，核对系统包状态。",
     "M-AUTH": "授权未完成。保留现状，可重新授权。",
     "M-LOCK": "另一项软件包事务正在进行。请等待，不要删除锁文件。",
     "M-DEPEND": "缺少依赖或未配置对应签名仓库。请先核对软件源。",
@@ -273,11 +275,12 @@ def require_space(needs):
 
 
 def cache_dir():
-    base = Path(os.environ.get("XDG_CACHE_HOME", Path.home()/".cache")) / "sky-gallery/downloads"
-    base.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if base.is_symlink() or base.stat().st_uid != os.getuid() or base.stat().st_mode & 0o077:
-        raise Failure("M-CACHE-ENTRY")
-    return base
+    base = user_files.home("CACHE")/"sky-gallery/downloads"
+    try:
+        with user_files.directory(base, create=True, private=True):
+            return base
+    except user_files.UnsafeEntry:
+        raise Failure("M-CACHE-ENTRY") from None
 
 
 class Control:
@@ -310,12 +313,12 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def cache_file(path, *, create=False, system=False):
+def cache_file(path, *, create=False, system=False, dir_fd=None):
     """Check the opened inode before truncation or reads, even after a rename."""
     flags = os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
     flags |= (os.O_CREAT | os.O_RDWR) if create else os.O_RDONLY
     try:
-        fd = os.open(path, flags, 0o600)
+        fd = os.open(path, flags, 0o600, dir_fd=dir_fd)
     except OSError as error:
         if error.errno in (errno.ELOOP, errno.EISDIR, errno.ENXIO, errno.ENOTDIR):
             raise Failure("M-CACHE-ENTRY") from None

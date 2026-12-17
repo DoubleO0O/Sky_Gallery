@@ -1,11 +1,11 @@
 """Module state joins system inventory with per-user selection and operation logs."""
 from pathlib import Path
 from functools import cached_property
-import os
 import re
 import tempfile
 
 from .engine import DecodeError, decode
+from .user_files import home
 from .formats import FORMATS, MODULES, Inventory, choices, identify, matches, plan_modules
 
 
@@ -16,8 +16,7 @@ class Registry:
         self.problems = {}
         self.verified = {}
         self.running = None
-        state = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state"))
-        self.journal_path = journal or state/"sky-gallery/transaction.json"
+        self.journal_path = journal or home("STATE")/"sky-gallery/transaction.json"
         self.recovery = None
         self.restart = False
         self.checking = set()
@@ -157,7 +156,7 @@ class Registry:
             raise Failure("M-LOADER")
 
     def reconcile(self):
-        if not self.journal.path.exists():
+        if not self.journal.present():
             return None
         with self.journal.exclusive():
             record = self.journal.read()
@@ -199,7 +198,9 @@ class Registry:
                 try:
                     self.journal.progress(stage)
                 except OSError:
-                    if not control.committed:
+                    # The authorization prompt is reported before spawning
+                    # the helper. We can still stop safely at this point.
+                    if not control.committed or stage == "等待授权":
                         raise
                     # Never close the pipe on a privileged transaction in progress.
                     log_failed = True

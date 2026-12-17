@@ -11,6 +11,7 @@ import stat
 from .catalog_scan import CatalogError, directory, object_key, version, volume
 from .formats import identify
 from .model import View
+from .user_files import home
 
 
 MAX_BYTES = 8 << 20
@@ -32,8 +33,7 @@ def require(value, message=INVALID):
 
 
 def path():
-    home = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state"))
-    return home/"sky-gallery"/"resume"/FILENAME
+    return home("STATE")/"sky-gallery"/"resume"/FILENAME
 
 
 @contextmanager

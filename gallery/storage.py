@@ -4,7 +4,6 @@ Use directory file descriptors throughout. The encoded temporary is decoded by
 the isolated reader before publication. No check-then-replace on a new name.
 """
 from contextlib import contextmanager, nullcontext
-import ctypes as C
 from dataclasses import dataclass
 import errno
 import fcntl
@@ -15,6 +14,7 @@ import secrets
 import stat
 import weakref
 
+from . import atomic
 from .engine import DecodeError, decode, identity
 from .formats import identify
 from .raster import browse_options
@@ -166,18 +166,13 @@ def _original(path, expected, *, exclusive=True):
 def _rename(directory, before, after, *, exchange=False, target_dir=None, temporary=False):
     # Linux RENAME_NOREPLACE and RENAME_EXCHANGE. Refuse filesystems which
     # cannot provide the requested primitive instead of relaxing guarantees.
-    libc = C.CDLL(None, use_errno=True)
-    if not hasattr(libc, "renameat2"):
-        raise SaveError("WRITE-UNSAFE")
-    rename = libc.renameat2
-    rename.argtypes = [C.c_int, C.c_char_p, C.c_int, C.c_char_p, C.c_uint]
-    rename.restype = C.c_int
     target_dir = directory if target_dir is None else target_dir
-    if rename(directory, os.fsencode(before), target_dir, os.fsencode(after), 2 if exchange else 1):
-        reason = C.get_errno()
+    try:
+        atomic.rename(directory, before, after, exchange=exchange, target_dir=target_dir)
+    except OSError as error:
         if (exchange or not temporary or directory != target_dir
-                or reason not in {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP}):
-            raise OSError(reason, "renameat2")
+                or error.errno not in {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP}):
+            raise
         # Some shared filesystems implement atomic hard links but not
         # RENAME_NOREPLACE. link() cannot overwrite a competing destination.
         # A crash can leave two names for the same data, never zero names.

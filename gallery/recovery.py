@@ -4,10 +4,9 @@ from dataclasses import asdict, dataclass, replace
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
-import tempfile
 
+from . import user_files
 from .formats import MODULES
 from .transactions import Failure, STATES, cache_file
 
@@ -32,6 +31,8 @@ class Outcome:
 
     @property
     def code(self):
+        if self.status == "unsafe":
+            return "M-STATE-ENTRY"
         return "M-LOADER" if self.status == "broken" else "M-RESTART"
 
     def diagnostic(self):
@@ -55,6 +56,7 @@ class Outcome:
             "legacy": "发现旧版中断记录，缺少目标版本。请核对当前安装状态。",
             "invalid": "上次操作记录不完整。请重新检测包状态，未执行任何安装命令。",
             "busy": "系统或本用户仍有包事务，完成后将再次核对。",
+            "unsafe": Failure("M-STATE-ENTRY").advice,
             "unknown": "无法核实上次系统事务。请检查系统包状态及个人状态目录。",
         }
         module = MODULES[self.key].title+" · " if self.key in MODULES else ""
@@ -82,34 +84,65 @@ def parse(data):
 
 class Journal:
     def __init__(self, path=None):
-        state = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state"))
-        self.path = path or state/"sky-gallery/transaction.json"
+        self.path = path or user_files.home("STATE")/"sky-gallery/transaction.json"
         self.record = None
+        self.expected = None
+        self.anchor = None
 
     @contextmanager
     def exclusive(self):
-        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with cache_file(self.path.with_name(".operation.lock"), create=True) as lock:
+        def claim(fd):
             try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise Failure("M-LOCK") from None
-            yield
+
+        name = ".operation.lock"
+        try:
+            with user_files.directory(self.path.parent, create=True) as folder:
+                # Keep the directory lock even if the legacy lock name is
+                # changed. Retain the file lock for older Gallery processes.
+                claim(folder)
+                try:
+                    handle = cache_file(name, create=True, dir_fd=folder)
+                except Failure:
+                    raise Failure("M-STATE-ENTRY") from None
+                with handle as lock:
+                    claim(lock)
+                    bound = user_files.stamp(os.fstat(lock.fileno()))
+
+                    def check(current):
+                        user_files.require(os.path.samestat(os.fstat(folder), os.fstat(current)))
+                        user_files.require(user_files.entry(current, name) == bound)
+
+                    check(folder)
+                    if self.anchor is not None:
+                        raise Failure("M-LOCK")
+                    self.anchor = check
+                    try:
+                        yield
+                    finally:
+                        self.anchor = None
+        except user_files.UnsafeEntry:
+            raise Failure("M-STATE-ENTRY") from None
+
+    def present(self):
+        """Probe without following links or creating state on a first launch."""
+        try:
+            with user_files.directory(self.path.parent) as folder:
+                return user_files.entry(folder, self.path.name) is not None
+        except FileNotFoundError:
+            return False
+        except user_files.UnsafeEntry:
+            raise Failure("M-STATE-ENTRY") from None
 
     def read(self):
         try:
-            with cache_file(self.path) as stream:
-                data = stream.read(4097)
+            data, self.expected = user_files.read(self.path, 4096, anchor=self.anchor)
         except FileNotFoundError:
+            self.expected = None
             return None
         return parse(data) if len(data) <= 4096 else Outcome("invalid")
-
-    def sync_directory(self):
-        fd = os.open(self.path.parent, os.O_DIRECTORY | os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
     def begin(self, plan, previous, *, rollback=False):
         target = ""
@@ -123,31 +156,19 @@ class Journal:
         self.write(Record(plan.key, action, "检查", previous, target))
 
     def write(self, record):
-        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         encoded = json.dumps(asdict(record), ensure_ascii=True).encode()
         if parse(encoded) != record:
             raise Failure("M-CHANGED")
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as stream:
-                temporary = Path(stream.name)
-                stream.write(encoded)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
-            self.sync_directory()
-            self.record = record
-        finally:
-            if temporary:
-                temporary.unlink(missing_ok=True)
+        self.expected = user_files.write(self.path, encoded, expected=self.expected, anchor=self.anchor)
+        self.record = record
 
     def progress(self, stage):
         if self.record and self.record.stage != stage:
             self.write(replace(self.record, stage=stage))
 
     def finish(self):
-        self.path.unlink(missing_ok=True)
-        self.sync_directory()
+        user_files.clear(self.path, self.expected, anchor=self.anchor)
+        self.expected = None
         self.record = None
 
     def decide(self, record, version, verify):

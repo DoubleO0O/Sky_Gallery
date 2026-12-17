@@ -71,6 +71,46 @@ class Recovery(unittest.TestCase):
         self.assertTrue(self.record.exists())
         self.assertEqual(self.registry().reconcile().status, "retry")
 
+    def test_record_swap_must_stop_the_request_before_starting_the_authorization_helper(self):
+        registry = self.registry()
+        authorized = []
+
+        def request(_plan, control, report, helper):
+            control.authorize()
+            replacement = self.root/"other"
+            replacement.write_bytes(b"separate transaction")
+            replacement.replace(self.record)
+            report("等待授权", 0, 0)
+            authorized.append(True)
+
+        with patch("gallery.transactions.transact", side_effect=request):
+            with self.assertRaisesRegex(Failure, "M-STATE-ENTRY"):
+                registry.perform(self.plan, Control(), lambda *_: None)
+        self.assertFalse(authorized)
+        self.assertEqual(self.record.read_bytes(), b"separate transaction")
+
+    def test_lock_swap_after_commit_does_not_cut_off_the_transaction_or_report_success(self):
+        registry = self.registry()
+        stages = []
+
+        def commit(_plan, control, report, helper):
+            control.authorize()
+            report("等待授权", 0, 0)
+            swap = self.root/"replacement"
+            swap.write_bytes(b"another lock")
+            swap.replace(self.record.with_name(".operation.lock"))
+            report("安装中", 0, 0)
+            self.install()
+            report("验证中", 0, 0)
+
+        with patch("gallery.transactions.transact", side_effect=commit), patch.object(Registry, "verify") as verify:
+            with self.assertRaisesRegex(Failure, "M-RESTART"):
+                registry.perform(self.plan, Control(), lambda stage, *_: stages.append(stage))
+            self.assertEqual(stages, ["等待授权", "安装中", "验证中"])
+            self.assertEqual(self.record.with_name(".operation.lock").read_bytes(), b"another lock")
+            self.assertEqual(registry.journal.read().stage, "等待授权")
+            verify.assert_called_once_with("extra")
+
     def test_installed_after_crash_is_verified_without_reinstall(self):
         self.registry().journal.begin(self.plan, "")
         self.install()
@@ -105,8 +145,10 @@ class Recovery(unittest.TestCase):
             self.assertEqual(self.registry().reconcile().status, "verified")
 
     def test_rollback_refusal_preserves_the_original_failed_install_across_restart(self):
+        retained = {}
         for code in ("M-AUTH", "M-LOCK", "M-CANCEL", "M-INPUT", "M-HASH"):
             with self.subTest(code=code), patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+                self.record = self.root/"state"/code/"transaction.json"
                 self.install()
                 registry = self.registry()
                 registry.journal.begin(self.plan, "")
@@ -129,6 +171,9 @@ class Recovery(unittest.TestCase):
                 with patch("gallery.transactions.transact") as replay:
                     self.assertEqual(self.registry().reconcile(), registry.recovery)
                     replay.assert_not_called()
+                retained[self.record] = original
+        self.assertEqual(len(retained), 5)
+        self.assertEqual({path: path.read_bytes() for path in retained}, retained)
 
     def test_rollback_observes_the_real_package_after_an_uncertain_exit(self):
         self.install()

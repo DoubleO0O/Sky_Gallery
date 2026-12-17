@@ -14,6 +14,7 @@ from .catalog_scan import (CatalogError, Record, check, directory, enumerate_fil
                            opened, root_token, version)
 from .engine import DecodeError
 from .formats import FORMATS, VIDEO
+from .user_files import home
 
 SCHEMA = """
 BEGIN IMMEDIATE;
@@ -76,7 +77,7 @@ class Report:
 
 
 def data_path():
-    return Path(os.environ.get("XDG_DATA_HOME") or (Path.home()/".local/share"))/"sky-gallery"/"library.sqlite3"
+    return home("DATA")/"sky-gallery/library.sqlite3"
 
 
 def entry(row):

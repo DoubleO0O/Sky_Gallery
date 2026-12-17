@@ -129,6 +129,19 @@ class ManualRefresh(unittest.TestCase):
         self.assertNotIn("通过", self.response())
         self.assertEqual(self.submit.call_count, 1)
 
+    def test_unsafe_record_is_reported_without_replaying_and_can_be_rechecked(self):
+        self.request()
+        self.submit.side_effect = [done(error=Failure("M-STATE-ENTRY")), done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        self.dialog.show_recovery.assert_called_once_with(Outcome("unsafe"))
+        self.assertIn("M-STATE-ENTRY", self.reg.recovery.diagnostic())
+        self.assertIn("个人事务记录", self.reg.recovery.message)
+        self.assertEqual(self.dialog.waiting_for, 0)
+        self.request()
+        self.watch.refresh()
+        self.assertIn("重新检测完成", self.response())
+        self.assertIsNone(self.reg.recovery)
+
     def test_no_choice_and_duplicate_request_do_not_claim_any_sample_checks(self):
         self.reg.prefs["formats"] = []
         self.request()

@@ -119,7 +119,7 @@ class MoveGuard(unittest.TestCase):
     def test_rename_never_falls_back_to_unlink_of_the_selected_name(self):
         import ctypes
         import errno
-        real = st.C.CDLL(None, use_errno=True)
+        real = ctypes.CDLL(None, use_errno=True)
 
         class Unsupported:
             def __call__(self, *args):
@@ -127,7 +127,7 @@ class MoveGuard(unittest.TestCase):
                 return -1
 
         real.renameat2 = Unsupported()
-        with patch.object(st.C, "CDLL", return_value=real):
+        with patch.object(ctypes, "CDLL", return_value=real):
             result = self.result()
         self.assertEqual((result.status, result.code), ("失败", "WRITE-UNSAFE"))
         self.assertEqual(self.source.read_bytes(), b"original bytes")
