@@ -143,3 +143,13 @@ python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-14a"
 | library | `library_journey.py --installed` |
 
 每个脚本在选项前还要传入新的 `$run/journey`。按 `组名-real-轮次` 命名父目录。证据宿主运行 `python3 -B tools/record_ui.py "$PRIVATE_ROOT" 14 14a layout`，核对该轮实际安装标识、进程结束、图像和事件。仅在人工查看浅深主题、键盘焦点与分数缩放截图后，为该组附加 `--reviewed-layout`。调整版本、轮次和组别时保留原始证据。导出的行需复核后再更新验收表。不能用分数缩放截图推定物理面板通过。
+
+## 重启与离线对账
+
+仅限已备份、可丢弃的专用来宾。准备好同批次 13 个包、仅回环的临时签名仓及仅测试账号可用的免交互 sudo。先核对空闲状态、包版本、锁和来宾身份。脚本不会关机，手工关机前需另查没有并发任务。不要在真实工作站执行。
+
+1. 设 `GALLERY_TEST_GUEST=dedicated`、`LC_ALL=C`。每个故障使用一个新的 `dir="$HOME/runs/restart-轮次-编号"`，编号依次取 15、16、17。运行 `python3 -IB "$PWD/tools/arch_restart.py" start "$dir" "$编号"`。第 15 项中客户端异常退出并等待系统提交。另两项在真实下载进度或系统提交后的验证回调暂留，最多十五分钟。
+2. 从第二条连接执行 `python3 -IB "$PWD/tools/arch_restart.py" ready "$dir" "$编号"`。仅在输出 READY、无其他任务、无包管理器锁、挂起客户端仍在指定阶段时，正常关闭专用来宾再启动。禁止中止 pacman 或删除锁。本项不模拟突然掉电。
+3. 保留上次个人数据与配置。只将测试桌面放在新的网络命名空间，只有回环接口，用户为原测试 UID。用前述 `arch_session.sh` 启动 `python3 -IB "$PWD/tools/arch_restart.py" verify "$dir" "$编号"`，使用新界面证据目录。首次启动自行对账，复制提示由第二个 Wayland 客户端核验。仅在 16 操作重试，在私有回环中验证实际 Range。三个场景均复开 PNG 和 QOI 并检查安装计数。
+4. 另验证从开机就无外网的场景。检查来宾外网隔离参数、外部网址及回环仓不可达，系统安装的同批次 13 个包用 `pacman -Qkk` 复核。将实际启动编号、宿主隔离核验、仓状态、外部连通性及包计数保存在该轮的 `offline-boot.json`。桌面命名空间断网本身不能计为整机离线启动。
+5. 按独立桌面方式取证，每组额外复制 `before.json`、`holding.json` 到私有证据中该组的 `before` 子目录。第 15 组还需 `interrupted.json`。按 15、16、17 顺序在证据宿主运行 `python3 -B tools/record_restarts.py "$PRIVATE_ROOT" 15 reconcile-15a-15 reconcile-15a-16b reconcile-15b-17`。脚本要求三个独立的启动标识、相同构建、实际回执和图片。

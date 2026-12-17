@@ -1,25 +1,25 @@
 {
   "F0-02": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "空格式警告可关闭，保留原选择 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "空格式警告可关闭，保留原选择 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-03": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "逐次切换并核对五级集合 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "逐次切换并核对五级集合 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-05": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "输入 .jp2 仅显示相应格式 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "输入 .jp2 仅显示相应格式 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-06": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -660,32 +660,32 @@
     "开发实装，最终候选重跑"
   ],
   "M1-02": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "本地普通用户通过 Polkit 执行卸装 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "本地普通用户通过 Polkit 执行卸装 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-04": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "签名仓下载、安装和功能验证，两样本可读 · tx-13c/M3-03/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "签名仓下载、安装和功能验证，两样本可读 · tx-15a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-05": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-13.log",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-15.log",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-06": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-01": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "组件移除后仍保留选择，探测到未安装并在列表显示 · system-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "组件移除后仍保留选择，探测到未安装并在列表显示 · system-real-15a/journey/events.json",
     "未测",
     "外部移除实测，首次仅核心安装另验"
   ],
@@ -708,56 +708,62 @@
     "开发实装，最终候选重跑"
   ],
   "M2-05": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-06": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-07": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-13c/M4-18/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-15a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-08": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "核心被替换时显示需重启，禁止继续变更组件 · system-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "核心被替换时显示需重启，禁止继续变更组件 · system-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-09": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-10": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-11": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "安装请求复用同一任务，取消后未安装 · system-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "安装请求复用同一任务，取消后未安装 · system-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "M2-12": [
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "三次独立启动按实际版本对账，均无重复提交 · reconcile-15a-15、reconcile-15a-16b、reconcile-15b-17",
+    "通过",
+    "核对三个不同的启动标识和中断阶段"
+  ],
   "M2-13": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-13c/system.txt",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-15a/system.txt",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-01": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -768,14 +774,14 @@
     "开发实装，最终候选重跑"
   ],
   "M3-03": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-13c/M3-03/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-15a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-04": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-13c/M3-04/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-15a/M3-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -786,8 +792,8 @@
     "开发实装，最终候选重跑"
   ],
   "M3-06": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -804,122 +810,122 @@
     "开发实装，最终候选重跑"
   ],
   "M3-09": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-13c/M4-18/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-15a/M4-18/result.json",
     "未测",
     "已测不自动回退，未注入实际回退失败"
   ],
   "M4-01": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-01/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-01/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-02": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-02/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-02/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-03": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-03/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-04": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 检查 M-SPACE，需 6656 B，可用 4096 B，差 2560 B，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-04/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 检查 M-SPACE，需 6660 B，可用 4096 B，差 2564 B，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-05": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 检查 M-CACHE，需 6656 B，可用 4096 B，差 2560 B，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-05/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 检查 M-CACHE，需 6660 B，可用 4096 B，差 2564 B，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-05/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-06": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-07": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-07/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-07/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-08": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-08/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-08/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-09": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-09/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-09/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-10": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-10/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-10/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-11": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-11/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-11/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-12": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-12/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-12/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-13": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-13/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-13/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-14": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-14/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-14/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-15": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-13c/M4-15/result.json",
-    "未测",
-    "客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "客户端在安装中退出，系统正常完成一次提交，重启后核验成功，M-RESTART 剪贴板与 PNG、QOI 通过 · reconcile-15a-15/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "M4-16": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-13c/M4-16/result.json",
-    "未测",
-    "客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "下载中重启，未自动安装，手动续传偏移 2048，只安装一次，M-RESTART 剪贴板与 PNG、QOI 通过 · reconcile-15a-16b/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "M4-17": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-13c/M4-17/result.json",
-    "未测",
-    "客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "系统提交后、程序验证前重启，重新核验成功，未重复安装，M-RESTART 剪贴板与 PNG、QOI 通过 · reconcile-15b-17/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "M4-18": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-18/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-19": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-13c/M4-19/result.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-15a/M4-19/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -942,22 +948,34 @@
     "开发实装，最终候选重跑"
   ],
   "PKG-01": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "核心审核及 SHA-256 复核通过 · logs/pkg-audit-13.log",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "核心审核及 SHA-256 复核通过 · logs/pkg-audit-15.log",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "PKG-02": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-13.log",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-15.log",
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "PKG-05": [
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "外网隔离启动，仓不可达，13 包完整，实图已验证 · reconcile-15b-17/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
+  ],
   "PKG-09": [
-    "4e45bbbc01 / 0.1.0-13 / 2c776f2a0f49 / c395ba22ae93",
-    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-13c/journey/events.json",
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-15a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
+  ],
+  "U1-10": [
+    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
+    "重启后应用仅有回环网络，手动重试前已显示正确 PNG · reconcile-15a-16b/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "U2-01": [
     "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
