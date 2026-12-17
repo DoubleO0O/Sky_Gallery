@@ -1,6 +1,7 @@
 """Review a private Arch first-run and offline browser runs against the same verified export."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -13,10 +14,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import CASES, render
 from arch_guide import COLORS, PAIR, PROMPT, RASTER, SAMPLES, actions, paired, read_export
-from arch_rebuild import clean_packages
+from arch_rebuild import clean_packages, export_json
 from offline_guide import MODULES
-from payloads import directories, require
-from record_modules import digest, read, verified_build
+from payloads import approved_bytes, directories, regular_bytes, require
+from record_modules import digest, read, verified_archives
 from record_ui import session
 
 STEPS = ("install", "missing", "repair", "rollback", "upgrade", "remove")
@@ -34,9 +35,10 @@ def check_operation(stage, text):
     require(sorted(actual) == sorted((expected[stage], n) for n in names), "unexpected package actions "+stage)
 
 
-def browsers(root, tag, folder, repair):
-    pins = {name: digest(folder/name) for name in ("index.html", "README.txt", "SHA256SUMS", "BUILD.json",
+def browsers(root, tag, folder, repair, *, sums=None, approval=None):
+    pins = {name: digest(folder/name) if sums is None else sums[name] for name in ("index.html", "README.txt", "BUILD.json",
             "docs/CANDIDATE.html", "docs/CANDIDATE.json", *("samples/"+n for n in SAMPLES))}
+    pins["SHA256SUMS"] = digest(folder/"SHA256SUMS") if sums is None else approval
     command = " ".join(repair)
     for name, exe in zip(BROWSERS, ("chrome.exe", "msedge.exe"), strict=True):
         path = root/"evidence"/("browser-"+name+"-"+tag)
@@ -56,9 +58,10 @@ def browsers(root, tag, folder, repair):
 
 
 def desktop(folder, stage, data, launch, sums):
+    output = regular_bytes(folder/(stage+"-app.log"), 1024**2, allow_empty=True)
     require(data["command"] == launch and data["status"] == 0 and type(data["pid"]) is int and data["pid"] > 1
-            and data["log"] == digest(folder/(stage+"-app.log")), "wrong launch or exit")
-    require(not any(t in (folder/(stage+"-app.log")).read_text(errors="replace")
+            and data["log"] == hashlib.sha256(output).hexdigest(), "wrong launch or exit")
+    require(not any(t in output.decode(errors="replace")
                     for t in ("Traceback", *SAMPLES, "CRITICAL", "Segmentation fault")), "desktop diagnostics")
     expected = "组件和实际样本检查通过。" if stage == "repair" else PROMPT if stage == "missing" else ""
     require(data["message"] == expected, "missing visible prompt or sample verification")
@@ -74,9 +77,10 @@ def desktop(folder, stage, data, launch, sums):
             "incomplete journey")
     for index, name in enumerate(names):
         capture = folder/(stage+"-"+name+".png")
-        require(not capture.is_symlink() and data["captures"][index] == {"name": capture.name, "sha256": digest(capture)},
+        raw = regular_bytes(capture)
+        require(data["captures"][index] == {"name": capture.name, "sha256": hashlib.sha256(raw).hexdigest()},
                 "different capture")
-        with Image.open(capture) as im:
+        with Image.open(io.BytesIO(raw)) as im:
             require(im.format == "PNG" and im.size == (1920, 1080), "unexpected desktop size")
             if name in ("missing", "verified"):
                 im.verify()
@@ -91,18 +95,18 @@ def desktop(folder, stage, data, launch, sums):
 
 def review(root, number, tag, current, approval, previous, older):
     require(re.fullmatch("[a-z0-9-]+", tag) and approval != older, "two separate exports")
-    ref, commit, version, _, _, _ = verified_build(root, number)
+    (ref, commit, version, _, _, _), reviewed = verified_archives(root, number)
     batch = read_export(current, approval)
     prior = read_export(previous, older, prior=True)
     paired(batch[0], prior[0])
     require((batch[0]["candidate"], batch[0]["source"], batch[0]["version"]) == (ref, commit, version)
-            and batch[0]["packages"] == read(root/"logs"/f"pkg-audit-{number}.log")["packages"],
+            and batch[0]["packages"] == reviewed,
             "different candidate")
     old_number = prior[0]["version"].rsplit("-", 1)[1]
-    require(verified_build(root, old_number)[0] == prior[0]["candidate"]
-            and read(root/"logs"/f"pkg-audit-{old_number}.log") == dict(commit=prior[0]["source"],
-                version=prior[0]["version"], packages=prior[0]["packages"]), "unverified prior build")
-    browsers(root, tag, current, batch[1]["repair"])
+    old_id, old_sums = verified_archives(root, old_number)
+    require(old_id[:3] == (prior[0]["candidate"], prior[0]["source"], prior[0]["version"])
+            and old_sums == prior[0]["packages"], "unverified prior build")
+    browsers(root, tag, current, batch[1]["repair"], sums=batch[2], approval=approval)
     name = "guide-real-"+tag
     seat = root/"evidence"/name
     session(seat)
@@ -136,9 +140,8 @@ def review(root, number, tag, current, approval, previous, older):
                 and event["unrelated"] == start["unrelated"] and event["mime"] == start["mime"],
                 "unexpected plan or state "+stage)
         log = folder/(stage+".log")
-        require(event["transaction"] == digest(log), "changed transaction log")
-        check_operation(stage, log.read_text())
-        files = read(path/"PAYLOADS.json")["files"]
+        check_operation(stage, approved_bytes(log, event["transaction"]).decode())
+        files = export_json(path, sums, "PAYLOADS.json")["files"]
         sizes = {n: len(files[n])+len(directories(files[n])) for n in after}
         require(event["integrity"] == [f"{n}: {sizes[n]} total files, 0 altered files" for n in after],
                 "incomplete package verification")

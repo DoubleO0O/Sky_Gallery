@@ -17,7 +17,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from payloads import command, manifest, require, verify
+from payloads import approved_bytes, command, manifest, regular_bytes, require, verify
 
 LOCK = Path("/var/lib/pacman/db.lck")
 MARKER = Path("/etc/gallery-clean-identity")
@@ -34,8 +34,7 @@ def inputs(root, approved):
     listing = root/"SHA256SUMS"
     require(root.is_dir() and not root.is_symlink() and listing.is_file() and not listing.is_symlink()
             and 0 < listing.stat().st_size < 65536, "expected a private export")
-    text = listing.read_bytes()
-    require(sha256(text).hexdigest() == approved, "incorrect approved manifest")
+    text = approved_bytes(listing, approved, 65535)
     expected = {}
     for line in text.decode().splitlines():
         checksum, sep, name = line.partition("  ")
@@ -53,9 +52,26 @@ def inputs(root, approved):
         elif key != "SHA256SUMS":
             require(key in expected and stat.S_ISREG(mode) and 0 < path.stat().st_size <= 32*1024**2,
                     "extra file, link or special member")
-            observed[key] = sha(path)
+            observed[key] = sha256(regular_bytes(path, 32*1024**2)).hexdigest()
     require(expected and observed == expected, "changed or missing files")
     return expected
+
+
+def export_json(root, sums, name):
+    def unique(pairs):
+        data = dict(pairs)
+        require(len(data) == len(pairs), "duplicate export field")
+        return data
+    require(name in ("BUILD.json", "PAYLOADS.json") and name in sums, "missing export record")
+    return json.loads(approved_bytes(root/name, sums[name], 1024**2), object_pairs_hook=unique)
+
+
+def export_build(root, sums):
+    proof = export_json(root, sums, "BUILD.json")
+    manifest(proof)
+    require(all(sums.get("packages/"+name) == digest for name, digest in proof["packages"].items()),
+            "packages do not match the approved export")
+    return proof
 
 
 def source_names(version):
@@ -120,10 +136,10 @@ def save(path, data):
 def run(batch, approval, out):
     guard(batch, out)
     sums = inputs(batch, approval)
-    proof = json.loads((batch/"BUILD.json").read_bytes())
+    proof = export_build(batch, sums)
     names = manifest(proof)
     original = verify(proof, batch/"packages")
-    require(original == json.loads((batch/"PAYLOADS.json").read_bytes()), "wrong packaged files")
+    require(original == export_json(batch, sums, "PAYLOADS.json"), "wrong packaged files")
     require(set(proof["sources"]) == source_names(proof["version"]) and
             all(sums["source/"+name] == sha256sum for name, sha256sum in proof["sources"].items()),
             "source set differs")
@@ -137,7 +153,7 @@ def run(batch, approval, out):
     for name, checksum in proof["sources"].items():
         target = work/name
         with target.open("xb") as copy:
-            copy.write((batch/"source"/name).read_bytes())
+            copy.write(approved_bytes(batch/"source"/name, checksum))
         require(sha(target) == checksum, "incorrect copy")
     require((work/"SOURCE_COMMIT").read_text().strip() == proof["source"]
             and (work/"SOURCE_DATE_EPOCH").read_text().strip() == str(proof["epoch"]), "incorrect source identity")

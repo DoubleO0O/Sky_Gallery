@@ -1,9 +1,10 @@
 """Re-read installed files captured from the dedicated Arch guest without extracting them."""
 import argparse
+from hashlib import sha256
+import io
 from pathlib import Path
 import json
 import re
-import stat
 import sys
 import tarfile
 import uuid
@@ -11,8 +12,8 @@ import uuid
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import render
-from payloads import NAMES, compare_files, directories, record, require, safe_name, verify
-from record_modules import digest, original_packages, read
+from payloads import NAMES, compare_files, directories, record, regular_bytes, require, safe_name, verify
+from record_modules import decode, original_packages
 
 
 def check_listing(files, checks, ownership):
@@ -24,14 +25,14 @@ def check_listing(files, checks, ownership):
                 and line == f"{key}: {len(expected)} total files, 0 altered files", "ownership/integrity "+key)
 
 
-def readback(path, groups):
+def readback(path, groups, approved=None):
     lookup = {name: key for key, files in groups.items() for name in files}
     require(lookup and len(lookup) == sum(map(len, groups.values())) and all(map(safe_name, lookup)),
             "wrong path or multiple owners")
-    raw = path.lstat()
-    require(stat.S_ISREG(raw.st_mode) and 0 < raw.st_size <= 32*1024**2, "unexpected capture")
+    raw = regular_bytes(path, 32*1024**2)
+    require(approved is None or sha256(raw).hexdigest() == approved, "unexpected capture")
     result = {key: {} for key in groups}
-    with tarfile.open(path, "r:", ignore_zeros=True) as archive:
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:", ignore_zeros=True) as archive:
         for item in archive:
             name = item.name
             key = lookup.get(name)
@@ -55,18 +56,20 @@ def review(root, number, tag, proof, approved):
     require(folder.is_dir() and not folder.is_symlink() and {p.name for p in folder.iterdir()} == names
             and all(not p.is_symlink() and p.is_file() and p.stat().st_size <= 32*1024**2 for p in folder.iterdir()),
             "unexpected installed-file evidence")
-    start = read(folder/"before.json")
-    end = read(folder/"after.json")
+    raw = {name: regular_bytes(folder/name, 1024**2) for name in names-{"capture.tar"}}
+    start, end = decode(raw["before.json"]), decode(raw["after.json"])
+    checks = {name: sha256(data).hexdigest() for name, data in raw.items() if name != "after.json"}
+    checks["capture.tar"] = end["files"]["capture.tar"]
     require(start["packages"] == [p+" "+version for p in NAMES] and start["uid"] == 1000
             and str(uuid.UUID(start["boot"])) == start["boot"]
             and all(re.fullmatch("[0-9a-f]{64}", start[k]) for k in ("inventory", "pacman_log"))
-            and end == dict(system=start, proof=approved, status=0,
-                            files={k: digest(folder/k) for k in names-{"after.json"}}),
+            and re.fullmatch("[0-9a-f]{64}", checks["capture.tar"])
+            and end == dict(system=start, proof=approved, status=0, files=checks),
             "transaction, changed input or incomplete readback")
-    observed = read(folder/"verified.json")
+    observed = decode(raw["verified.json"])
     require(observed == base | {"mode": "installed", "pacman": observed["pacman"]}, "package payloads differ")
-    check_listing(base["files"], observed["pacman"], read(folder/"owners.json"))
-    readback(folder/"capture.tar", base["files"])
+    check_listing(base["files"], observed["pacman"], decode(raw["owners.json"]))
+    readback(folder/"capture.tar", base["files"], checks["capture.tar"])
     count = base["file_count"]
     rows = {"DEL-03": [ref, f"13 个原包与 {count} 个实装文件一致，另从来宾复读字节、长度、权限与属主 · "
                        +name+"/after.json", "通过", "包归属、完整性、私有目录、起止安装清单和事务日志均已核对"]}

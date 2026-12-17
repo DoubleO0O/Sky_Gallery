@@ -1,4 +1,5 @@
 """Do not accept a package manifest in place of the installed files and pacman ownership."""
+from hashlib import sha256
 import io
 from pathlib import Path
 import sys
@@ -34,6 +35,12 @@ class InstalledReceipts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(readback(self.fixture(root, [{}]), self.files), self.files)
+            path = root/"capture.tar"
+            pin = sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(readback(path, self.files, pin), self.files)
+            path.write_bytes(path.read_bytes()+bytes(512))
+            with self.assertRaises(ValueError):
+                readback(path, self.files, pin)
             for members in ([], [{}, {}], [{"name": "/"+self.name}], [{"name": "../"+self.name}],
                             [{"name": "usr/bin/other"}], [{"mode": 0o644}], [{"mode": 0o4755}],
                             [{"uid": 1000}], [{"gid": 1}], [{"kind": tarfile.SYMTYPE}],

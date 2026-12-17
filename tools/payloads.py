@@ -43,14 +43,14 @@ def require(ok, detail):
         raise ValueError(detail)
 
 
-def regular_bytes(path, limit=MAX_SIZE):
+def regular_bytes(path, limit=MAX_SIZE, *, allow_empty=False):
     """Take a bounded snapshot, rejecting links, special files and concurrent edits."""
     initial = path.lstat()
     require(stat.S_ISREG(initial.st_mode) and path.absolute() == path.resolve(), "expected a regular input")
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
         before = os.fstat(stream.fileno())
         require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and os.path.samestat(initial, before)
-                and 0 < before.st_size <= limit, "invalid input file or size")
+                and (allow_empty or before.st_size > 0) and before.st_size <= limit, "invalid input file or size")
         raw = stream.read(limit+1)
         after = os.fstat(stream.fileno())
     require(len(raw) == before.st_size == after.st_size and before.st_ctime_ns == after.st_ctime_ns

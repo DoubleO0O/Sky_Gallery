@@ -15,7 +15,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from arch_rebuild import LOCK, save, sha
-from payloads import NAMES, command, require, safe_name, verify
+from payloads import NAMES, approved_bytes, command, require, safe_name, verify
 
 
 def snapshot():
@@ -35,9 +35,8 @@ def capture(proof, approved, packages, out):
     require(home.resolve() == home and out.parent == home/"runs" and out.resolve() == out
             and re.fullmatch("installed-real-[0-9a-z-]+", out.name) and not out.exists()
             and not out.is_symlink() and packages.resolve() == packages and packages.is_relative_to(home)
-            and proof.resolve() == proof and proof.is_relative_to(home) and proof.is_file()
-            and 0 < proof.stat().st_size <= 256*1024 and sha(proof) == approved, "private pinned inputs required")
-    build = json.loads(proof.read_bytes())
+            and proof.resolve() == proof and proof.is_relative_to(home), "private pinned inputs required")
+    build = json.loads(approved_bytes(proof, approved, 256*1024))
     before = snapshot()
     require(before["packages"] == [name+" "+build["version"] for name in NAMES], "different installed versions")
     report = verify(build, packages, installed=True)

@@ -366,12 +366,12 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 
 ```sh
 export GALLERY_TEST_GUEST=dedicated
-python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/rebuild-real-25a"
+python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/rebuild-real-26a"
 ```
 
 `manifest_sha` 为从交付方另行核实的顶层 SHA256SUMS 摘要。脚本检查交付内容、拒绝旧系统包与遗留目录，仅复制五个输入文件。普通用户使用空 HOME、配置、缓存、Cargo 目录与临时目录进行离线 Cargo 构建。不会调用 sudo 或自动安装依赖。失败后保留输出与日志，核实原因后另建新组。
 
-从新组保留 before.json、after.json、makepkg.log、rebuild-audit.json、comparison.json 和 work 中的五个输入文件、13 份成品及 packages.sha256。不要复制签名材料或个人目录。在证据宿主的对应组名下放置这些记录，运行 `python3 -B tools/record_rebuild.py "$LAB" 25 25a "$candidate" "$manifest_sha"`。此处 candidate 为参与实测的原目录。逐项复核真实命令、检查阶段和用例数、前后系统包、每份 .BUILDINFO、原件与重建结果。使用原候选进行下一步实装，另留重建包，不能用新包的校验和替换原清单。
+从新组保留 before.json、after.json、makepkg.log、rebuild-audit.json、comparison.json 和 work 中的五个输入文件、13 份成品及 packages.sha256。不要复制签名材料或个人目录。在证据宿主的对应组名下放置这些记录，运行 `python3 -B tools/record_rebuild.py "$LAB" 26 26a "$candidate" "$manifest_sha"`。此处 candidate 为参与实测的原目录。逐项复核真实命令、检查阶段和用例数、前后系统包、每份 .BUILDINFO、原件与重建结果。复读前先核对源码摘要，只在私有临时目录运行原批检查器。使用原候选进行下一步实装，另留重建包，不能用新包的校验和替换原清单。
 
 ## 独立打开图片时恢复草稿
 
@@ -419,7 +419,7 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -IB tools/arch_gui
     "$run/journey" "$batch" "$manifest_sha" "$old_batch" "$old_manifest_sha"
 ```
 
-每步复验顶层清单和 13 包。空系统安装两包，用普通账号实际打开第一张图，翻到第二张再返回。移除常规图像，确认窗口说明缺失组件。按本批命令单独修复，点“重新检测”，通过辅助接口核对十二项动作和真实验证结果。退出后再整批回退、升级、卸载，核对桌面关联、包清单和样图。中途失败时先保存所在步骤、输出和当前系统包状态，不自动续装。
+每步复验顶层清单和 13 包。事务预览前后检查所选包，安装后、启动前比对所有已安装的 Gallery 文件和权限。保持来宾与目录专用，运行时不要更新目录内容。空系统安装两包，用普通账号实际打开第一张图，翻到第二张再返回。移除常规图像，确认窗口说明缺失组件。按本批命令单独修复，点“重新检测”，通过辅助接口核对十二项动作和真实验证结果。退出后再整批回退、升级、卸载，核对桌面关联、包清单和样图。中途失败时先保存所在步骤、输出和当前系统包状态，不自动续装。
 
 在证据宿主按同一组名保留 outputs.json、versions.txt、test.log 和完整 journey。另对同一份本批交付目录运行两次离线浏览器检查，结果目录分别为 `browser-chrome-26a` 和 `browser-edge-26a`。查看画面后，用 `python3 -B tools/record_guide.py "$LAB" 26 26a "$batch" "$manifest_sha" "$old_batch" "$old_manifest_sha"` 核验。正式记录使用实际批次和组名。浏览器和实装要与各自核验的目录逐字节对应。后续更新报告生成新目录时，另行核实实测包、样图和操作步骤未变，再重测最终网页。
 

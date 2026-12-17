@@ -4,19 +4,16 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
-import tarfile
-import tempfile
 import uuid
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import render
-from arch_rebuild import clean_packages, inputs, source_names
-from delivery_inputs import verify_source_set
-from payloads import NAMES, inventory, manifest, require, verify
-from record_modules import digest, read, verified_build
+from arch_rebuild import clean_packages, export_build, export_json, inputs, source_names
+from delivery_inputs import audit_snapshot, verify_source_set
+from payloads import NAMES, approved_bytes, inventory, manifest, require, verify
+from record_modules import decode, read, verified_archives
 
 
 def environment_matches(packages, listed):
@@ -48,26 +45,22 @@ def build_log(text, version):
     return int(steps[-4][1]), int(steps[-3][1])
 
 
-def source_audit(work, proof):
+def source_audit(work, proof, rebuilt):
     """Only run the reviewed source already matched to the approved input hashes."""
-    stem = "sky-gallery-"+proof["version"].rsplit("-", 1)[0]
-    with tempfile.TemporaryDirectory(prefix="gallery-recheck-") as tmp:
-        root = Path(tmp)
-        with tarfile.open(work/(stem+".tar.gz"), "r:gz") as archive:
-            require(all((m.isdir() or m.isfile()) and (m.name == stem or m.name.startswith(stem+"/"))
-                        for m in archive), "source archive members")
-            archive.extractall(root, filter="data")
-        script = root/stem/"tools/package_check.py"
-        return json.loads(subprocess.check_output([sys.executable, "-IB", script, work], cwd=root/stem, timeout=120))
+    name = "sky-gallery-"+proof["version"].rsplit("-", 1)[0]+".tar.gz"
+    source = approved_bytes(work/name, proof["sources"][name])
+    audit = dict(commit=proof["source"], version=proof["version"], packages=rebuilt)
+    audit_snapshot(work, source, audit)
+    return audit
 
 
 def review(root, number, tag, folder, approval):
     require(re.fullmatch(r"[0-9a-z-]+", tag), "run group")
-    ref, source, version, _, original, _ = verified_build(root, number)
+    (ref, source, version, _, original, _), packages = verified_archives(root, number)
     hashes = inputs(folder, approval)
-    proof = read(folder/"BUILD.json")
+    proof = export_build(folder, hashes)
     require((proof["source"], proof["version"], proof["candidate"]) == (source, version, ref)
-            and proof["packages"] == read(root/"logs"/f"pkg-audit-{number}.log")["packages"], "unmatched original")
+            and proof["packages"] == packages, "unmatched original")
     source_hashes = verify_source_set(original, source, version, proof["epoch"])
     require(source_hashes == proof["sources"] and all(hashes["source/"+name] == checksum
             for name, checksum in source_hashes.items()), "wrong approved source")
@@ -84,20 +77,23 @@ def review(root, number, tag, folder, approval):
             "fresh system identity")
     require(clean_packages(start["inventory"], proof["dependencies"]) == start["dependencies"]
             and any(row.startswith("base-devel ") for row in start["inventory"]), "build environment")
+    trace = approved_bytes(evidence/"makepkg.log", end["makepkg"])
+    comparison = approved_bytes(evidence/"comparison.json", end["report"])
     require(end == dict(boot=start["boot"], inventory=start["inventory"], log=start["log"], manifest=approval,
-                        makepkg=digest(evidence/"makepkg.log"), report=digest(evidence/"comparison.json"), status=0),
+                        makepkg=end["makepkg"], report=end["report"], status=0),
             "system or receipt changed")
     require(verify_source_set(work, source, version, proof["epoch"]) == source_hashes, "different inputs at rebuild")
-    counts = build_log((evidence/"makepkg.log").read_text(), version)
+    counts = build_log(trace.decode(), version)
     require(build_log((root/"logs"/f"makepkg-{number}.log").read_text(), version) == counts,
             "different number of tests")
-    new_audit = source_audit(work, proof)
-    require(new_audit == read(evidence/"rebuild-audit.json"), "source audit differs")
     report = verify(proof, original, rebuilt=work)
-    require(report == read(evidence/"comparison.json") and new_audit == dict(
-        commit=source, version=version, packages=report["rebuilt"]), "local comparison differs")
-    require(verify(proof, folder/"packages") == read(folder/"PAYLOADS.json"), "original payload listing changed")
-    _, _, _, installed = inventory(proof, work, rebuild=True)
+    require(report == decode(comparison), "local comparison differs")
+    new_audit = source_audit(work, proof, report["rebuilt"])
+    require(new_audit == read(evidence/"rebuild-audit.json"), "source audit differs")
+    require(verify(proof, folder/"packages") == export_json(folder, hashes, "PAYLOADS.json"),
+            "original payload listing changed")
+    _, _, current, installed = inventory(proof, work, rebuild=True)
+    require(current == report["rebuilt"], "rebuild changed during inspection")
     environment_matches(start["inventory"], installed)
     require(report["build_environment_sha256"] == sha256("\n".join(installed).encode()).hexdigest(),
             "recorded environment changed")

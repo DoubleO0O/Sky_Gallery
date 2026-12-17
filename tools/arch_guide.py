@@ -16,8 +16,8 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from arch_rebuild import LOCK, MARKER, SKY, clean_packages, inputs, sha
-from payloads import command, manifest, require, verify
+from arch_rebuild import LOCK, MARKER, SKY, clean_packages, export_build, export_json, inputs, sha
+from payloads import approved_bytes, command, installed_file, manifest, regular_bytes, require, safe_name, verify
 
 CORE, RASTER = "sky-gallery", "sky-gallery-raster"
 PAIR = [CORE, RASTER]
@@ -34,7 +34,12 @@ def actions():
             "rollback": ("install", PAIR), "upgrade": ("install", PAIR), "remove": ("remove", [])}
 
 
-def commands(folder, build, *, prior=False):
+def commands(folder, build, *, prior=False, sums=None):
+    def document(name):
+        path = folder/name
+        raw = regular_bytes(path) if sums is None else approved_bytes(path, sums[name])
+        return raw.decode("utf-8")
+
     mapping = manifest(build)
     path = {name: "./packages/"+mapping[name] for name in PAIR}
     check = "sha256sum -c SHA256SUMS"
@@ -44,8 +49,8 @@ def commands(folder, build, *, prior=False):
     repair = "sudo pacman -U "+path[RASTER]
     launch = "sky-gallery -- './samples/01 云海 #1.png'"
     remove = "sudo pacman -R sky-gallery-raster sky-gallery"
-    html = (folder/"index.html").read_text(encoding="utf-8")
-    text = (folder/"README.txt").read_text(encoding="utf-8").partition("\n本批记录\n")[0]
+    html = document("index.html")
+    text = document("README.txt").partition("\n本批记录\n")[0]
     printed = re.findall(r"<pre><code[^>]*>(.*?)</code></pre>", html, re.S)
     plain = [line[4:] for line in text.splitlines() if line.startswith("    ")]
     require(plain == [check, recheck, listing, install, launch, *([] if prior else ["pacman -Q sky-gallery", repair]),
@@ -67,10 +72,10 @@ def paired(current, old):
 
 def read_export(folder, approval, prior=False):
     initial = inputs(folder, approval)
-    build = json.loads((folder/"BUILD.json").read_bytes())
+    build = export_build(folder, initial)
     expected = verify(build, folder/"packages")
-    require(expected == json.loads((folder/"PAYLOADS.json").read_bytes()), "incorrect payload inventory")
-    controls = commands(folder, build, prior=prior)
+    require(expected == export_json(folder, initial, "PAYLOADS.json"), "incorrect payload inventory")
+    controls = commands(folder, build, prior=prior, sums=initial)
     require({n for n in initial if n.startswith("samples/")} == {"samples/"+s for s in SAMPLES}, "sample folder")
     return build, controls, initial
 
@@ -126,13 +131,33 @@ def guard(out, folders):
         stream.write("[Default Applications]\nimage/png=imv.desktop\nimage/jpeg=imv.desktop\n")
 
 
-def operation(phase, args, folder, version, out):
+def package_inputs(args, folder, sums):
+    if args[2] == "-U":
+        for name in args[3:]:
+            require(re.fullmatch(r"\./packages/sky-gallery(?:-raster)?-[\d.]+-\d+-x86_64\.pkg\.tar\.zst", name),
+                    "unexpected local package")
+            approved_bytes(folder/name, sums[name[2:]])
+
+
+def installed_payloads(root, files, names):
+    """Check each installed byte and mode before the first launch at this stage."""
+    require(set(names) <= set(PAIR) and all(files.get(n) for n in names), "missing installation record")
+    for package in names:
+        for name, expected in files[package].items():
+            path = root/name
+            require(safe_name(name) and path.resolve() == path and installed_file(path) == expected,
+                    "installed payload differs")
+
+
+def operation(phase, args, folder, version, out, sums):
     require(args[:2] == ["sudo", "pacman"] and args[2] in ("-U", "-R"), "unexpected operation")
     specific = [RASTER] if phase in ("missing", "repair") else PAIR
+    package_inputs(args, folder, sums)
     preview = sp.run(["/usr/bin/pacman", args[2], "--print", "--print-format", "%n %v", "--noconfirm",
                       "--", *args[3:]], cwd=folder, capture_output=True, timeout=45, check=True)
     plan = preview.stdout.decode().splitlines()
     require(sorted(plan) == [n+" "+version for n in specific] and not LOCK.exists(), "transaction scope changed")
+    package_inputs(args, folder, sums)
     with (out/(phase+".log")).open("xb") as log:
         sp.run(["/usr/bin/sudo", "-n", "/usr/bin/pacman", "--noconfirm", "--noprogressbar", args[2],
                 "--", *args[3:]], cwd=folder, timeout=180, stdin=sp.DEVNULL, stdout=log, stderr=sp.STDOUT,
@@ -170,10 +195,11 @@ def run(out, current, approval, previous, older):
         require(state() == (selected, others, mime), "intervening system change")
         if phase == "repair":
             require(command("pacman", "-Q", CORE) == [CORE+" "+version], "different installed core")
-        printed = operation(phase, plan[key], folder, version, out)
+        printed = operation(phase, plan[key], folder, version, out, sums)
         selected = dict.fromkeys(names, version)
         require(state() == (selected, others, mime), "unexpected package or association change")
         if names:
+            installed_payloads(Path("/"), export_json(folder, sums, "PAYLOADS.json")["files"], names)
             require(SOURCE.read_text().strip() == source and ENTRY.is_file() and
                     "Exec=sky-gallery -- %F" in ENTRY.read_text().splitlines(), "different installed program")
             integrity = command("pacman", "-Qkk", *names)

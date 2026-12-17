@@ -1,15 +1,32 @@
 """Reject old reconstructions and incomplete makepkg runs."""
+from hashlib import sha256
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from record_rebuild import build_log, environment_matches
+    from record_rebuild import build_log, environment_matches, source_audit
     from payloads import NAMES
 
 
 class RebuildReceipts(unittest.TestCase):
+    def test_invalid_source_is_rejected_before_extraction_or_execution(self):
+        name = "sky-gallery-0.1.0.tar.gz"
+        expected = b"approved"
+        proof = {"version": "0.1.0-26", "source": "e"*40, "sources": {name: sha256(expected).hexdigest()}}
+        with tempfile.TemporaryDirectory() as tmp, patch("record_rebuild.audit_snapshot") as audit:
+            path = Path(tmp)/name
+            path.write_bytes(b"other source")
+            with self.assertRaises(ValueError):
+                source_audit(path.parent, proof, {})
+            audit.assert_not_called()
+            path.write_bytes(expected)
+            result = source_audit(path.parent, proof, {"rebuilt": "b"*64})
+            audit.assert_called_once_with(path.parent, expected, result)
+            self.assertEqual(result["packages"], {"rebuilt": "b"*64})
+
     def test_evidence_requires_all_tests_and_every_split_package(self):
         steps = ["PKGBUILD: OK", "sky-gallery-0.1.0.tar.gz: OK", "SOURCE_COMMIT: OK", "SOURCE_DATE_EPOCH: OK",
                  "==> Making package: sky-gallery 0.1.0-25 (start)", "    sky-gallery-0.1.0.tar.gz ... Passed",

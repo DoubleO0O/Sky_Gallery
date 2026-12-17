@@ -12,13 +12,56 @@ from PIL import Image
 from test_offline_guide import example
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from arch_guide import COLORS, SAMPLES, actions, commands, paired
+    from arch_guide import COLORS, SAMPLES, actions, commands, installed_payloads, operation, paired
     from offline_guide import create
     from record_guide import check_operation, desktop
     from record_modules import digest
+    from payloads import installed_file
 
 
 class GuideSteps(unittest.TestCase):
+    def test_replacement_after_preview_stops_before_privilege_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            name = "packages/sky-gallery-raster-0.1.0-26-x86_64.pkg.tar.zst"
+            package = folder/name
+            package.parent.mkdir()
+            package.write_bytes(b"approved")
+            pins = {name: digest(package)}
+            args = ["sudo", "pacman", "-U", "./"+name]
+
+            def preview(argv, **opts):
+                self.assertEqual(argv[0], "/usr/bin/pacman")
+                package.write_bytes(b"other")
+                return type("Preview", (), {"stdout": b"sky-gallery-raster 0.1.0-26\n"})
+
+            with (patch("arch_guide.LOCK", folder/"db.lck"),
+                  patch("arch_guide.sp.run", side_effect=preview) as run, self.assertRaises(ValueError)):
+                operation("repair", args, folder, "0.1.0-26", folder, pins)
+            self.assertEqual(run.call_count, 1)
+            self.assertFalse((folder/"repair.log").exists())
+
+    def test_read_back_installed_files_before_each_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            name = "usr/bin/sky-gallery"
+            path = root/name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"original")
+            listing = {"sky-gallery": {name: installed_file(path)}}
+            installed_payloads(root, listing, ["sky-gallery"])
+            for changed in ("content", "mode", "link"):
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    if changed == "content":
+                        path.write_bytes(b"other")
+                    elif changed == "mode":
+                        path.write_bytes(b"original")
+                        path.chmod(0o711)
+                    else:
+                        path.rename(root/"other")
+                        path.symlink_to(root/"other")
+                    installed_payloads(root, listing, ["sky-gallery"])
+
     def test_both_readers_agree_on_every_operation(self):
         build = example()
         with tempfile.TemporaryDirectory() as tmp:
@@ -30,9 +73,14 @@ class GuideSteps(unittest.TestCase):
                                                    "./packages/sky-gallery-raster-0.1.0-25-x86_64.pkg.tar.zst"])
             self.assertEqual(plan["repair"][3:], plan["install"][4:])
             self.assertEqual(plan["remove"], ["sudo", "pacman", "-R", "sky-gallery-raster", "sky-gallery"])
+            pins = {file: digest(root/file) for file in ("README.txt", "index.html")}
+            self.assertEqual(commands(root, build, sums=pins), plan)
             for file in ("README.txt", "index.html"):
                 path = root/file
                 original = path.read_text()
+                path.write_text(original+"\n")
+                with self.assertRaises(ValueError):
+                    commands(root, build, sums=pins)
                 for wrong, replacement in (("sha256sum -c SHA256SUMS", "true"), ("./packages/", "../"),
                                            ("sky-gallery --", "sky-gallery -v"),
                                            ("sudo pacman -U", "sudo pacman -U --noscriptlet"),
@@ -80,6 +128,10 @@ class GuideSteps(unittest.TestCase):
                 data["samples"].append(dict(title=SAMPLES[n]+" — Sky Gallery", key=key,
                                              input=sums["samples/"+SAMPLES[n]], rgb=list(COLORS[n])))
             self.assertEqual(desktop(folder, "install", data, launch, sums), 77)
+            log.write_bytes(b"unexpected output")
+            with self.assertRaises(ValueError):
+                desktop(folder, "install", data, launch, sums)
+            log.write_bytes(b"")
             for key, value in (("key", "Right"), ("title", "changed"), ("rgb", list(COLORS[1])),
                                ("input", sums["samples/"+SAMPLES[1]])):
                 bad = deepcopy(data)

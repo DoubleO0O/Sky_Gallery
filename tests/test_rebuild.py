@@ -1,5 +1,6 @@
 """A clean-build receipt must prove a separate machine and unchanged trusted inputs."""
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import sys
@@ -8,10 +9,36 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from arch_rebuild import clean_packages, environment, inputs, source_names
+    from arch_rebuild import clean_packages, environment, export_build, export_json, inputs, source_names
+    from payloads import NAMES
 
 
 class RebuildTests(unittest.TestCase):
+    def test_checked_export_does_not_trust_a_later_manifest_or_payload(self):
+        files = {f"{key}-0.1.0-26-x86_64.pkg.tar.zst": "b"*64 for key in NAMES}
+        proof = dict(schema=1, source="e"*40, version="0.1.0-26", sources={"PKGBUILD": "c"*64},
+                     packages=files, epoch=10)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            body = json.dumps(proof).encode()
+            sums = {"packages/"+k: v for k, v in files.items()}
+            sums["BUILD.json"] = sha256(body).hexdigest()
+            sums["PAYLOADS.json"] = sha256(b"{}").hexdigest()
+            (root/"BUILD.json").write_bytes(body)
+            (root/"PAYLOADS.json").write_bytes(b"{}")
+            self.assertEqual(export_build(root, sums), proof)
+            self.assertEqual(export_json(root, sums, "PAYLOADS.json"), {})
+            with self.assertRaises(ValueError):
+                export_build(root, sums | {"packages/"+next(iter(files)): "e"*64})
+            (root/"BUILD.json").write_bytes(body+b"\n")
+            with self.assertRaises(ValueError):
+                export_build(root, sums)
+            duplicate = b'{"file": 1, "file": 2}'
+            (root/"PAYLOADS.json").write_bytes(duplicate)
+            for checksum in (sums["PAYLOADS.json"], sha256(duplicate).hexdigest()):
+                with self.assertRaises(ValueError):
+                    export_json(root, sums | {"PAYLOADS.json": checksum}, "PAYLOADS.json")
+
     def test_prior_packages_and_dependency_drift_are_rejected(self):
         baseline = ["bash 1", "rust 1:1.100.1-1", "python 3.14-1"]
         records = [dict(name="rust", version="1:1.100.1-1", used_by=["build"]),
