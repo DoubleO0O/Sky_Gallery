@@ -328,3 +328,18 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/payloads.py "$proof" "$original" 
 在有 Pillow 的开发环境运行 `python3 -B tools/offline_guide.py BUILD.json 新目录`。使用已通过独立验证的构建清单。该命令只生成指南预览、普通文本和两张自制图片。实际交付目录还要包含校验和、安装包、源码、清单及配套文档。命令预览不执行安装，也不访问本机包数据库。
 
 在另有 Node.js、playwright-core 和浏览器的独立检查环境运行 `node tests/guide_browser.cjs 浏览器可执行文件路径 新目录/index.html 新证据目录`。使用新的临时账号数据和断网浏览上下文，检查两种样图、键盘切换、12 个复选框、空选择与无常规图像的提示、全部选择、选中整条命令、恢复默认、禁用脚本和九节展开阅读。再目检桌面、窄屏、无脚本和选装视图。浏览器截图与诊断保留在独立实验区。还要在隔离的 Arch 上逐条执行实际安装、浏览、修复和卸载流程。
+
+## 在独立目录核对交付内容
+
+使用可信渠道取得的构建清单 SHA-256 和完整复核提交号。在该复核提交的干净检出中，安装 Python、Pillow、Git 与 zstd，另指定私有输出目录。下列命令中的 `packages` 指向含原始构建输入、包和校验文件的 makepkg 输出目录，`proof` 为配对的 BUILD.json。`out` 与同名 .zip 均须不存在。
+
+```sh
+python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" "$out"
+python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" "$out" --verify
+```
+
+工具重新读取原包，核对源码号、配方、载荷与版本。复核提交须是实装源码的后继，不能包含运行代码或安装内容变化。只取明确列出的文件，拒绝链接和跨平台重名。重复核对时使用同一工具环境，程序重新生成数据并逐字节核对目录及 ZIP。不在交付目录中放置日志、截图、签名仓、私钥、其他项目安装包或旧版本。
+
+交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对 379 项的状态、归类、链接和返回操作。
+
+此工具只制作开发候选，没有批准放行或发布的能力。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。

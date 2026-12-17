@@ -7,6 +7,10 @@ const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright-core");
 const [browserExe, pageFile, output] = process.argv.slice(2);
 const local = pathToFileURL(path.resolve(pageFile)).href;
+const folder = path.dirname(pageFile);
+const summaryFile = path.join(folder, "docs", "CANDIDATE.json");
+const ledger = fs.existsSync(summaryFile) ? JSON.parse(fs.readFileSync(summaryFile, "utf8")) : null;
+const reportURL = new URL("docs/CANDIDATE.html", local).href;
 
 async function run() {
   assert.ok(fs.statSync(pageFile).isFile());
@@ -26,7 +30,7 @@ async function run() {
       page.setDefaultTimeout(6000);
       page.on("pageerror", e => events.push(e.message));
       page.on("console", msg => { if (msg.type() === "error") events.push(msg.text()); });
-      page.on("request", req => { if (!req.url().startsWith("data:") && req.url() !== local) events.push("network"); });
+      page.on("request", req => { if (!req.url().startsWith("data:") && ![local, reportURL].includes(req.url())) events.push("network"); });
       await page.goto(local);
       const size = () => page.evaluate(() => ({
         width: document.documentElement.scrollWidth, visible: document.documentElement.clientWidth,
@@ -82,7 +86,30 @@ async function run() {
       for (let i=0; i<9; i++) await headings.nth(i).click();
       assert.equal(await page.locator("details[open]").count(), 9);
       await fits();
-      checks.push({width, height, scripting, sections: 9, images: 2});
+      if (ledger) {
+        assert.equal(ledger.approved, false);
+        const valid = Object.keys(JSON.parse(fs.readFileSync(path.join(folder, "BUILD.json"), "utf8")).packages);
+        const links = await page.locator("[data-package]").evaluateAll(items => items.map(n => n.dataset.package));
+        assert.deepEqual(links.sort(), valid.sort());
+        await page.locator(".warning a").first().click();
+        await page.waitForURL(reportURL);
+        assert.equal(await page.locator("details").count(), Object.keys(ledger.rows).length);
+        assert.equal(await page.locator("details[open]").count(), ledger.counts["阻塞"] + ledger.counts["失败"]);
+        const observed = await page.locator("section").evaluateAll(elements => elements.map(s =>
+          [s.querySelector("h2").textContent, [...s.querySelectorAll("details")].map(d => d.id)]));
+        assert.equal(observed.length, Object.values(ledger.counts).filter(n => n > 0).length);
+        for (const [heading, ids] of observed) {
+          const [state, count] = heading.split(" ");
+          assert.equal(ledger.counts[state], Number(count));
+          assert.deepEqual(ids.sort(), Object.keys(ledger.rows).filter(id => ledger.rows[id][0] === state).sort());
+        }
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth), true);
+        await capture("status");
+        await page.locator("header a").first().click();
+        await page.waitForURL(local);
+      }
+      checks.push({width, height, scripting, sections: 9, images: 2, cases: ledger && Object.keys(ledger.rows).length});
       await context.close();
     }
     assert.deepEqual(events, []);
