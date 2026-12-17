@@ -2,6 +2,8 @@
 
 面向 Arch Linux 桌面的本地图片查看器。当前开发分支尚未通过稳定版验收。功能范围和实际验证状态分别见 [验收表](docs/ACCEPTANCE.md)、[联动记录](docs/INTEGRATION.md) 和 [验证说明](docs/HANDOFF.md)。
 
+**请勿用 0.1.0-25 或更早的开发包覆盖原图。** 在并发保存测试中，旧实现可能丢失其他程序刚写入的修改。请保留原件，使用独立副本测试。修复后的安装包仍需单独验收。
+
 ## 构建和检查
 
 需 Linux x86_64、稳定版 Rust、Python 3、GTK 4、PyGObject、Pycairo、Pillow、bubblewrap、util-linux 和用户命名空间。详见 [依赖表](docs/DEPENDENCIES.md)。Rust 入口和解码隔离参数使用标准库，Cargo.lock 随源码提供。GTK 通过系统 GObject Introspection 调用。运行版本从当前打包的文件加载 Python 模块。开发时从项目根目录执行以下命令。

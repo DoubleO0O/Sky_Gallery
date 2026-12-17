@@ -32,8 +32,8 @@ MESSAGES = {
     "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
     "WRITE-CANCEL": "操作已取消。",
     "WRITE-TRASH": "回收站不可用，已停止删除。",
-    "WRITE-CONFLICT": "写入期间发生冲突，请检查目录中的原件与隐藏的 .sky-gallery- 文件。",
-    "WRITE-SYNC": "文件已写入，但设备未确认持久保存。请检查文件后再断开设备。",
+    "WRITE-CONFLICT": "保存时发生冲突，请勿再次覆盖。请核对目标文件与目录中的隐藏文件 .sky-gallery-*.part，再另存副本。",
+    "WRITE-SYNC": "设备未确认持久保存。请核对目标文件和可能保留的隐藏文件 .sky-gallery-*.part，暂勿断开设备。",
     "WRITE-IO": "写入未完成，请核对目录、可用空间和权限。",
 }
 
@@ -216,24 +216,57 @@ def _validate(fd, frame, fmt):
         raise SaveError("WRITE-VERIFY")
 
 
-def _publish(directory, name, dst, new, original, expected_digest):
-    """On a late replacement, recover the displaced file instead of deleting it."""
-    _rename(directory, name, dst, exchange=original is not None)
-    if original is None:
-        return
-    # A rename itself changes ctime, so verify the inode, size, mtime and bytes.
-    prior = _current(directory, name)
-    original_fd, previous = original
-    unchanged = (identity(prior)[:4] == identity(previous)[:4] and
-                 _hash(original_fd) == expected_digest)
-    if not unchanged:
-        if os.path.samestat(_current(directory, dst), new) and os.path.samestat(_current(directory, name), prior):
-            _rename(directory, name, dst, exchange=True)
+def _renamed(st, before):
+    # The rename itself updates ctime. All other identity and access fields
+    # must still describe the single file we verified before publication.
+    return (identity(st)[:4] == identity(before)[:4] and st.st_nlink == before.st_nlink == 1
+            and (st.st_uid, st.st_gid, st.st_mode) == (before.st_uid, before.st_gid, before.st_mode))
+
+
+def _finish_save(directory, name, target, output, verified, encoded_hash, original):
+    """Check both sides of the exchange before disposing of either name."""
+    try:
+        published = _current(directory, target.name)
+        displaced = _current(directory, name) if original is not None else None
+        if not _renamed(published, verified) or _hash(output) != encoded_hash:
+            raise SaveError("WRITE-CONFLICT")
+        if original is not None:
+            fd, previous, digest = original
+            unchanged = _renamed(displaced, previous) and _hash(fd) == digest
+        # Hashing and directory sync can take time. A writer with an already
+        # open file can ignore flock, and a directory entry may have changed.
+        _sync_dir(directory)
+        try:
+            _same_dir(target.parent, directory)
+        except SaveError:
+            raise SaveError("WRITE-CONFLICT") from None
+        if (identity(_current(directory, target.name)) != identity(published)
+                or identity(os.fstat(output)) != identity(published)):
+            raise SaveError("WRITE-CONFLICT")
+        if original is None:
+            return published
+        final = _current(directory, name)
+        if not os.path.samestat(final, displaced):
+            raise SaveError("WRITE-CONFLICT")
+        if not unchanged or identity(final) != identity(displaced) or identity(os.fstat(fd)) != identity(final):
+            # The old name still identifies the displaced file. Restore the
+            # newer user data, leaving the edited pixels available in memory.
+            _rename(directory, name, target.name, exchange=True)
+            returned = _current(directory, name)
+            if (not _renamed(returned, published) or _hash(output) != encoded_hash
+                    or not os.path.samestat(_current(directory, target.name), final)
+                    or identity(_current(directory, name)) != identity(returned)):
+                raise SaveError("WRITE-CONFLICT")
+            os.unlink(name, dir_fd=directory)
+            _sync_dir(directory)
             raise SaveError("WRITE-CHANGED")
-        raise SaveError("WRITE-CONFLICT")
-    if not os.path.samestat(_current(directory, dst), new):
-        raise SaveError("WRITE-CONFLICT")
-    os.unlink(name, dir_fd=directory)
+        os.unlink(name, dir_fd=directory)
+        _sync_dir(directory)
+        return published
+    except OSError:
+        # After a successful exchange the hidden entry can be the user's
+        # original. Never run pre-publication cleanup on these names.
+        raise SaveError("WRITE-CONFLICT") from None
 
 
 def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None,
@@ -277,36 +310,41 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
                              0o600, dir_fd=directory)
                 with os.fdopen(fd, "w+b") as output:
                     created = os.fstat(fd)
+                    staged = True
                     try:
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         _encode(output, frame, fmt, quality)
                         output.flush()
                         if replace_source:
                             os.fchmod(fd, old.st_mode & 0o777)
                         os.fsync(fd)
                         _cancelled(cancel)
+                        verified = os.fstat(fd)
                         _validate(fd, frame, fmt)
-                        verified = identity(os.fstat(fd))
+                        encoded_hash = _hash(fd)
                         if before_commit:
                             before_commit()
                         _cancelled(cancel)
                         if not recover:
                             _ensure(origin, source, frame.identity)
                         _same_dir(target.parent, directory)
-                        if identity(_current(directory, name)) != verified:
+                        if (verified.st_nlink != 1 or identity(_current(directory, name)) != identity(verified)
+                                or identity(os.fstat(fd)) != identity(verified)):
                             raise SaveError("WRITE-CHANGED")
-                        _publish(directory, name, target.name, created,
-                                 (src, old) if replace_source else None, digest)
-                        _sync_dir(directory)
+                        _rename(directory, name, target.name, exchange=replace_source)
+                        staged = False
+                        published = _finish_save(directory, name, target, fd, verified, encoded_hash,
+                                                 (src, old, digest) if replace_source else None)
                     finally:
                         try:
-                            if os.path.samestat(_current(directory, name), created):
+                            if staged and os.path.samestat(_current(directory, name), created):
                                 os.unlink(name, dir_fd=directory)
                         except FileNotFoundError:
                             pass
                 # Shared filesystems can finalize ctime only at the last
                 # writable close. Return the same identity a reopen will see.
                 saved = _current(directory, target.name)
-                if not os.path.samestat(saved, created):
+                if not _renamed(saved, published):
                     raise SaveError("WRITE-CONFLICT")
                 return identity(saved)
     except (DecodeError, OSError) as error:
