@@ -24,4 +24,6 @@ export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
 makepkg -s
 ```
 
-输出目录必须是新目录。使用普通用户运行 makepkg。Arch 依赖需来自同一批系统仓库。安装与恢复步骤见 [中文指南](docs/GUIDE.md)。项目尚未指定分发许可证。
+输出目录必须是新目录。生成源码归档需支持 `git archive --add-virtual-file` 的 Git。使用普通用户运行 makepkg。Arch 依赖需来自同一批系统仓库。安装与恢复步骤见 [中文指南](docs/GUIDE.md)。项目尚未指定分发许可证。
+
+第 25 批的安装包来自固定提交 `252edb5de419774c2f6143f6808c6fd0170ad785`。源码输入和各包摘要见 [依赖锁定表](docs/DEPENDENCY_LOCK.md)。复建历史归档请按 [复建说明](docs/HANDOFF.md#按源码号复建与核对依赖) 选择原发行号和权限模式。开发分支还包含后续的核验工具与实测报告。

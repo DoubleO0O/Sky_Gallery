@@ -290,3 +290,11 @@ JPEG 质量 18 和 96 的输出分别为 8835、64324 字节，RGB 平均绝对�
 对签名测试仓的只读计划，将两份 Gallery 成品的摘要与 13 项 Arch 直接依赖的版本、摘要分别和实物或软件仓快照核对。拒绝错误来源、错误核心版本、错误包摘要、GTK 版本冲突、缺少 Pillow、额外操作、重复字段、超限输入与三条无效命令，合计 11 项。证据为 `catalogue-real-25a/results.json`。本机契约覆盖 I4，未在外部服务中实测。没有可测试的 Sky Linux 候选及发行版核准矩阵。M1-08 和 PKG-11 阻塞。
 
 `logs/features-real-25a.log` 记录已安装源码号、版本、Arch 的 Rust/Cargo 1.100.1 和 Cargo 离线元数据。唯一可选特性为 desktop，没有互斥组合。格式、最小、全部和默认三组 Clippy 严格警告、测试及构建均通过，每组含两条 Rust 测试。Arch Python 154 项通过。另用 `logs/negative-catalogue-25a.txt` 记录 39 次单字段或命令变更，复核全部拒绝。
+
+## 0.1.0-25 源码与依赖复核
+
+早期生成器会把共享文件系统上 SOURCE_COMMIT 的可执行位带入归档。同一提交在原生 Linux 与共享文件系统生成的归档因此不同，差异只涉及该成员的权限与 tar 头校验位。新生成器直接传入文本，固定权限。两种文件系统的新归档逐字节相同。兼容模式也在两种文件系统重现原批的 PKGBUILD、归档、源码号、时间戳和 SHA256SUMS。证据见 `logs/archives-25a.log`。
+
+取原提交的全新源码，独立重算 13 份包摘要和内容，结果同 `logs/pkg-audit-25.log`。13 份 .BUILDINFO 中的已安装清单、PKGBUILD 摘要和时间戳一致，构建时机器上有前一批 Gallery。原包的重新检查与清空已安装 Gallery 后的独立重建分开记录。
+
+较早的 Arch 数据库中 FFmpeg 为 `2:9.1-3`，实际构建使用 `2:9.1-4`，首次比对拒绝该快照。保留旧资料，另取 [Arch 镜像](https://geo.mirror.pkgbuild.com/) 的 core 和 extra 成对复核，41 项依赖或后端全部匹配。三次只读目录检查使用的 13 项系统依赖摘要在两组快照中相同。两次独立复核的 BUILD.json 一致，见 `delivery-inputs-25a`、`delivery-inputs-25b`。[依赖锁定表](DEPENDENCY_LOCK.md) 列明包声明和分发条件。未指定项目发行许可。

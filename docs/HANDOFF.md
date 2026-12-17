@@ -277,3 +277,22 @@ set -C
 复用前文的私有 Arch 测试桌面。在全新目录执行 `python3 -B tools/peer_marks.py "$run/journey" --installed`，保留所有证据文件在专用实验区。使用真实 Harbor 的 Ctrl+M、Gallery 的 F 与整理界面。核对只同意当前图片所在的目录、两端名称与选择、原图和进程退出。用户数据库和图片禁止随源码或交付包分发。
 
 按组名保存为 marks-real-组名。运行 `python3 -B tools/record_marks.py "$LAB" 25 25a`，再目检界面和对端版本。该复核只识别已知接口下两端各自保存的情形，输出阻塞。若观察到新接口或不同状态，需要重新评估对接能力，实测版本冲突、断线重连和循环抑制。
+
+## 按源码号复建与核对依赖
+
+从本项目可信的历史提交生成输入，使用支持 `git archive --add-virtual-file` 的 Git、gzip、tar、Python 3.12 或更新版本及 zstd。新候选用默认参数，SOURCE_COMMIT 在归档中固定为普通文本文件，不继承输出盘的可执行位。不要在已有文件的目录重新生成。
+
+第 25 批源包在共享文件系统制作，归档中的 SOURCE_COMMIT 权限为 0775。下列复建命令需要这里随附的新版生成脚本，末参数只用于逐字节还原这类历史输入。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。
+
+```bash
+source_id=252edb5de419774c2f6143f6808c6fd0170ad785
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-25" "$source_id" 25 --legacy-executable-stamp
+cd "$HOME/gallery-rebuild-25"
+sha256sum -c SHA256SUMS
+export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
+makepkg -s
+```
+
+源包 SHA-256 为 `e24209cb730f759b7d1bde6caad105935a63b1f8315d91391edc9201561b3652`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
+
+在有独立实验资料的源码树执行 `python3 -IB tools/delivery_inputs.py "$LAB" 25 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
