@@ -7,7 +7,7 @@ import re
 import sys
 
 from acceptance import ROOT, render
-from record_modules import digest, read, require, verified_build
+from record_modules import original_packages, read, require
 
 sys.path.insert(0, str(ROOT))
 from gallery.formats import CORE_DEPENDENCIES, MODULES
@@ -53,7 +53,28 @@ def check_transitions(steps):
     same(steps, expected, "skip, consent or reconnect")
 
 
-def check_report(data, commit, version, core, extra, index):
+def dependency_pins(dependencies):
+    """Use the candidate's exact direct dependencies, including shared packages."""
+    expected = {"core": set(CORE_DEPENDENCIES), "extra": set(MODULES["extra"].packages)}
+    by_role = {key: set() for key in expected}
+    result, seen = {}, set()
+    for row in dependencies:
+        name, roles = row["name"], row["used_by"]
+        require(isinstance(name, str) and name not in seen and row["repo"] in ("core", "extra")
+                and isinstance(roles, list) and roles and all(isinstance(role, str) for role in roles)
+                and len(roles) == len(set(roles)), "invalid or duplicate dependency")
+        seen.add(name)
+        for role in by_role:
+            if role in roles:
+                by_role[role].add(name)
+                require(re.fullmatch("[a-zA-Z0-9._+:-]{1,100}", row["version"])
+                        and re.fullmatch("[0-9a-f]{64}", row["sha256"]), "invalid dependency pin")
+                result[name] = [row["version"], row["sha256"]]
+    require(by_role == expected, "incomplete or additional catalogue dependencies")
+    return result
+
+
+def check_report(data, commit, version, core, extra, dependencies):
     require(data["source"] == commit and data["version"] == version and data["user"] == 1000
             and data["unchanged"] is True and data["scope"] == "installed-contract-only", "contract identity")
     prefs = dict(features=["editor", "library"], formats=["png", "qoi", "pdf"], private="private-test-content")
@@ -66,10 +87,8 @@ def check_report(data, commit, version, core, extra, index):
             and pins["sky-gallery"] == [version, core] and pins["sky-gallery-extra"] == [version, extra]
             and all(isinstance(v, list) and len(v) == 2 and re.fullmatch("[a-zA-Z0-9._+:-]{1,100}", v[0])
                     and re.fullmatch("[0-9a-f]{64}", v[1]) for v in pins.values()), "dependency pins")
-    for name in (*CORE_DEPENDENCIES, *MODULES["extra"].packages):
-        version_pin, checksum = pins[name]
-        require(index[name]["VERSION"] == [version_pin] and index[name]["SHA256SUM"] == [checksum],
-                "dependency does not match the Arch repository snapshot")
+    same({name: pins[name] for name in (*CORE_DEPENDENCIES, *MODULES["extra"].packages)},
+         dependency_pins(dependencies), "dependency does not match the Arch repository snapshot")
     same(data["batch"], dict(schema=1, repository="gallery-lab", core=version, module="extra",
                              packages=["sky-gallery-extra"], install=False), "batch plan")
     codes = ["M-CHANGED", "M-CONFLICT", "M-CHANGED", "M-CONFLICT", "M-CONFLICT"]+["M-INPUT"]*6
@@ -108,13 +127,14 @@ def feature_matrix(trace, commit, version):
     return int(count[1])
 
 
-def review(root, build, run):
+def review(root, build, run, proof, approved):
     require(re.fullmatch("[a-z0-9-]+", run), "run")
-    ref, commit, version, extra, artifacts, suffix = verified_build(root, build)
+    info, _, suffix = original_packages(root, build, proof, approved)
+    ref, commit, version = info["candidate"], info["source"], info["version"]
     evidence = f"catalogue-real-{run}/results.json"
     log = f"logs/features-real-{run}.log"
-    check_report(read(root/"evidence"/evidence), commit, version, digest(artifacts/("sky-gallery"+suffix)), extra,
-                 read(root/"cache/arch/index.json"))
+    check_report(read(root/"evidence"/evidence), commit, version, info["packages"]["sky-gallery"+suffix],
+                 info["packages"]["sky-gallery-extra"+suffix], info["dependencies"])
     tests = feature_matrix((root/log).read_text(encoding="utf-8"), commit, version)
     rows = {}
     for i, text in enumerate((
@@ -143,5 +163,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("build")
     parser.add_argument("run")
+    parser.add_argument("proof", type=Path)
+    parser.add_argument("approved", help="independently verified SHA-256 of BUILD.json")
     args = parser.parse_args()
-    print(json.dumps(review(args.root, args.build, args.run), ensure_ascii=False, indent=2))
+    print(json.dumps(review(args.root, args.build, args.run, args.proof, args.approved), ensure_ascii=False, indent=2))

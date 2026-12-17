@@ -261,10 +261,18 @@ set -C
   cargo metadata --locked --offline --no-deps --format-version 1 |
     python3 -B -c 'import sys,json;print(json.dumps([(p["name"],p["features"]) for p in json.load(sys.stdin)["packages"]]))'
   bash -x tools/check.sh
-) > "$HOME/features-real-25a.log" 2>&1
+) > "$HOME/features-real-26a.log" 2>&1
 ```
 
-保留与该批同步的 Arch 软件仓索引 `cache/arch/index.json`，键为包名，VERSION 和 SHA256SUM 均为单元素数组。用 `python3 -B tools/record_catalogue.py "$LAB" 25 25a` 对照 13 包、仓库索引、实际选择、返回字段、拒绝序列及构建日志。外部服务与发行版须另行验收。
+取回目录回执和构建日志后，使用同一候选经独立核准的 BUILD.json 及其 SHA-256。先按下文复建源码输入、核对全部原包与冻结的 core 和 extra 索引。以第 26 批预定组名为例，证据齐全后运行
+
+```bash
+proof="$LAB/evidence/delivery-inputs-26a/BUILD.json"
+approved=ed91352c26b47c04059eeac68daeb6eeeb1534b9a0ef4c4e18cc89ef2aed05f0
+python3 -B tools/record_catalogue.py "$LAB" 26 26a "$proof" "$approved"
+```
+
+该命令核对全部 13 包、核心及 extra 模块的直接依赖、实际选择、返回字段、拒绝序列及构建日志。旧的 `cache/arch/index.json` 不能作为独立依据。复查旧构建时使用当批清单和对应的独立摘要，不从待检查文件临时生成信任依据。外部服务与发行版须另行验收。
 
 ## 独立 KMS 登录及离线恢复
 

@@ -7,8 +7,9 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from qualification import (CASES, COVERAGE, JOINT, PARTIAL, combine, config, decode, retain_problems,
+    from qualification import (CASES, COVERAGE, JOINT, PARTIAL, _read_group, combine, config, decode, retain_problems,
                                save_review, verify_group, verify_review)
+    import record_catalogue
 
 
 REF = "a"*10+" / 0.1.0-26 / "+"b"*12+" / "+"c"*12
@@ -27,6 +28,14 @@ def request():
 
 
 class Qualification(unittest.TestCase):
+    def test_catalogue_must_receive_the_same_approved_input_as_the_installation(self):
+        root, proof = Path("private"), Path("private/BUILD.json")
+        plan = request() | {"runs": {"catalogue": ["26a"]}, "inspected": {}}
+        config(plan)
+        with patch.object(record_catalogue, "review", return_value={}) as review:
+            _read_group(root, plan, "catalogue", proof)
+            review.assert_called_once_with(root, "26", "26a", proof, plan["proof"])
+
     def test_all_cases_have_explicit_review_sources(self):
         counts = Counter(case for group in COVERAGE.values() for case in group)
         self.assertEqual(set(counts), set(CASES)-{"DEL-05", "DEL-06", "PKG-11", "DEL-02"})

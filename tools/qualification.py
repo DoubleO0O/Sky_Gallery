@@ -16,8 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, render
 from delivery_inputs import markdown, review as check_build
-from payloads import manifest
-from record_modules import digest, require
+from record_modules import approved_input, decode, digest, require
 
 
 def keys(prefix, *numbers):
@@ -81,14 +80,6 @@ ARITY = {"writes": 2, "devices": 3, "disconnect": 2, "endurance": 2, "restarts":
          "lifecycle": 2, "peers": 3, "kms": 2}
 TAG = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 SHA = re.compile("[0-9a-f]{64}")
-
-
-def decode(raw):
-    def unique(pairs):
-        data = dict(pairs)
-        require(len(data) == len(pairs), "duplicate JSON key")
-        return data
-    return json.loads(raw, object_pairs_hook=unique)
 
 
 def matches(regex, text):
@@ -218,7 +209,7 @@ def _read_group(root, plan, group, proof):
         return reader(root, build, *args, reviewed=checked)
     if group == "restarts":
         return reader(root, build, args)
-    if group == "installed":
+    if group in ("installed", "catalogue"):
         return reader(root, build, *args, proof, plan["proof"])
     if group in ("rebuild", "guide"):
         current = _export(root, plan, "current")
@@ -231,12 +222,8 @@ def approved_build(root, plan):
     folder = root/"evidence"/("delivery-inputs-"+plan["inputs"])
     proof = folder/"BUILD.json"
     databases = root/"cache"/plan["repositories"]
-    require(proof.resolve() == proof and proof.is_file() and proof.stat().st_size <= 262144
-            and databases.resolve() == databases and databases.is_dir(), "unexpected build inputs")
-    content = proof.read_bytes()
-    require(sha256(content).hexdigest() == plan["proof"], "untrusted build metadata")
-    build = decode(content)
-    manifest(build)
+    require(databases.resolve() == databases and databases.is_dir(), "unexpected build inputs")
+    build = approved_input(proof, plan["proof"])
     require(plan["source"] == build["source"] and build["version"].endswith("-"+plan["build"]),
             "unexpected source or package version")
     # This recreates the archived sources and rechecks all 13 original packages,

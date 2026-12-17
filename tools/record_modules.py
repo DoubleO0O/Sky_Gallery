@@ -2,10 +2,13 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 
 from acceptance import render
+from payloads import manifest
 
 CODES = ("OFFLINE TIMEOUT SERVER SPACE CACHE AUTH LOCK DEPEND CONFLICT TRUNCATED HASH SIGN "
          "CANCEL DISCONNECT RESTART RESTART RESTART LOADER UNKNOWN").split()
@@ -19,8 +22,31 @@ def require(condition, label):
         raise ValueError(label)
 
 
+def decode(raw):
+    def unique(pairs):
+        data = dict(pairs)
+        require(len(data) == len(pairs), "duplicate JSON key")
+        return data
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return decode(path.read_text(encoding="utf-8"))
+
+
+def approved_input(path, approved):
+    """Hash and decode the same bytes. Never reopen a pathname after approval."""
+    limit = 256*1024
+    require(re.fullmatch("[0-9a-f]{64}", approved) and path.absolute() == path.resolve()
+            and path.is_file(), "expected approved build metadata")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, "invalid build metadata")
+        raw = stream.read(limit+1)
+    require(len(raw) == info.st_size and hashlib.sha256(raw).hexdigest() == approved, "untrusted build metadata")
+    data = decode(raw)
+    manifest(data)
+    return data
 
 
 def digest(path):
@@ -119,13 +145,15 @@ def variant_results(build, folder, records, path, add):
     add("F0-12", "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整", path)
 
 
-def verified_build(root, build):
+def verified_build(root, build, *, expected_packages=None):
     require(re.fullmatch(r"[0-9]+", build), "build")
     audit = read(root / "logs" / f"pkg-audit-{build}.log")
     commit, version = audit["commit"], audit["version"]
     require(re.fullmatch("[0-9a-f]{40}", commit) and re.fullmatch(r"\d+\.\d+\.\d+-"+build, version),
             "build identity")
     packages = audit["packages"]
+    if expected_packages is not None:
+        require(packages == expected_packages, "unapproved package set")
     suffix = "-" + version + "-x86_64.pkg.tar.zst"
     artifacts = root / "artifacts" / ("build-" + build)
     require(len(packages) == 13, "package count")
@@ -135,6 +163,13 @@ def verified_build(root, build):
     core, extra = packages["sky-gallery" + suffix], packages["sky-gallery-extra" + suffix]
     ref = f"{commit[:10]} / {version} / {core[:12]} / {extra[:12]}"
     return ref, commit, version, extra, artifacts, suffix
+
+
+def original_packages(root, number, proof, approved):
+    build = approved_input(proof, approved)
+    ref, source, version, _, original, suffix = verified_build(root, number, expected_packages=build["packages"])
+    require((source, version, ref) == (build["source"], build["version"], build["candidate"]), "wrong original build")
+    return build, original, suffix
 
 
 def desktop_fault(folder, receipt):

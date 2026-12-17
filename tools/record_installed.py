@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import render
 from payloads import NAMES, compare_files, directories, record, require, safe_name, verify
-from record_modules import digest, read, verified_build
+from record_modules import digest, original_packages, read
 
 
 def check_listing(files, checks, ownership):
@@ -45,12 +45,9 @@ def readback(path, groups):
 
 
 def review(root, number, tag, proof, approved):
-    require(re.fullmatch("[a-z0-9-]+", tag) and not proof.is_symlink() and digest(proof) == approved,
-            "group name and approved build required")
-    ref, source, version, _, original, _ = verified_build(root, number)
-    build = read(proof)
-    require((source, version, ref) == (build["source"], build["version"], build["candidate"])
-            and build["packages"] == read(root/"logs"/f"pkg-audit-{number}.log")["packages"], "wrong original build")
+    require(re.fullmatch("[a-z0-9-]+", tag), "group name required")
+    build, original, _ = original_packages(root, number, proof, approved)
+    ref, version = build["candidate"], build["version"]
     base = verify(build, original)
     name = "installed-real-"+tag
     folder = root/"evidence"/name
