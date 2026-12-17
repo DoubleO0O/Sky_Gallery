@@ -8,7 +8,7 @@ from PIL import Image
 
 from acceptance import render
 from record_modules import digest, read, require, screenshots, verified_build
-from record_peers import INPUTS
+from record_peers import check_clients
 
 
 KEYS = (
@@ -73,11 +73,7 @@ def login(root, folder, commit, version, again, usb):
     seat = dict(s.split("=", 1) for s in (folder/"seat.txt").read_text().splitlines())
     require(seat == dict(Id=setup["session"], User="1000", Seat="seat0", TTY="tty8", Remote="no", Active="yes"),
             "not a local PAM login")
-    versions = dict(s.split(" ", 1) for s in (folder/"versions.txt").read_text().splitlines())
-    require(versions["sky-gallery"] == version, "Gallery build")
-    for series, name, ver, sha in INPUTS:
-        package = root/"integration"/("inputs-"+series)/(name+"-"+ver+"-x86_64.pkg.tar.zst")
-        require(versions[name] == ver and digest(package) == sha, "desktop package")
+    check_clients(root, p, dict(source=commit, version=version), events, folder/"versions.txt")
     protocols = (p/"protocols.txt").read_text()
     mirror = (p/"mirror.log").read_text()
     require(all(name in protocols for name in ("sky-mirror-kms-0", "wl_seat", "xdg_wm_base"))

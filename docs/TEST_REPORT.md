@@ -338,3 +338,7 @@ JPEG 质量 18 和 96 的输出分别为 8835、64324 字节，RGB 平均绝对�
 `writer-local-26b` 的四个实际写入者通过原句柄、被占用的暂存名称、已发布的目标和同长度改写的副本，分别触发一次 WRITE-CHANGED 及三次 WRITE-CONFLICT。复核每组实际剩余文件，确认第一组原路径返回外部修改。第二组保留移动前的原件、其他进程新建的占位文件及旋转后的结果。第三组保留隐藏原件和外部内容。第四组即使恢复了修改时间也检出差异，原件未变。两份独立窗口救回的草稿与原件旋转结果再次逐像素比对。
 
 `logs/writer-receipts-26b.log` 包括忽略错误、缺失或被改写的隐藏文件及不一致的进程记录等反例。开发环境 194 项 Python 测试通过，无跳过，三组 Rust 和 X11 四画面通过，见 `logs/writers-tests-26a.log`。安装包复测前保留旧版失败行。
+
+## 联动输入复核
+
+在 `integration/inputs-04` 确认 Harbor r12 的 10 个文件与单独记录的来源一致。用新检查器复读原第 25 批的联动、文件变更及独立登录记录，与之前三份核算结果逐字节相同，见 `logs/pair-trip-25-recheck.json`、`logs/pair-files-25-recheck.json`、`logs/pair-kms-25-recheck.json`。未将旧记录标为新接口通过。独立 Linux 环境中的 197 项 Python 测试、Rust 三组、格式及 X11 四画面通过，见 `logs/peers-identity-26a.log`。新程序的安装与实际会话另测。

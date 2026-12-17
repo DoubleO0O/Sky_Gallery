@@ -7,12 +7,10 @@ import statistics
 
 from acceptance import render
 from record_modules import digest, read, require, screenshots, verified_build
+from record_peers import check_clients
 
 
-def audit_peers(path, events, version):
-    versions = (path/"versions.txt").read_text().splitlines()
-    require("sky-gallery "+version in versions and any(v.startswith("sky-harbor ") for v in versions)
-            and any(v.startswith("sky-mirror ") for v in versions), "desktop versions")
+def audit_peers(path, events, _version):
     by_name = {e["event"]: e for e in events}
     setup = by_name["setup"]
     require(setup["photos"] == 30 and setup["matches"] == 20, "test set size")
@@ -161,6 +159,8 @@ def review(root, build, run, group):
             and events[0]["installed"] is True, "installed source")
     if group == "transfer":
         require(events[0]["package_sha256"] == extra, "wrong transfer package")
+    if group == "trip":
+        check_clients(root, path, dict(source=commit, version=version), events, path/"versions.txt")
     screenshots(path, events)
     rows = {}
     for case, detail in TESTS[group](path, events, version).items():

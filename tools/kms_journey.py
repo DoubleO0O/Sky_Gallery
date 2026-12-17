@@ -12,7 +12,8 @@ import time
 from PIL import Image
 
 from bench_support import Process
-from peer_support import Atspi, application, count_tabs, input_fixture, match, nodes, require, run, selected, wait
+from peer_support import (Atspi, application, count_tabs, identify_clients, input_fixture, match, nodes, require,
+                          run, selected, wait)
 
 
 class Login:
@@ -27,6 +28,7 @@ class Login:
                 and runtime.stat().st_mode & 0o7777 == 0o700, "dedicated KMS runtime")
         self.out = self.root/"journey"
         self.out.mkdir(mode=0o700)
+        identify_clients(self.out, "before")
         self.runtime = runtime
         self.again = again
         self.session = Path(os.environ["XDG_CONFIG_HOME"])/"sky-mirror/session-kms.json"
@@ -294,6 +296,7 @@ class Login:
         require(self.mirror.wait(timeout=10) == 0 and self.session.is_file(), "normal session exit")
         (self.out/"saved.json").write_bytes(self.session.read_bytes())
         self.record("logout", saved=self.hash_session(), status=0)
+        identify_clients(self.out, "after")
 
     def run(self):
         try:

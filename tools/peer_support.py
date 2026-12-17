@@ -40,6 +40,27 @@ def run(*args, **options):
     return sp.check_output(args, text=True, timeout=8, **options)
 
 
+def identify_clients(folder, phase):
+    names = ("sky-gallery", "sky-harbor", "sky-mirror")
+    versions = dict(line.split(" ", 1) for line in run("pacman", "-Q", *names).splitlines())
+    require(set(versions) == set(names) and phase in ("before", "after"), "peer receipt")
+    owners, binaries = {}, {}
+    for name in names:
+        path = Path("/usr/bin")/name
+        owners[name] = run("pacman", "-Qqo", str(path)).strip()
+        require(owners[name] == name and path.is_file() and not path.is_symlink()
+                and path.stat().st_uid == 0 and path.stat().st_mode & 0o7777 == 0o755, "application owner")
+        with path.open("rb") as stream:
+            binaries[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    record = dict(versions=versions, owners=owners, binaries=binaries,
+                  boot=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                  source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
+                  harbor=Path("/usr/share/doc/sky-harbor/source-commit").read_text().strip(),
+                  ns=time.monotonic_ns())
+    with (folder/("clients-"+phase+".json")).open("x") as file:
+        json.dump(record, file, indent=2)
+
+
 def input_fixture(root):
     """Filenames, directory order and capture dates are intentionally independent."""
     paths, rows = [], []
@@ -124,6 +145,8 @@ class DesktopTest:
         self.streams = []
         self.versions = run("pacman", "-Q", "sky-harbor", "sky-mirror", "sky-gallery", "at-spi2-core")
         (self.out/"versions.txt").write_text(self.versions)
+        if installed:
+            identify_clients(self.out, "before")
         (self.out/"fixtures.json").write_text(json.dumps(self.rows, indent=2))
         self.record("setup", installed=installed, photos=len(self.rows), matches=20,
                     source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip()
@@ -163,6 +186,8 @@ class DesktopTest:
         self.events.append(entry)
         (self.out/"events.json").write_text(json.dumps(self.events, ensure_ascii=False, indent=2))
         print(json.dumps(entry, ensure_ascii=False), flush=True)
+        if event == "finished" and self.events[0]["installed"]:
+            identify_clients(self.out, "after")
 
     def capture(self, label):
         time.sleep(.23)

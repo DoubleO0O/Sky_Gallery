@@ -1,9 +1,13 @@
 """Independently verify login, file movement, replacement and draft recovery evidence."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
+import subprocess as sp
+import tarfile
+import uuid
 
 from PIL import Image
 
@@ -13,12 +17,71 @@ from record_open import ordered
 from record_ui import session
 
 
-HARBOR = "0.1.1.r11.g78881ab5ea74-1"
+HARBOR_SOURCE = "d1238e4135cd8496578381aa638a58ad9a4a02a3"
 MIRROR = "0.1.0.r1797439758.g9970ac9d54437e18db07dce0ef0dee531595de70-1"
-INPUTS = (
-    ("03", "sky-harbor", HARBOR, "52d6031b2148e918b77cd3f66e0d132bd97309a1a099903fc49f133c1c84f375"),
-    ("01", "sky-mirror", MIRROR, "477c4d8d708644561acd681d2aef74975401d3ce0e55ac59b12c295935903094"),
-)
+HARBOR_PACKAGES = {
+    "01": ("0.1.1.r8.g7afd29dacadf-1", "80c7af74c51bc8a4c86238eb76d5e652a8a6cdee0079aaa708487c4215c2aedf"),
+    "02": ("0.1.1.r10.g9d286111cacd-1", "aa86083a9ac2c65b3584e0ded18887aca9dd14f987cb221a23288bb932190354"),
+    "03": ("0.1.1.r11.g78881ab5ea74-1", "52d6031b2148e918b77cd3f66e0d132bd97309a1a099903fc49f133c1c84f375"),
+    "04": ("0.1.1.r12.gd1238e4135cd-1", "f9c969cbf4f36e3d2a3089a0644e269209dc7ccc9289dd7b11c977ebcd75fba0"),
+}
+PREVIOUS = {11: "01", 12: "01", 14: "01", 17: "02", 22: "03", 23: "03", 24: "03", 25: "03"}
+
+
+def client_inputs(version):
+    match = re.fullmatch(r"0\.1\.0-([1-9]\d*)", version)
+    require(match and (int(match[1]) in PREVIOUS or int(match[1]) >= 26), "unreviewed viewer version")
+    series = PREVIOUS.get(int(match[1]), "04")
+    return ((series, "sky-harbor", *HARBOR_PACKAGES[series]),
+            ("01", "sky-mirror", MIRROR, "477c4d8d708644561acd681d2aef74975401d3ce0e55ac59b12c295935903094"))
+
+
+def version_rows(lines, version):
+    versions = {"sky-gallery": version} | {n: v for _, n, v, _ in client_inputs(version)}
+    actual = [s for s in lines if s.split(" ", 1)[0] in versions]
+    require(sorted(actual) == sorted(k+" "+v for k, v in versions.items()), "missing, duplicate or mixed versions")
+    return versions
+
+
+def verify_receipts(before, after, stamp, events, versions, hashes):
+    require(before["ns"] < events[0]["ns"] < events[-1]["ns"] < after["ns"], "peer receipt order")
+    boot = before["boot"]
+    require(str(uuid.UUID(boot)) == boot, "invalid client boot")
+    expected = dict(versions=versions, owners={name: name for name in versions}, binaries=hashes,
+                    source=stamp["source"], harbor=HARBOR_SOURCE, boot=boot)
+    for row in (before, after):
+        require(row == dict(expected, ns=row["ns"]), "peer installation changed")
+
+
+def binary_digest(path, name):
+    # This is called only on archives whose complete hash has been checked.
+    raw = sp.check_output(["zstd", "-dc", "--", path], timeout=30)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+        member, = [m for m in archive if m.name == "usr/bin/"+name]
+        require(member.isreg() and member.mode == 0o755 and member.uid == member.gid == 0
+                and 0 < member.size < 32*1024*1024, "invalid binary")
+        return hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+
+
+def check_clients(root, folder, stamp, events, version_file):
+    version = stamp["version"]
+    versions = version_rows(version_file.read_text().splitlines(), version)
+    inputs = client_inputs(version)
+    paths = {}
+    for series, name, ver, sha in inputs:
+        package = root/"integration"/("inputs-"+series)/(name+"-"+ver+"-x86_64.pkg.tar.zst")
+        require(not package.is_symlink() and digest(package) == sha, "peer archive")
+        paths[name] = package
+    if inputs[0][0] != "04":
+        # Only the explicitly listed historical runs predate binary receipts.
+        return
+    build = version.rsplit("-", 1)[1]
+    _, commit, installed, _, packages, suffix = verified_build(root, build)
+    require(stamp["source"] == commit and installed == version, "unmatched viewer")
+    paths["sky-gallery"] = packages/("sky-gallery"+suffix)
+    hashes = {name: binary_digest(path, name) for name, path in paths.items()}
+    before, after = (read(folder/("clients-"+phase+".json")) for phase in ("before", "after"))
+    verify_receipts(before, after, stamp, events, versions, hashes)
 
 
 def clients(root, folder, stamp, sequence):
@@ -29,11 +92,7 @@ def clients(root, folder, stamp, sequence):
     require([e["ns"] for e in events] == sorted({e["ns"] for e in events}), "clock order")
     require(events[0]["installed"] is True and events[0]["source"] == stamp["source"]
             and events[-1]["status"] == 0 and events[-1]["preserved"] == 30, "installation or exit")
-    versions = (p/"versions.txt").read_text().splitlines()
-    require("sky-gallery "+stamp["version"] in versions, "viewer version")
-    for series, name, version, sha in INPUTS:
-        binary = root/"integration"/("inputs-"+series)/(name+"-"+version+"-x86_64.pkg.tar.zst")
-        require(name+" "+version in versions and digest(binary) == sha, "peer build")
+    check_clients(root, p, stamp, events, p/"versions.txt")
     rows = read(p/"fixtures.json")
     require(len(rows) == len({x["sha256"] for x in rows}) == 30
             and [x["index"] for x in rows] == list(range(30))
