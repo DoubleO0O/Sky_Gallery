@@ -24,11 +24,13 @@ class View:
     convert_color: bool = True
     last_size: tuple = ()
     stamps: dict = field(default_factory=dict)
+    conflict: bool = False
 
     def clear_history(self):
         self.edits.clear()
         self.redo.clear()
         self.original = self.preview = None
+        self.conflict = False
 
     def __post_init__(self):
         if not 0 <= self.index < len(self.files):

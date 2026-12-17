@@ -3,7 +3,7 @@
 Use directory file descriptors throughout. The encoded temporary is decoded by
 the isolated reader before publication. No check-then-replace on a new name.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import ctypes as C
 from dataclasses import dataclass
 import errno
@@ -237,8 +237,8 @@ def _publish(directory, name, dst, new, original, expected_digest):
 
 
 def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None,
-           destination=None):
-    """Save as a new file by default. Replacement only applies to the opened source."""
+           destination=None, recover=False):
+    """Only an explicit, new-name draft rescue may omit the original read lock."""
     if frame.info.get("preview"):
         raise SaveError("WRITE-VERIFY")
     source, target = _path(source), _path(target)
@@ -249,9 +249,13 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
         raise SaveError("WRITE-UNSAFE")
     if source == target and not replace_source:
         raise SaveError("WRITE-EXISTS")
+    if recover and (replace_source or not frame.info.get("edited") or not isinstance(destination, Destination)):
+        raise SaveError("WRITE-UNSAFE")
     _cancelled(cancel)
     try:
-        with _original(source, frame.identity, exclusive=replace_source) as (origin, src, old):
+        guard = nullcontext((None, None, None)) if recover else _original(
+            source, frame.identity, exclusive=replace_source)
+        with guard as (origin, src, old):
             if replace_source and (old.st_nlink != 1 or old.st_uid != os.getuid()
                                    or not old.st_mode & stat.S_IWUSR or not os.access(source, os.W_OK)):
                 raise SaveError("WRITE-READONLY")
@@ -259,7 +263,7 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
             with _directory(target.parent) as directory:
                 if destination is not None:
                     destination.check(target.parent, directory)
-                if source.parent == target.parent:
+                if not recover and source.parent == target.parent:
                     _same_handles(origin, directory)
                 if not replace_source:
                     try:
@@ -285,7 +289,8 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
                         if before_commit:
                             before_commit()
                         _cancelled(cancel)
-                        _ensure(origin, source, frame.identity)
+                        if not recover:
+                            _ensure(origin, source, frame.identity)
                         _same_dir(target.parent, directory)
                         if identity(_current(directory, name)) != verified:
                             raise SaveError("WRITE-CHANGED")

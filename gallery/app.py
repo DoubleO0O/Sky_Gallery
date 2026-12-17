@@ -205,7 +205,7 @@ class Window(Gtk.ApplicationWindow):
         self.pane_geometry = None
         self.adjusting_panes = False
         self.auto_hidden_library = False
-        # Only the registered GApplication owner dispatches the first file.
+        # Only the selected instance dispatches the first file.
         # Start sandboxed work before the toolbar, canvas and panes are built.
         # A gate error or an early reply waits until all widgets are available.
         self.constructing = True
@@ -705,6 +705,8 @@ class Window(Gtk.ApplicationWindow):
                 window.library.paths_changed(changes)
 
     def show_current(self):
+        if self.view.session:
+            self.desktop.watch_selection(self.view)
         self.loader.stop("visible")
         self.loader.stop("detail")
         self.loader.stop("prefetch")
@@ -858,6 +860,8 @@ class Window(Gtk.ApplicationWindow):
             suffix = "    大图分块" if frame.info.get("tiled") else "    快速预览" if frame.info.get("preview") else ""
             if frame.info.get("hdr"):
                 suffix += "    SDR 映射"
+            if self.view.conflict:
+                suffix += "    原图已变化 · 草稿仅可另存"
             if "sensor" in frame.info:
                 suffix += "    " + frame.info["route"]
             self.details.set_text(f"{frame.info['format']}    {w} × {h}    {frame.identity[2]/1024:.1f} KiB{suffix}")

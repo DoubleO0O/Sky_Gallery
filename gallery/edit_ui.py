@@ -398,15 +398,18 @@ class ExportDialog(Dialog):
         self.host, self.view = win, win.view
         self.frame = win.canvas.frame
         self.source = self.view.current
+        self.recover = bool(self.view.conflict and self.view.edits)
         self.folder = self.source.parent
-        self.selection = win.app.io.submit(Destination, self.folder)
+        self.selection = None if self.recover else win.app.io.submit(Destination, self.folder)
         self.busy = False
         on(self, "close-request", lambda *_: self.busy)
         self.area = box(True, 12, 18)
         self.set_child(self.area)
         self.area.append(note(f"{self.frame.width} × {self.frame.height} 像素 · 默认保存为副本"))
         self.name = field(self.area, "文件名", Gtk.Entry(text=self.source.stem + " - 编辑.png"))
-        self.location = label(str(self.folder), hexpand=True, xalign=0)
+        if self.recover:
+            self.area.append(note("原图已变化。请重新选择保存目录，将当前草稿另存为新文件，不能覆盖原图。"))
+        self.location = label("请选择保存目录" if self.recover else str(self.folder), hexpand=True, xalign=0)
         self.location.set_max_width_chars(40)
         row = box()
         row.append(self.location)
@@ -425,7 +428,7 @@ class ExportDialog(Dialog):
         self.area.append(actions)
         self.overwrite = action("覆盖原图…", self.review_overwrite)
         self.overwrite.add_css_class("destructive-action")
-        self.overwrite.set_visible(self.frame.info.get("parts") == 1 and
+        self.overwrite.set_visible(not self.recover and self.frame.info.get("parts") == 1 and
                                    OUTPUT.get(self.source.suffix[1:].lower()) == self.frame.info["format"])
         actions.append(self.overwrite)
         actions.append(box())
@@ -468,6 +471,12 @@ class ExportDialog(Dialog):
     def write(self, target, replace):
         if self.busy:
             return
+        if self.view.conflict and not self.recover:
+            self.error.set_text("原图刚发生变化，请关闭此窗口再另存草稿。")
+            return
+        if self.recover and (replace or not self.selection):
+            self.error.set_text("请重新选择目录，只能将草稿另存为新文件。")
+            return
         if replace and protected(self.host.app, {self.source}, except_view=self.view):
             self.error.set_text("其他窗口正在编辑或处理原图，请先保存草稿。")
             return
@@ -479,7 +488,8 @@ class ExportDialog(Dialog):
         self.error.set_text("正在保存并重新打开校验…")
         job = self.host.app.io.submit(at_destination, None if replace else self.selection,
                                       export, self.source, target, self.frame,
-                                      quality=self.quality.get_value_as_int(), replace_source=replace)
+                                      quality=self.quality.get_value_as_int(), replace_source=replace,
+                                      recover=self.recover)
 
         def finish(future):
             self.host.saving = self.busy = False

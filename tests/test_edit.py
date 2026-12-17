@@ -135,6 +135,33 @@ class Editor(unittest.TestCase):
                 apply_edits(self.frame, [action])
         self.unchanged()
 
+    def test_recover_edited_pixels_only_to_a_new_explicitly_selected_destination(self):
+        frame = apply_edits(self.frame, [Edit("rotate", (90,))])
+        recovered = self.root/"recovered.png"
+        other = self.root/"elsewhere"
+        other.mkdir()
+        self.src.write_bytes(b"another file")
+        with self.assertRaises(SaveError):
+            export(self.src, recovered, frame)
+        selected = Destination(self.root)
+        for dest, image, opts in ((self.src, frame, {"destination": selected}),
+                                  (self.src, frame, {"destination": selected, "replace_source": True}),
+                                  (recovered, self.frame, {"destination": selected}),
+                                  (recovered, frame, {}), (other/"else.png", frame, {"destination": selected})):
+            with self.subTest(dest=dest, opts=opts), self.assertRaises(SaveError):
+                export(self.src, dest, image, recover=True, **opts)
+        self.assertFalse(recovered.exists())
+        export(self.src, recovered, frame, recover=True, destination=selected)
+        self.assertEqual(decode(recovered).rgba, frame.rgba)
+        self.assertEqual(self.src.read_bytes(), b"another file")
+        self.src.unlink()
+        with self.assertRaises(SaveError):
+            export(self.src, recovered, frame, recover=True, destination=selected)
+        second = self.root/"deleted.png"
+        export(self.src, second, frame, recover=True, destination=selected)
+        self.assertEqual(decode(second).rgba, frame.rgba)
+        self.assertFalse(self.src.exists())
+
     def test_default_refuses_overwrite_symlinks_and_changed_source(self):
         target = self.root/"taken.png"
         target.write_bytes(b"owned")

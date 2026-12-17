@@ -16,6 +16,7 @@ class Desktop:
         self.watchdog = 0
         self.following = None
         self.indicator = None
+        self.watch = None
 
     def reset(self):
         if self.cancel:
@@ -31,6 +32,17 @@ class Desktop:
     def close(self):
         self.reset()
         self.stop()
+        if self.watch:
+            self.watch.close()
+            self.watch = None
+
+    def watch_selection(self, view, *, renew=False):
+        if self.watch and (renew or not self.watch.live() or view.current not in self.watch.expected):
+            self.watch.close()
+            self.watch = None
+        if not self.watch and view.session and view.current in view.stamps:
+            from .selection_watch import SelectionWatch
+            self.watch = SelectionWatch(self.win, view)
 
     def work(self, task, done):
         self.reset()
@@ -152,6 +164,7 @@ class Desktop:
                 return
             view.files, view.index, view.stamps = result.files, result.index, result.stamps
             view.revision += 1
+            self.watch_selection(view)
             win.update_status()
             win.filmstrip.refresh()
             win.loader.stop("prefetch")
