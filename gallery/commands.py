@@ -74,6 +74,12 @@ class Commands:
         self.add("window", "新建窗口", "Ctrl+N", "window-new", host.new_window)
         self.add("tab", "打开到新标签", "Ctrl+T", "tab-new", lambda: host.choose(force_tab=True))
         self.add("close", "关闭标签", "Ctrl+W", "window-close", host.close_tab)
+        self.add("save_session", "保存浏览会话", "Ctrl+Shift+S", "document-save",
+                 lambda: host.browsing("save"), "记录 窗口 标签")
+        self.add("resume_session", "继续上次浏览", "Ctrl+Shift+R", "document-open-recent",
+                 lambda: host.browsing("restore"), "恢复 会话 窗口 标签")
+        self.add("forget_session", "清除浏览记录", "", "edit-clear",
+                 lambda: host.browsing("forget"), "清除 会话 隐私")
         self.add("preferences", "偏好与工具栏", "", "preferences-system", host.preferences,
                  "设置 窗口 标签 主题 密度 滚轮 恢复默认")
         self.add("modules", "格式与组件", "Ctrl+,", "application-x-addon", host.manage_modules, "安装 格式 模块")

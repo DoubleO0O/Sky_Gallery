@@ -308,6 +308,9 @@ class Editor:
 
     def batch(self):
         if self.host.require("editor") and self.ready():
+            if self.host.view.blocked:
+                self.host.notify_user("列表含离线或已变化的图片，请重新选择后再批量处理")
+                return
             if any(v.edits for v in self.host.tabs) or protected(self.host.app, set(self.host.view.files)):
                 self.host.notify_user("批量处理前请先另存或放弃草稿")
                 return

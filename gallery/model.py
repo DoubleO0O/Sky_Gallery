@@ -25,6 +25,7 @@ class View:
     last_size: tuple = ()
     stamps: dict = field(default_factory=dict)
     conflict: bool = False
+    blocked: dict = field(default_factory=dict)
 
     def clear_history(self):
         self.edits.clear()

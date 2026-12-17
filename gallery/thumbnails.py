@@ -141,7 +141,10 @@ class Filmstrip:
                 self.items[i] = control
                 self.list.append(control)
                 stamp = view.stamps.get(path)
-                self.host.thumbnails.attach("strip", i, path, picture, stamp=stamp, edge=180)
+                if path in view.blocked:
+                    picture.set_tooltip_text("设备离线或文件已变化，请重新选择")
+                else:
+                    self.host.thumbnails.attach("strip", i, path, picture, stamp=stamp, edge=180)
             return GLib.SOURCE_REMOVE
         self.timer = GLib.timeout_add(115, render)
 

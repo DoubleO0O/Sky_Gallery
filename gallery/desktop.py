@@ -148,6 +148,9 @@ class Desktop:
         if not view or len(view.files) < 2 or len(view.files) > exchange.MAX_FILES:
             win.notify_user("请先打开包含 2 至 20,000 张图片的列表")
             return
+        if view.blocked:
+            win.notify_user("列表含离线或已变化的图片，请重新选择后再排序")
+            return
         self.stop()
         files, current = list(view.files), view.current
         stamps = dict(view.stamps)

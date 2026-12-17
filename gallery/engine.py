@@ -155,6 +155,7 @@ def decode(path, *, part=0, edge=0, cancel=None, following=None, **options):
 
 ERRORS = {
     "SG-IO": "文件不可读或设备已离线",
+    "SG-OFFLINE": "设备离线或文件不可访问，请连接后重新选择图片或继续上次浏览",
     "SG-INPUT": "只接受非空普通文件，最大 512 MiB",
     "SG-SANDBOX": "解码隔离环境不可用，请检查 bubblewrap 和用户命名空间",
     "SG-WIRE": "解码结果不完整，请检查组件",

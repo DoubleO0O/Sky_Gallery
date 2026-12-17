@@ -31,6 +31,7 @@ class Gallery(Gtk.Application):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.instance = Instance(self)
         self.initial_paths = None
+        self.session_busy = False
         self.prefs = settings.read()
         self.preference_writer = settings.Preferences()
         self.preference_timer = 0
@@ -520,6 +521,10 @@ class Window(Gtk.ApplicationWindow):
                     win.explanation.set_text("拖入图片，或从文件夹中选择" if self.app.registry.active_formats
                                              else "尚未启用图片格式，请先选择需要的组件")
 
+    def browsing(self, action):
+        from .resume_ui import request
+        request(self, action)
+
     def preferences(self):
         dialog = PreferencesDialog(self)
         dialog.present()
@@ -659,7 +664,7 @@ class Window(Gtk.ApplicationWindow):
             if window.reference.view and window.reference.view.current in changes:
                 window.reference.close()
             for tab in list(window.tabs):
-                scoped = {p: changes[p] for p in tab.files if p in changes and
+                scoped = {p: changes[p] for p in tab.files if p in changes and p not in tab.blocked and
                           (not expected or not tab.stamps.get(p) or tab.stamps[p] == expected.get(p))}
                 if not scoped:
                     continue
@@ -731,6 +736,9 @@ class Window(Gtk.ApplicationWindow):
     def request_frame(self):
         self.load_number += 1
         metrics.emit("request", index=self.view.index, number=self.load_number, count=len(self.view.files))
+        if error := self.view.blocked.get(self.view.current):
+            self.loaded(None, error, False)
+            return
         if self.view.preview is not None:
             self.loaded(self.view.preview, None, True)
             return
@@ -822,7 +830,7 @@ class Window(Gtk.ApplicationWindow):
         neighbour = self.view.index + self.direction
         if 0 <= neighbour < len(self.view.files):
             path = self.view.files[neighbour]
-            if not self.app.registry.gate(path):
+            if path not in self.view.blocked and not self.app.registry.gate(path):
                 def ready(frame, error, hit):
                     if frame:
                         metrics.emit("prefetch", index=neighbour, number=self.load_number, hit=hit)
@@ -929,6 +937,9 @@ class Window(Gtk.ApplicationWindow):
             self.notify_user("已取消文件列表操作")
             return True
         if state & Gdk.ModifierType.CONTROL_MASK:
+            if state & Gdk.ModifierType.SHIFT_MASK and key in (Gdk.KEY_S, Gdk.KEY_R):
+                self.browsing("save" if key == Gdk.KEY_S else "restore")
+                return True
             bindings = {Gdk.KEY_o: self.choose, Gdk.KEY_w: self.close_tab,
                         Gdk.KEY_v: lambda: self.desktop.paste(), Gdk.KEY_j: lambda: self.desktop.reveal(),
                         Gdk.KEY_g: lambda: self.desktop.toggle_follow(), Gdk.KEY_d: lambda: self.desktop.order(),
@@ -973,7 +984,7 @@ class Window(Gtk.ApplicationWindow):
         if self.library and {"modify", "organize"} & self.library.jobs.keys():
             self.notify_user("正在保存图库标记，请稍候再关闭")
             return True
-        if self.editor.busy or self.saving or self.app.registry.running:
+        if self.editor.busy or self.saving or self.app.registry.running or self.app.session_busy:
             self.notify_user("请等待操作完成或从任务窗口取消")
             return True
         dirty = [tab for tab in self.tabs if tab.edits]
