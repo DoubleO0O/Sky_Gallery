@@ -55,12 +55,12 @@ def observe(viewer, index, sample, start, reference=False, require_full=True):
             if not reference:
                 if (paints[-1]["width"], paints[-1]["height"]) != (4000, 3000):
                     raise AssertionError("wrong full image size")
-                if row.get("preview") and detail < 15:
+                if detail < 15:
                     # The same centre colour can still belong to the previous
                     # low resolution surface. Wait for the fine lines as well.
                     continue
                 row["detail_paint_ms"] = elapsed(start, paints[-1]["ns"])
-            row.update(full_ms=elapsed(start, t), full_contrast=detail)
+                row.update(full_ms=elapsed(start, t), full_contrast=detail)
         if full or not require_full:
             samples = viewer.usage.copy()
             usage = [s for s in samples if start <= s["ns"] <= t]
@@ -99,7 +99,14 @@ def benchmark(args):
                                                text=True).splitlines(),
                    "disk": sp.check_output(["lsblk", "-d", "-o", "NAME,ROTA,SIZE"], text=True),
                    "renderer": os.environ["GSK_RENDERER"], "compositor": os.environ["WLR_RENDERER"]}
+    environment.update(boot=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                       kernel=os.uname().release, uid=os.getuid(), utc_ns=time.time_ns(),
+                       manifest=hashlib.sha256((args.photos/"manifest.json").read_bytes()).hexdigest())
+    if args.viewer != "dev":
+        environment.update(source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
+                           package=sp.check_output(["pacman", "-Q", "sky-gallery"], text=True).strip())
     (out/"environment.json").write_text(json.dumps(environment, indent=2))
+    (out/"manifest.json").write_bytes((args.photos/"manifest.json").read_bytes())
     groups = defaultdict(list)
     with (out/"measurements.jsonl").open("x") as raw, (out/"viewer.log").open("xb") as log:
         def record(row):
@@ -113,7 +120,7 @@ def benchmark(args):
             viewer = Process([executable, *files], log, not reference)
             try:
                 row = observe(viewer, 0, manifest[0], viewer.start, reference)
-                record(dict(row, **initial, group="launch-"+initial["file_cache"], run=run))
+                record(dict(row, **initial, group="launch-"+initial["file_cache"], run=run, pid=viewer.proc.pid))
                 if run != args.starts-1:
                     continue
                 index, direction = 0, 1
@@ -140,6 +147,7 @@ def benchmark(args):
                      for field in ("visible_ms", "full_ms", "peak_rss", "cpu_ms")}
                for key, rows in groups.items()}
     (out/"summary.json").write_text(json.dumps(summary, indent=2))
+    (out/"completed.json").write_text(json.dumps(dict(utc_ns=time.time_ns(), boot=environment["boot"])))
     print(json.dumps(summary), flush=True)
 
 

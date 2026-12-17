@@ -185,3 +185,9 @@ bash tools/arch_write_faults.sh store-real-17b --installed
 ## 编辑工具逐像素复验
 
 在独立桌面执行 `python3 -B tools/edit_matrix.py "$run/journey" --installed`。使用专有键盘和指针，先用画布收到的坐标校准窗口边框，再实际点选文字和拖出箭头、折线与马赛克。其余动作通过已安装的 GTK 按钮与对话框完成。操作应用到三份自造原件，新目录中应得到 17 份副本和 6 张画面。把整轮目录按上文复制为 `edits-real-17b`，在证据宿主执行 `python3 -B tools/record_edits.py "$PRIVATE_ROOT" 17 17b`。该检查从文件头与像素重新计算几何、调色、质量差异、选区和历史，不导入成品编辑代码。需人工检查中文标注、透明与配置提示、动画提示。另一批次更换构建与证据目录。
+
+## 同机性能复核
+
+按上文运行 30 次启动与 240 次翻图。Gallery、imv 和万图目录依次运行，每个会话使用新的独立目录 `bench-real-17a-gallery`、`bench-real-17a-imv`、`bench-real-17a-large`。保留最后一轮的 large 子目录。再用私有 Wayland 入口运行 `tools/slow_scan.py "$run/journey" --photos "$HOME/fixtures/photos01" --large "$HOME/runs/bench-real-17a-large/large"`，证据组名为 `scan-real-17a`。此处延迟只用于说明首图不依赖扫描完成。
+
+宿主的 `bench-real-17a` 目录保留启动配置 host.json、约五秒一次的处理器、可用内存、磁盘和虚拟机采样 host.csv，及来宾开始时的启动号、内核、磁盘、13 份 pacman 完整性结果和样本清单摘要 guest.txt。不要收录宿主名称、用户名、实际命令行或序列号。四组图形会话按上文取证，在宿主运行 `python3 -B tools/record_performance.py "$PRIVATE_ROOT" 17 17a`。输入要求见该脚本中的 host、viewer 和 directory 函数。复验更换构建号及全部目录。本组自始至终不得与同一来宾的其他测试、升级或重启并行。

@@ -15,6 +15,11 @@ def run(args):
     root = private_seat()
     args.evidence.mkdir(mode=0o700)
     reference = verify_inputs(args.photos)[0]
+    if args.installed:
+        (args.evidence/"identity.json").write_text(json.dumps({
+            "source": Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
+            "boot": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+            "image": reference["sha256"], "utc_ns": time.time_ns()}))
     folder = root/"large"
     folder.mkdir(mode=0o700)
     selected = folder/reference["name"]

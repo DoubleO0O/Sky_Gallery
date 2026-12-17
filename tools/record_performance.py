@@ -1,0 +1,227 @@
+"""Recompute Arch / Wayland timings from screen samples and ordered viewer events."""
+import argparse
+from collections import defaultdict
+import csv
+from datetime import datetime
+import json
+import math
+from pathlib import Path
+import re
+
+from PIL import Image
+
+from acceptance import render
+from record_modules import digest, read, require, verified_build
+from record_ui import session, events_for
+
+
+def stats(values):
+    values = sorted(x for x in values if x is not None)
+    require(all(math.isfinite(x) for x in values), "non-finite measurement")
+    if not values:
+        return dict(n=0)
+    return dict(n=len(values), p50=values[math.ceil(.5*len(values))-1], p95=values[math.ceil(.95*len(values))-1],
+                max=values[-1])
+
+
+def matches(rgb, expected):
+    return len(rgb) == len(expected) == 3 and all(abs(a-b) <= 4 for a, b in zip(rgb, expected))
+
+
+def pixels(row, sample, reference):
+    reads = row["checks"]
+    require(0 < len(reads) < 12000 and reads[0][0] > 0
+            and all(a[0] < b[0] for a, b in zip(reads, reads[1:])), "screen sample order")
+    visible = next((s for s in reads if matches(s[1], sample["rgb"])), None)
+    require(visible == [row["visible_ms"], row["rgb"], row["contrast"]], "first correct content")
+    if reference:
+        require("full_ms" not in row and visible == reads[-1], "unknown reference refinement")
+    else:
+        require(reads[-1] == [row["full_ms"], reads[-1][1], row["full_contrast"]]
+                and matches(reads[-1][1], sample["rgb"]) and reads[-1][2] >= 15
+                and 0 <= row["paint_ms"] <= row["visible_ms"] <= row["full_ms"]
+                and row["paint_ms"] <= row["detail_paint_ms"] <= row["full_ms"], "detail not displayed")
+
+
+def paint(row, events, number):
+    start = row["start_ns"]
+    index = row["index"]
+
+    def elapsed(record):
+        return round((record["ns"]-start)/1e6, 2)
+
+    requests = [e for e in events if e["event"] == "request" and e["number"] == number]
+    paints = [e for e in events if e["event"] == "paint" and e["number"] == number]
+    require(len(requests) == 1 and requests[0]["index"] == index and requests[0]["ns"] >= start and paints
+            and requests[0]["ns"] <= paints[0]["ns"] and elapsed(requests[0]) == row["dispatch_ms"]
+            and all(e["index"] == index and not e["edited"] and e["part"] == 0 for e in paints),
+            "wrong request or frame")
+    first = paints[0]
+    full = [e for e in paints if not e["preview"]]
+    require(elapsed(first) == row["paint_ms"] and first["hit"] == row["hit"] and first["preview"] == row["preview"]
+            and first["width"]*first["height"] == row["pixels"] and full
+            and any((e["width"], e["height"]) == (4000, 3000) and elapsed(e) == row["detail_paint_ms"]
+                    for e in full), "paint identity or timing")
+    prefetched = first["hit"] and any(e["event"] == "prefetch" and e["number"] == number-1
+                                      and e["ns"] < start and e["index"] == index for e in events)
+    require(row["prefetched"] == prefetched, "prefetch completion")
+    return "prefetch" if prefetched else "cache" if first["hit"] else "miss"
+
+
+def viewer(folder, program, stamp):
+    session(folder)
+    root = folder/"journey"
+    env = read(root/"environment.json")
+    manifest = read(root/"manifest.json")
+    complete = read(root/"completed.json")
+    require(env["program"] == program and env["uid"] == 1000 and env["vcpus"] == 4
+            and env["source"] == stamp["source"] and env["package"] == "sky-gallery "+stamp["version"]
+            and env["renderer"] == "cairo" and env["compositor"] == "pixman"
+            and 7_700_000 <= int(env["mem"].split()[1]) <= 8_388_608
+            and re.search(r"^sda\s+0\s+", env["disk"], re.M)
+            and complete["boot"] == env["boot"] and complete["utc_ns"] > env["utc_ns"], "environment")
+    require(len(manifest) == env["image_count"] == 12 and digest(root/"manifest.json") == env["manifest"]
+            and len({tuple(s["rgb"]) for s in manifest}) == 12
+            and all(s["source"] == "tools/photos.py" and s["name"] == f"{i:03} 山景.jpg"
+                    and (s["width"], s["height"]) == (4000, 3000) and re.fullmatch("[a-f0-9]{64}", s["sha256"])
+                    for i, s in enumerate(manifest)), "fixture identity")
+    rows = [json.loads(line) for line in (root/"measurements.jsonl").read_text().splitlines()]
+    launches = [r for r in rows if "run" in r]
+    require(len(launches) >= 30 and len(rows)-len(launches) >= 200 and rows[:len(launches)] == launches
+            and len({r["pid"] for r in launches}) == len(launches)
+            and all(0 < a["start_ns"] < b["start_ns"] for a, b in zip(rows, rows[1:])), "trial population")
+    groups = defaultdict(list)
+    reference = program == "imv"
+    index, direction = 0, 1
+    for i, row in enumerate(rows):
+        if i < len(launches):
+            events = read(root/f"events-{i:03}.json")
+            usage = read(root/f"usage-{i:03}.json")
+            require(usage and all(a["ns"] < b["ns"] for a, b in zip(usage, usage[1:]))
+                    and all(s["rss"] >= 0 and s["cpu_ms"] >= 0 for s in usage), "process monitor")
+            require(row["run"] == i and row["pid"] > 0 and 0 <= row["resident"] <= row["pages"]
+                    and row["pages"] > 0 and row["index"] == 0, "launch identity")
+            cache = "cold" if not row["resident"] else "hot" if row["resident"] == row["pages"] else "partial"
+            require(row["file_cache"] == cache and row["group"] == "launch-"+cache, "file page residency")
+            number = 1
+        else:
+            number = i-len(launches)+2
+            if not 0 <= index+direction < len(manifest):
+                direction *= -1
+            index += direction
+            require(row["number"] == number-1 and row["index"] == index, "wrong image sequence")
+        pixels(row, manifest[index], reference)
+        group = "reference" if reference else paint(row, events, number)
+        if number > 1:
+            require(row["group"] == "flip-"+group, "incorrect bucket")
+        elapsed = row.get("full_ms", row["visible_ms"])
+        begin = row["start_ns"]
+        samples = [s for s in usage if begin <= s["ns"] and (s["ns"]-begin)/1e6 <= elapsed+.005]
+        baseline = next((s["cpu_ms"] for s in reversed(usage) if s["ns"] < begin), 0)
+        require(samples and row["peak_rss"] == max(s["rss"] for s in samples)
+                and row["peak_rss"] > 0 and row["cpu_ms"] == samples[-1]["cpu_ms"]-baseline
+                and row["cpu_ms"] >= 0, "resource samples")
+        groups[row["group"]].append(row)
+    groups["launch-all"] = launches
+    summary = {name: {k: stats(r.get(k) for r in rows) for k in ("visible_ms", "full_ms", "peak_rss", "cpu_ms")}
+               for name, rows in groups.items()}
+    require(summary == read(root/"summary.json") and {"launch-cold", "launch-hot"} <= groups.keys()
+            and all(g["peak_rss"]["n"] and g["cpu_ms"]["n"] for g in summary.values()), "recomputed summary")
+    return env, complete, summary, manifest
+
+
+def host(path, env, finish):
+    cfg = read(path/"host.json")
+    guest = (path/"guest.txt").read_text()
+    require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
+            and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and env["boot"] in guest
+            and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest
+            and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
+            "guest and package inspection")
+    with (path/"host.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    times = [datetime.fromisoformat(r["UTC"]).timestamp() for r in rows]
+    require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 and times[-1]+10 >= finish/1e9
+            and all(0 < b-a <= 20 for a, b in zip(times, times[1:]))
+            and all(0 <= int(r["Load"]) <= 100 and int(r["VMBytes"]) > 0
+                    and int(r["SpaceE"]) >= 50*2**30 for r in rows)
+            and float(rows[-1]["CPUSeconds"]) > float(rows[0]["CPUSeconds"]), "host coverage")
+    return stats(int(r["Load"]) for r in rows)
+
+
+def directory(folder, scan, env, sample, stamp):
+    session(folder)
+    root = folder/"journey"
+    identity = read(root/"identity.json")
+    require(identity["boot"] == env["boot"] and identity["source"] == stamp["source"]
+            and identity["image"] == sample["sha256"], "large directory identity")
+    events = read(root/"events.json")
+    row = read(root/"measurements.json")
+    pixels(row, sample, False)
+    by = {e["event"]: e for e in events}
+    require(row["count"] == by["scan_end"]["count"] == 10000 and row["index"] == by["scan_end"]["index"] == 0
+            and by["request"]["count"] == 1 and by["request"]["ns"] < by["scan_begin"]["ns"] <= by["scan_end"]["ns"]
+            and all(round((by[event]["ns"]-row["start_ns"])/1e6, 2) == row[field] for event, field in (
+                ("request", "request_ms"), ("scan_begin", "scan_start_ms"), ("scan_end", "scan_end_ms"))),
+            "10,000-item scan order")
+    session(scan)
+    sequence, ui = events_for(scan/"journey", stamp, ("blocked", "complete"))
+    show, done = ui["visible"], ui["enumerated"]
+    require([e["event"] for e in sequence] == ["blocked", "visible", "complete", "enumerated", "finished"]
+            and show["blocked"] and show["boot"] == env["boot"] and show["uid"] == 1000
+            and show["count"] == 1 and show["pixels"] == 12_000_000 and matches(show["rgb"], sample["rgb"])
+            and show["source"] == done["source"] == sample["sha256"]
+            and done["count"] == 10000 and done["index"] == 0, "held scan")
+    for name in ("blocked", "complete"):
+        with Image.open(scan/"journey"/(name+".png")) as img:
+            require(matches(img.convert("RGB").getpixel((960, 540)), sample["rgb"]), "scan screen")
+    return row, identity["utc_ns"]
+
+
+def review(root, build, run):
+    require(re.fullmatch("[a-z0-9-]+", run), "group name")
+    ref, source, version, *_ = verified_build(root, build)
+    stamp = dict(source=source, version=version)
+    name = "bench-real-"+run
+    base = root/"evidence"
+    env, end, table, samples = viewer(base/(name+"-gallery"), "installed", stamp)
+    other, finished, imv, reference = viewer(base/(name+"-imv"), "imv", stamp)
+    require(samples == reference and end["utc_ns"] < other["utc_ns"]
+            and all(v == other[k] for k, v in env.items() if k not in ("program", "utc_ns")), "unmatched reference")
+    large, last = directory(base/(name+"-large"), base/("scan-real-"+run), env, samples[0], stamp)
+    require(finished["utc_ns"] < last, "overlapping measurements")
+    load = host(base/name, env, last)
+
+    def pair(data, bucket):
+        group = data[bucket]["visible_ms"]
+        return f"{group['n']} 次 p50/p95 {group['p50']:.2f}/{group['p95']:.2f} ms"
+
+    pid = table["launch-all"]
+    hit = table["flip-prefetch"]
+    report = {
+        1: f"4 vCPU、8 GiB、NVMe SSD、1920×1080、Cairo 与 Pixman，宿主 CPU p50/p95 {load['p50']}/{load['p95']}%",
+        2: f"进程冷启 {pair(table, 'launch-all')}，完整清晰 p95 {pid['full_ms']['p95']:.2f} ms",
+        3: f"文件冷 {pair(table, 'launch-cold')}，热 {pair(table, 'launch-hot')}，各组核对 CPU 与峰值内存",
+        4: f"共 {sum(v['visible_ms']['n'] for k, v in table.items() if k.startswith('flip-'))} 次，预取命中 {pair(table, 'flip-prefetch')}",
+        5: f"未命中 {pair(table, 'flip-miss')}，完整清晰 p95 {table['flip-miss']['full_ms']['p95']:.2f} ms",
+        6: f"万图目录首幅正确可见 {large['visible_ms']:.2f} ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项",
+        7: f"同机同图 imv 首图 {pair(imv, 'launch-all')}，翻图 {pair(imv, 'flip-reference')}，仅测首次正确可见",
+    }
+    rows = {}
+    for i, message in report.items():
+        ok = {2: pid["visible_ms"]["p95"] <= 1500, 4: hit["visible_ms"]["p95"] <= 150}.get(i, True)
+        evidence = {1: name+"/host.csv", 6: "scan-real-"+run+"/journey/events.json",
+                    7: name+"-imv/journey/measurements.jsonl"}.get(i, name+"-gallery/journey/measurements.jsonl")
+        rows[f"PERF-{i:02}"] = [ref, message+" · "+evidence, "通过" if ok else "失败",
+                               "软件渲染，详见测试报告" if ok else "超过预算，定位后重测"]
+    render(rows)
+    return rows
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("build")
+    parser.add_argument("run")
+    args = parser.parse_args()
+    print(json.dumps(review(args.root, args.build, args.run), ensure_ascii=False, indent=2))
