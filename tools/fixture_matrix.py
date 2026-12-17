@@ -27,6 +27,7 @@ from gallery.engine import binary, decode, DecodeError
 from gallery.formats import identify
 from tools.acceptance import LEVELS
 from tools.probes import SIZE, RGB, payload, sample
+from tools.raw_samples import matches_source
 
 COLORS = (RGB, (219, 58, 79), (83, 175, 124))
 DELAYS = (100, 200, 300)
@@ -137,7 +138,8 @@ def create(folder, name, suffix, raw):
     if suffix in RAW:
         data = json.loads((raw/"raw-sources.json").read_text())[suffix]
         source = raw/("reference."+suffix)
-        if digest(source) != data["sha256"] or data["rights"] != "CC0-1.0":
+        if (digest(source) != data["sha256"] or data["rights"] != "CC0-1.0"
+                or not matches_source(suffix, data["source"], data["sha256"])):
             raise ValueError("camera sample mismatch")
         shutil.copyfile(source, path)
         values.update(origin=data["source"], rights=data["rights"], dimensions=RAW_SIZES[suffix],
@@ -282,7 +284,12 @@ def reference_raw(path, frame, preview):
     return dict(camera=camera.size, rgb=compare(frame), preview=compare(preview))
 
 
-def verify(path, row):
+def store_bytes(path, data):
+    with path.open("xb") as stream:
+        stream.write(data)
+
+
+def verify(path, row, observations=None):
     kind = identify(path).key
     measured = []
     for index in range(row["count"]):
@@ -316,7 +323,12 @@ def verify(path, row):
             preview = decode(path, kind=kind, raw_preview=True)
             if [preview.width, preview.height] != list(row["preview"]):
                 raise AssertionError("raw thumbnail size")
+            if preview.info["route"] != "RAW 内嵌预览" or info["route"] != "LibRaw 实际显影":
+                raise AssertionError("different camera decoder")
             data["reference"] = reference_raw(path, frame, preview)
+            if observations is not None:
+                store_bytes(observations/"preview.rgba", preview.rgba)
+                data["preview_sha256"] = hashlib.sha256(preview.rgba).hexdigest()
         if "delays" in row:
             data["plays"] = info.get("plays")
             if "plays" in row and data["plays"] != row["plays"]:
@@ -325,11 +337,13 @@ def verify(path, row):
                 raise AssertionError(f"timing {info['loop']} {info['delay']} at {index}")
         if info.get("orientation") != row["orientation"]:
             raise AssertionError("orientation")
+        if observations is not None:
+            store_bytes(observations/f"{index}.rgba", frame.rgba)
         measured.append(data)
     return measured
 
 
-def check(dest, manifest, keys, output=None):
+def check(dest, manifest, keys, output=None, pixels=None):
     output = output or dest/("selected-results.json" if keys else "results.json")
     results = {}
     for key, row in manifest.items():
@@ -338,13 +352,20 @@ def check(dest, manifest, keys, output=None):
         result = {"format": row["name"], "suffix": row["suffix"]}
         path = dest/key/("valid."+row["suffix"])
         bad = dest/key/("damaged."+row["suffix"])
+        observations = None
+        if pixels is not None:
+            observations = pixels/key
+            observations.mkdir(mode=0o700)
         try:
             if row.get("blocked"):
                 raise ValueError("missing fixture")
             result.update(good=digest(path), bad=digest(bad))
             if result["good"] != row["good"] or result["bad"] != row["bad"]:
                 raise AssertionError("fixture identity")
-            result["valid"] = verify(path, row)
+            if observations is not None:
+                for original in (path, bad):
+                    store_bytes(observations/original.name, original.read_bytes())
+            result["valid"] = verify(path, row, observations)
             if digest(path) != row["good"]:
                 raise AssertionError("modified input")
         except Exception as err:
@@ -356,6 +377,8 @@ def check(dest, manifest, keys, output=None):
             except DecodeError as err:
                 result["corrupt"] = str(err)
                 recovery = decode(dest/"F1-02-1/valid.png", kind="png")
+                if observations is not None:
+                    store_bytes(observations/"recovery.rgba", recovery.rgba)
                 result["recovery_rgba"] = recovery.pixel(48, 32)
                 result["recover"] = result["recovery_rgba"] == (*RGB, 255) and digest(bad) == row["bad"]
         results[key] = result
@@ -366,6 +389,34 @@ def check(dest, manifest, keys, output=None):
                 {"accepted", "SG-TIME", "SG-WIRE", "SG-SANDBOX", "SG-MODULE"}]
     print("total",len(results),"failed",len(failures),flush=True)
     return int(bool(failures) or not results)
+
+
+def installation(manifest):
+    if binary() != "/usr/bin/sky-gallery":
+        raise ValueError("installed worker required")
+    return dict(source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
+                version=run("pacman", "-Q", "sky-gallery", capture=True).decode().split()[1],
+                worker=binary(), binary=digest(Path(binary())), manifest=digest(manifest))
+
+
+def complete_matrix(rows):
+    expected = {}
+    for tier, (_, entries) in enumerate(LEVELS, 1):
+        for n, entry in enumerate(entries.split(), 1):
+            name, suffixes = entry.split(":")
+            for index, ext in enumerate(suffixes.split(","), 1):
+                expected[f"F{tier}-{n:02}-{index}"] = (name, ext)
+    if {k: (row["name"], row["suffix"]) for k, row in rows.items()} != expected:
+        raise ValueError("unexpected matrix keys or suffixes")
+
+
+def checked_matrix(path, expected):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError("matrix changed before testing")
+    rows = json.loads(raw)
+    complete_matrix(rows)
+    return rows
 
 
 if __name__ == "__main__":
@@ -382,23 +433,22 @@ if __name__ == "__main__":
         if root.exists():
             sys.exit("Use a fresh fixture directory")
         rows = generate(root, args.raw.resolve())
-    else:
+    elif not args.installed:
         rows = json.loads((root/"manifest.json").read_text())
     if not args.generate_only:
         if args.installed:
             if binary() != "/usr/bin/sky-gallery" or args.only or not args.output:
                 sys.exit("Use installed packages and a separate output for the entire matrix")
-            stamp = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
-            source = stamp.read_text().strip()
-            version = run("pacman", "-Q", "sky-gallery", capture=True).decode().split()[1]
+            stamp = installation(root/"manifest.json")
+            rows = checked_matrix(root/"manifest.json", stamp["manifest"])
             receipt = args.output.with_suffix(".installed.json")
-            if receipt.exists() or args.output.exists():
+            pixels = args.output.parent/"pixels"
+            if receipt.exists() or args.output.exists() or receipt.is_symlink() or args.output.is_symlink():
                 sys.exit("Use new output paths")
-            status = check(root, rows, None, args.output)
-            if stamp.read_text().strip() != source:
-                sys.exit("Installed build changed")
-            receipt.write_text(json.dumps(dict(source=source, version=version, worker=binary(),
-                                                manifest=digest(root/"manifest.json"), results=digest(args.output),
-                                                status=status)))
+            pixels.mkdir(mode=0o700)
+            status = check(root, rows, None, args.output, pixels)
+            if installation(root/"manifest.json") != stamp:
+                sys.exit("Installed build or matrix changed")
+            store_bytes(receipt, json.dumps(dict(stamp, results=digest(args.output), status=status)).encode("utf-8"))
             sys.exit(status)
         sys.exit(check(root, rows, args.only, args.output))

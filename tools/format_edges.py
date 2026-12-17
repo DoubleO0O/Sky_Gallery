@@ -11,7 +11,7 @@ import zipfile
 sys.path.insert(0, "/usr/lib/sky-gallery")
 from gallery.engine import DecodeError, binary, decode
 from gallery.formats import identify
-from fixture_matrix import COLORS, RGB, SIZE, digest, psd, run, xcf
+from fixture_matrix import COLORS, RGB, SIZE, checked_matrix, digest, installation, psd, xcf
 from record_modules import require
 
 
@@ -97,14 +97,12 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     require(os.getuid() != 0 and binary() == "/usr/bin/sky-gallery", "installed desktop user required")
-    source = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
     folder = args.output.resolve()
     folder.mkdir(mode=0o700)
     dataset = args.matrix.resolve()
-    manifest = json.loads((dataset/"manifest.json").read_text())
-    report = dict(source=source.read_text().strip(), worker=binary(), version=run(
-        "pacman", "-Q", "sky-gallery", capture=True).decode().split()[1], manifest=digest(dataset/"manifest.json"),
-        missing={}, archives={})
+    stamp = installation(dataset/"manifest.json")
+    manifest = checked_matrix(dataset/"manifest.json", stamp["manifest"])
+    report = dict(stamp, missing={}, archives={})
     for kind in ("psd", "psb", "xcf", "kra"):
         row = missing(folder, kind, dataset/"F1-02-1/valid.png")
         report["missing"][kind] = row
@@ -113,7 +111,7 @@ def main():
         if key.startswith("F5-"):
             report["archives"][key] = inspect_archive(folder, dataset/key/("valid."+info["suffix"]), info["good"])
             print(key, "five selections, no folder writes", flush=True)
-    require(len(report["archives"]) == 5 and source.read_text().strip() == report["source"], "incomplete run")
+    require(len(report["archives"]) == 5 and installation(dataset/"manifest.json") == stamp, "incomplete run")
     (folder/"edges.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
 
 

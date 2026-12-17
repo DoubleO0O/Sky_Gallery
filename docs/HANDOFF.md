@@ -123,19 +123,21 @@ LC_ALL=C dbus-run-session -- bash tools/arch_session.sh "$run" \
 
 ## 成品解码检查
 
-在专用来宾用 `tools/raw_samples.py` 保存经校验的 CC0 样本与来源。为每轮使用新目录。下列命令从已安装路径加载程序。
+在专用来宾运行 `python3 -B tools/raw_samples.py "$HOME/fixtures/raw"` 保存六份指定的 CC0 样本与来源。需要 curl、Pillow、NumPy、dcraw、ExifTool，以及生成图片所用的 ImageMagick、heif-enc、cjxl、avifenc 和 7z。完整输出另占约 330 MiB，来宾与证据宿主均要预留空间。每轮使用新目录。下列命令从已安装路径加载程序。
 
 ```sh
-matrix="$HOME/fixtures/formats-01"
-out="$HOME/runs/matrix-real-14a"
-mkdir "$out"
+matrix="$HOME/fixtures/formats-26a"
+out="$HOME/runs/matrix-real-26a"
+mkdir -m 700 "$out"
 python3 -B tools/fixture_matrix.py "$matrix" --raw "$HOME/fixtures/raw" --generate-only
 cp "$matrix/manifest.json" "$out/manifest.json"
 python3 -B tools/fixture_matrix.py "$matrix" --installed --output "$out/results.json"
-python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-14a"
+python3 -B tools/format_edges.py "$matrix" "$HOME/runs/edges-real-26a"
 ```
 
-把结果、清单、安装标识和 `edges.json` 保存在证据目录中对应的两组子目录。在证据宿主运行 `python3 -B tools/record_formats.py "$PRIVATE_ROOT" 14 14a`。原始样本、来源清单和复核前的 JSON 均留在私有目录，不随包分发。版本、原件与输出摘要须对应同一批。对另一次构建更换全部路径与标识。
+把 matrix-real-26a 和 edges-real-26a 两个完整目录复制到证据宿主的 evidence 下，包括 pixels 子目录、没有合成图的工程及五种只读归档。第 26 批起，核对 47 对原件和损坏样本、73 份帧或页、六份相机预览及 47 份复开结果。合成图使用完整色块和透明像素核对，相机图由宿主直接从核准的原片中读取机内图像，重新计算显影与预览的亮度相关系数和去均值误差。
+
+在有 Pillow、zstd 和原包的证据宿主运行 `python3 -B tools/record_formats.py "$PRIVATE_ROOT" 26 26a`。原始样本、来源清单和原始测量均留在私有目录，不随包分发。版本、原件与输出摘要须对应同一批。对另一次构建更换全部路径与标识。
 
 ## 复核桌面操作
 
