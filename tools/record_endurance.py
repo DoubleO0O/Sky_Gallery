@@ -5,6 +5,7 @@ import csv
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import statistics
@@ -12,8 +13,9 @@ import statistics
 from PIL import Image
 
 from acceptance import ROOT, render
-from endurance_report import review as recheck, rows
-from record_modules import digest, read, require, screenshots, verified_build
+from endurance_report import review as recheck
+from payloads import approved_bytes, decompress, package_files
+from record_modules import decode, digest, read, require, screenshots, verified_archives
 from record_performance import stats
 from record_ui import session
 
@@ -22,12 +24,76 @@ MINUTE = 60*SECOND
 TOOLS = "arch_session.sh arch_endurance.sh endurance.py endurance_report.py bench_support.py".split()
 
 
+def rows(path):
+    return [decode(line) for line in path.read_text().splitlines()]
+
+
+def integers(row, names):
+    return all(type(row.get(k)) is int and row[k] >= 0 for k in names.split())
+
+
+def progress_checks(activity, session_log, driver_log, limit):
+    """The driver tees the viewer output. On a mix boundary it prints after the entire cycle."""
+    def progress(text):
+        values = []
+        for line in text.splitlines():
+            if not line.startswith('{"flips"'):
+                continue
+            row = decode(line)
+            require(set(row) == {"flips", "cycles", "seconds", "cache"}
+                    and integers(row, "flips cycles seconds cache") and row["cache"] <= limit,
+                    "invalid progress receipt")
+            values.append(row)
+        return values
+
+    start = activity[0]
+    expected = []
+    for row in activity[1:]:
+        if row["event"] not in ("flip", "cycle-complete") or not row["flips"] or row["flips"] % 24:
+            continue
+        boundary = row["flips"] % start["interval"] == 0
+        if boundary == (row["event"] == "cycle-complete"):
+            expected.append(row)
+    printed = progress(session_log)
+    require(printed and printed == progress(driver_log) and len(printed) == len(expected),
+            "missing or inconsistent viewer progress")
+    for item, row in zip(printed, expected):
+        # The print follows the record and truncates the runtime to whole seconds.
+        offset = row["ns"]-start["ns"]-item["seconds"]*SECOND
+        require((item["flips"], item["cycles"]) == (row["flips"], row["cycles"])
+                and -SECOND <= offset < SECOND, "progress does not match operation")
+
+
+def screen_receipts(activity):
+    previous = None
+    for row in activity:
+        require(integers(row, "ns"), "invalid activity timestamp")
+        if row["event"] != "flip":
+            continue
+        require(integers(row, "index request") and row["request"] > 0
+                and len(row["rgb"]) == 3 and all(type(v) is int and 0 <= v <= 255 for v in row["rgb"])
+                and type(row["contrast"]) in (float, int) and 15 <= row["contrast"] <= 127.5,
+                "invalid navigation or screen reading")
+        if previous and row["cycles"] == previous["cycles"]:
+            require(row["request"] == previous["request"]+1, "navigation gap within a cycle")
+        previous = row
+
+
+def sample_types(samples):
+    fields = "index ns ui_ns rss cpu_ms processes threads handles tabs jobs drafts cache thumbnails cache_limit thumb_limit"
+    require(samples and all(integers(s, fields) and type(s["elapsed"]) in (int, float)
+                            and math.isfinite(s["elapsed"]) and s["elapsed"] >= 0
+                            and (s["cache_limit"], s["thumb_limit"]) == (192 << 20, 24 << 20)
+                            for s in samples), "unexpected resource units or cache limits")
+
+
 def counters(activity):
     flips = cycles = 0
     for row in activity:
         flips += int(row["event"] == "flip")
         cycles += int(row["event"] == "cycle-complete")
-        require((row["flips"], row["cycles"]) == (flips, cycles), "inconsistent running counters")
+        require(integers(row, "flips cycles") and (row["flips"], row["cycles"]) == (flips, cycles),
+                "inconsistent running counters")
 
 
 def release_state(activity):
@@ -35,7 +101,8 @@ def release_state(activity):
             and sum(e["event"] == "released" for e in activity) == 1, "not a single idle release")
     status = activity[-1]
     usage = status["usage"]
-    require(status["cache"] == 0 and usage["processes"] == 1
+    require(integers(usage, "ns processes threads handles rss") and integers(status, "cache")
+            and status["cache"] == 0 and usage["processes"] == 1
             and min(usage[k] for k in ("threads", "handles", "rss")) > 0
             and activity[-2]["ns"] <= usage["ns"] < status["ns"], "invalid release or child still active")
     return dict(seconds=round((status["ns"]-activity[-2]["ns"])/SECOND, 2),
@@ -114,16 +181,25 @@ def image_checks(folder, activity, inputs, manifest):
     return dict(exports=len(exports), pixels_per_export=640*960, large=dict(Counter(e["name"] for e in blocks)))
 
 
-def journey_checks(folder, result, manifest):
+def journey_checks(folder, result, manifest, driver_log):
     activity = rows(folder/"activity.jsonl")
     samples = rows(folder/"resources.jsonl")
     events = read(folder/"events.json")
     require([r["event"] for r in events] == ["setup", "mixed", "mixed", "finished"]
-            and events[1].get("screenshot") and events[0]["pid"] > 0
+            and events[1].get("screenshot") and integers(events[0], "pid processors") and events[0]["pid"] > 0
             and read(folder/"installed.json") == {"source": result["source"],
                                                   "version": result["package"].split()[1]}, "installed run identity")
-    screenshots(folder, events)
+    require(integers(activity[0], "seconds target interval")
+            and (activity[0]["seconds"], activity[0]["target"], activity[0]["interval"]) == (28800, 11520, 120),
+            "different qualification parameters")
     counters(activity)
+    screen_receipts(activity)
+    sample_types(samples)
+    progress_checks(activity, (folder.parent/"test.log").read_text(), driver_log, samples[0]["cache_limit"])
+    require(integers(events[2], "flips cycles") and type(events[2]["elapsed"]) in (float, int)
+            and abs(events[2]["elapsed"] - (activity[-1]["ns"]-activity[0]["ns"])/SECOND) < 1,
+            "viewer elapsed time does not include idle release")
+    screenshots(folder, events)
     settings = read(folder/"XDG_CONFIG_HOME/sky-gallery/settings.json")
     require("video" not in settings["features"] and {"qoi", "jpeg", "png"} <= set(settings["formats"]),
             "module choices not restored")
@@ -177,25 +253,30 @@ def host_samples(path, start, end, setup, sample_hash):
 
 def review(root, build, run, bench, reviewed=False):
     require(all(re.fullmatch("[a-z0-9-]+", part) for part in (run, bench)), "run")
-    ref, commit, version, _, _, suffix = verified_build(root, build)
-    names = {name.removesuffix(suffix) for name in read(root/"logs"/f"pkg-audit-{build}.log")["packages"]}
+    (ref, commit, version, _, artifacts, suffix), packages = verified_archives(root, build)
+    names = {name.removesuffix(suffix) for name in packages}
     evidence = root/"evidence"
     name = "soak-full-"+run
     base = evidence/name
     session(base)
     folder = base/"journey"
     result = recheck(folder)
+    video = "sky-gallery-video"+suffix
+    with decompress(approved_bytes(artifacts/video, packages[video])) as stream:
+        expected = package_files(stream)["usr/lib/sky-gallery/modules/video.json"]["sha256"]
+    inventory = read(folder/"packages-before.json")
+    require(inventory == read(folder/"packages-after.json") and inventory["media"] == expected
+            and all(re.fullmatch("[0-9a-f]{64}", inventory[k]) for k in ("inventory", "log")),
+            "unverified idle module or package receipts")
     require(result == read(folder/"report.json") and result["source"] == commit and result["pilot"] is False
             and result["package"] == "sky-gallery "+version and len(names) == 13
-            and read(folder/"packages-before.json")["packages"] == dict.fromkeys(names, version),
+            and inventory["packages"] == dict.fromkeys(names, version),
             "cross-build data or report discrepancy")
     setup = read(folder/"events.json")[0]
-    first = rows(folder/"activity.jsonl")[0]
-    require((first["seconds"], first["target"], first["interval"]) == (28800, 11520, 120),
-            "different qualification parameters")
+    driver_log = (root/"logs"/(name+".log")).read_text()
     manifest = evidence/("bench-real-"+bench+"-gallery")/"journey/manifest.json"
-    extra = journey_checks(folder, result, read(manifest))
-    start, end = driver((root/"logs"/(name+".log")).read_text(), setup, names, result)
+    extra = journey_checks(folder, result, read(manifest), driver_log)
+    start, end = driver(driver_log, setup, names, result)
     extra["host"] = host_samples(evidence/("soak-host-"+run), start, end, setup, digest(manifest))
     combined = result | extra
     if not reviewed:
