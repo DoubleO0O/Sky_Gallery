@@ -25,6 +25,7 @@ MESSAGES = {
     "WRITE-BUSY": "文件正在被占用，请关闭其他编辑程序后再试。",
     "WRITE-EXISTS": "目标已存在，请选择新名称。",
     "WRITE-READONLY": "目标为只读或没有写入权限。",
+    "WRITE-ACCESS": "无法保留原图的访问权限，已停止覆盖。请在个人目录另存为新文件。",
     "WRITE-SPACE": "目标空间不足，已停止写入。",
     "WRITE-OFFLINE": "目录或设备不可用，请重新连接。",
     "WRITE-VERIFY": "输出文件复开校验失败，已停止保存。",
@@ -241,6 +242,44 @@ def _renamed(st, before):
     return st.st_nlink == 1 and _same_after_move(st, before)
 
 
+_ACCESS_ACL = "system.posix_acl_access"
+
+
+def _access_acl(fd):
+    try:
+        return os.getxattr(fd, _ACCESS_ACL)
+    except OSError as error:
+        if error.errno == errno.ENODATA:
+            return None
+        raise
+
+
+def _preserve_access(source, before, output):
+    """Do not activate a directory's inherited readers when restoring mode bits."""
+    try:
+        created = os.fstat(output)
+        if (created.st_uid != before.st_uid or created.st_gid != before.st_gid
+                or before.st_mode & 0o7000):
+            raise SaveError("WRITE-ACCESS")
+        access = _access_acl(source)
+        if identity(os.fstat(source)) != identity(before):
+            raise SaveError("WRITE-CHANGED")
+        if access is not None:
+            # The kernel restores the corresponding permission bits and mask
+            # together. A prior chmod could expose the temporary to new users.
+            os.setxattr(output, _ACCESS_ACL, access)
+        else:
+            if _access_acl(output) is not None:
+                os.removexattr(output, _ACCESS_ACL)
+            os.fchmod(output, stat.S_IMODE(before.st_mode))
+        final = os.fstat(output)
+        if ((final.st_uid, final.st_gid, final.st_mode) != (before.st_uid, before.st_gid, before.st_mode)
+                or _access_acl(output) != access):
+            raise SaveError("WRITE-ACCESS")
+    except OSError:
+        raise SaveError("WRITE-ACCESS") from None
+
+
 def _finish_save(directory, name, target, output, verified, encoded_hash, original):
     """Check both sides of the exchange before disposing of either name."""
     try:
@@ -334,7 +373,7 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
                         _encode(output, frame, fmt, quality)
                         output.flush()
                         if replace_source:
-                            os.fchmod(fd, old.st_mode & 0o777)
+                            _preserve_access(src, old, fd)
                         os.fsync(fd)
                         _cancelled(cancel)
                         verified = os.fstat(fd)

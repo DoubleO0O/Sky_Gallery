@@ -6,6 +6,8 @@
 
 旧版切换标签时也有丢失编辑的风险。请等到预览完成，另存为新文件并重新打开核对，再关闭原标签。不要同时在另一窗口移动或回收正在编辑的图片。
 
+旧版覆盖还可能丢失指定账号的访问限制，或继承所在目录授予其他账号的读权限。请只在个人目录用副本试用。新版覆盖前另核对 Linux 权限和 POSIX 访问控制表。
+
 ## 构建和检查
 
 需 Linux x86_64、稳定版 Rust、Python 3、GTK 4、PyGObject、Pycairo、Pillow、bubblewrap、util-linux 和用户命名空间。详见 [依赖表](docs/DEPENDENCIES.md)。Rust 入口和解码隔离参数使用标准库，Cargo.lock 随源码提供。GTK 通过系统 GObject Introspection 调用。运行版本从当前打包的文件加载 Python 模块。开发时从项目根目录执行以下命令。
@@ -17,6 +19,8 @@ cargo run --locked -- "$PWD/target/天空 图集/01 云海 #1.png"
 ```
 
 默认构建桌面入口。关闭默认特性只保留工作进程入口。无互斥 Cargo 特性。自动检查使用临时合成数据。图形烟测只在独占的 X11 测试显示器设置 GALLERY_ISOLATED_DISPLAY 和 GALLERY_EVIDENCE 后执行，需 xdotool 及 Pillow 的 XCB 支持。Arch Wayland 另做实测，二者不能互代。
+
+用普通用户运行完整检查。覆盖权限测试需要 acl 包的 getfacl 和 setfacl，在支持 POSIX ACL 的 Linux 本地文件系统上使用私有临时目录。
 
 ## 从指定提交制作 Arch 源包
 

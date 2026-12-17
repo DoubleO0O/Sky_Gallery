@@ -15,6 +15,7 @@
 | bubblewrap、util-linux | 0.13.1、2.42.4 | LGPL-2.1-or-later、按组件分列 GPL/BSD/LGPL 等 | 文件系统和网络命名空间、资源限制。隔离失败时拒绝解码 |
 | adwaita-icon-theme | 51.0-1 | CC-BY-SA-3.0 OR LGPL-3.0-only | 通过系统主题名称获取符号图标，应用图标单独绘制 |
 | sqlite | 3.55.0-1 | LicenseRef-Sqlite | 本机目录与偏好记录 |
+| acl | 2.4.0-1 | LGPL-2.1-or-later AND GPL-2.0-or-later | 仅用于测试，getfacl 和 setfacl 独立核对普通权限及访问控制表。应用通过 Python 的文件描述符接口读取、设置和核实 POSIX ACL |
 
 ## 后端候选
 

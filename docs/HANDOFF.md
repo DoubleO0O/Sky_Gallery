@@ -373,6 +373,12 @@ python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/
 
 同一批次的 `draft_journey.py` 必须完成四个场景。除了原件替换、移走后的草稿恢复，还要在初次旋转未完成时切换标签，复核另一个窗口不能凭先前打开的确认框回收原件，也不能覆盖或批量改名。切回原标签时另行延迟解码返回，确认预览和导出不被原图替换。检查器复读四份实际副本并按另一路径旋转原件，比较全部像素。两组同步点只控制返回时序。请另看 hidden-edit-preview 和 late-read-preview 两幅画面。
 
+## 覆盖时的访问权限
+
+普通用户在专用 Arch 来宾运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/file_access.py "$HOME/runs/access-real-26a" --installed`。需要本地 POSIX ACL、getfacl 和 setfacl。只在新建的私有目录生成样图。检查普通模式、目录默认允许、原图指定账号拒绝、两项同时存在及特殊权限拒绝覆盖。脚本用独立工具在来宾读回权限，复制到其他文件系统后不能从副本推断原权限。
+
+保存完整 access-real-组名 目录，在证据宿主运行 `python3 -B tools/record_access.py "$LAB" 26 26a`。核对实际的组名和批次号。复核原包、存储模块摘要、文件编号、权限记录与每份旋转结果。汇总清单中的组名为 access。
+
 ## 实装文件的独立复读
 
 在专机安装同批 13 包后，确认系统没有包事务。在普通测试账号主目录内放置批准过的 BUILD.json 和 packages 目录。另行核对构建清单摘要并设置 `proof_sha`，用新的组名执行
