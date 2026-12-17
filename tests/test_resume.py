@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from gallery import resume
+from gallery import atomic, resume
 from gallery.exchange import stamp
 from gallery.model import View
 
@@ -149,3 +149,118 @@ class Resume(unittest.TestCase):
         self.assertEqual(list(target.parent.iterdir()), [target])
         self.assertEqual(target.read_bytes(), prior)
         self.assertEqual(resume.restore()[0][0][0].zoom, 2)
+
+    def test_save_binds_the_record_before_scanning_the_list(self):
+        target = self.save()
+        original = resume.encode
+
+        def scan(groups):
+            other = self.root/"incoming"
+            other.write_bytes(b"more recent session")
+            other.chmod(0o600)
+            other.replace(target)
+            return original(groups)
+
+        with patch.object(resume, "encode", scan), self.assertRaises(resume.Error):
+            self.save()
+        self.assertEqual(target.read_bytes(), b"more recent session")
+
+    def test_confirmation_is_not_transferable_even_to_identical_content(self):
+        target = self.save()
+        for operation in (resume.restore, resume.forget, lambda token: resume.save(resume.freeze([self.win]), token)):
+            with self.subTest(operation=operation):
+                with patch.object(resume.user_files, "read") as reader:
+                    token = resume.prepare()
+                    reader.assert_not_called()
+                other = self.root/"identical"
+                other.write_bytes(target.read_bytes())
+                other.chmod(0o600)
+                other.replace(target)
+                current = target.stat()
+                with self.assertRaisesRegex(resume.Error, "重新确认"):
+                    operation(token)
+                self.assertTrue(os.path.samestat(current, target.stat()))
+
+    def test_no_consent_creates_nothing_and_late_record_wins(self):
+        empty = resume.prepare(allow_empty=True)
+        self.assertFalse(self.state.exists())
+        target = self.save()
+        current = target.stat()
+        with self.assertRaisesRegex(resume.Error, "重新确认"):
+            resume.save(resume.freeze([self.win]), empty)
+        self.assertTrue(os.path.samestat(current, target.stat()))
+
+    def test_restoring_a_record_cleared_during_image_checks_opens_nothing(self):
+        target = self.save()
+        original = resume.fingerprint
+
+        def lookup(*args):
+            target.unlink(missing_ok=True)
+            return original(*args)
+
+        with patch.object(resume, "fingerprint", lookup), self.assertRaises(resume.Error):
+            resume.restore()
+        self.assertFalse(target.exists())
+
+    def test_directory_move_during_save_never_becomes_a_success(self):
+        target = self.save()
+        original = os.fsync
+        saved = self.root/"original"
+        before = target.read_bytes()
+
+        def move(fd):
+            if not saved.exists():
+                target.parent.rename(saved)
+                target.parent.mkdir(mode=0o700)
+            original(fd)
+
+        self.first.zoom = 3
+        with patch.object(os, "fsync", move), self.assertRaises(resume.Error):
+            self.save()
+        self.assertFalse(target.exists())
+        self.assertEqual((saved/target.name).read_bytes(), before)
+
+    def test_first_save_never_replaces_a_concurrently_created_record(self):
+        target = resume.path()
+        original = os.fsync
+
+        def arrive(fd):
+            if not target.exists():
+                target.write_bytes(b"first writer")
+                target.chmod(0o600)
+            original(fd)
+
+        with patch.object(os, "fsync", arrive), self.assertRaises(resume.Error):
+            self.save()
+        self.assertEqual(target.read_bytes(), b"first writer")
+
+    def test_valid_large_snapshot_can_be_updated_and_cleared(self):
+        self.first.files = [self.photo]*1500
+        target = self.save()
+        self.assertGreater(target.stat().st_size, 128*1024)
+        self.first.zoom = 3
+        self.save()
+        self.assertEqual(resume.restore()[0][0][0].zoom, 3)
+        resume.forget()
+        self.assertFalse(target.exists())
+
+    def test_late_competing_writer_survives_save_and_forget(self):
+        move = atomic.rename
+        for action in (self.save, resume.forget):
+            with self.subTest(action=action):
+                target = self.save()
+                other = self.root/"swap"
+                other.write_bytes(b"late update")
+                other.chmod(0o600)
+                prior = other.stat()
+
+                def replace(*args, **kwargs):
+                    if other.exists():
+                        other.replace(target)
+                    move(*args, **kwargs)
+
+                with patch.object(atomic, "rename", replace), self.assertRaises(resume.Error):
+                    action()
+                self.assertFalse(other.exists())
+                self.assertTrue(os.path.samestat(prior, target.stat()))
+                self.assertEqual(target.read_bytes(), b"late update")

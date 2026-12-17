@@ -1,17 +1,18 @@
 """An opt-in, local snapshot of browser positions. No startup hooks or commands."""
 from contextlib import contextmanager
+from dataclasses import dataclass
+import errno
 import json
 import math
 import os
 from pathlib import Path
 import re
-import secrets
 import stat
 
+from . import user_files
 from .catalog_scan import CatalogError, directory, object_key, version, volume
 from .formats import identify
 from .model import View
-from .user_files import home
 
 
 MAX_BYTES = 8 << 20
@@ -21,6 +22,8 @@ MAX_TABS = 64
 FILENAME = "browsing.json"
 INVALID = "浏览记录不可用或不完整，请重新选择图片"
 OFFLINE = "图片离线或已变化，未更新上次记录"
+CHANGED = "浏览记录已变化，请重新确认"
+UNSAFE = "无法安全访问本机浏览记录，请检查权限和空间"
 
 
 class Error(Exception):
@@ -33,56 +36,63 @@ def require(value, message=INVALID):
 
 
 def path():
-    return home("STATE")/"sky-gallery"/"resume"/FILENAME
+    return user_files.home("STATE")/"sky-gallery"/"resume"/FILENAME
+
+
+def directory_id(fd):
+    info = os.fstat(fd)
+    user_files.require(stat.S_IMODE(info.st_mode) == 0o700)
+    return info.st_dev, info.st_ino
+
+
+@dataclass(frozen=True)
+class Record:
+    """Only identity and version, no photo paths or file contents before consent."""
+    parent: tuple | None
+    version: tuple | None
+
+    def anchor(self, fd):
+        user_files.require(self.parent == directory_id(fd))
+
+
+def prepare(allow_empty=False):
+    try:
+        with user_files.directory(path().parent, private=True) as fd:
+            parent = directory_id(fd)
+            try:
+                info = os.stat(FILENAME, dir_fd=fd, follow_symlinks=False)
+            except FileNotFoundError:
+                version = None
+            else:
+                require(stat.S_IMODE(info.st_mode) == 0o600 and info.st_size <= MAX_BYTES)
+                version = user_files.stamp(info)
+    except FileNotFoundError:
+        parent = version = None
+    except OSError:
+        raise Error(UNSAFE) from None
+    require(allow_empty or version is not None, "尚未保存浏览会话")
+    return Record(parent, version)
 
 
 @contextmanager
-def private(create=False):
-    folder = path().parent
-    require(folder.is_absolute() and folder.anchor == "/" and ".." not in folder.parts)
+def checked(record):
     try:
-        if create:
-            parent = Path("/")
-            for component in folder.parts[1:]:
-                with directory(parent) as fd:
-                    try:
-                        os.mkdir(component, mode=0o700, dir_fd=fd)
-                    except FileExistsError:
-                        pass
-                parent /= component
-        with directory(folder) as fd:
-            info = os.fstat(fd)
-            require(info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o700)
-            yield fd
-    except FileNotFoundError:
-        raise Error("尚未保存浏览会话") from None
-    except (CatalogError, OSError):
-        raise Error("无法安全访问本机浏览记录，请检查权限和空间") from None
+        if record.parent is None:
+            with user_files.directory(path().parent, create=True, private=True) as fd:
+                record = Record(directory_id(fd), None)
+        with user_files.directory(path().parent, anchor=record.anchor) as fd:
+            require(user_files.entry(fd, FILENAME) == record.version, CHANGED)
+            yield record
+    except OSError as error:
+        conflict = isinstance(error, user_files.UnsafeEntry) or error.errno in (errno.ENOENT, errno.EEXIST)
+        raise Error(CHANGED if conflict else UNSAFE) from None
 
 
-def allowed(fd):
-    metadata = os.fstat(fd)
-    require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid == os.getuid() and metadata.st_nlink == 1
-            and stat.S_IMODE(metadata.st_mode) == 0o600 and metadata.st_size <= MAX_BYTES)
-
-
-def existing(folder):
-    try:
-        fd = os.open(FILENAME, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=folder)
-    except FileNotFoundError:
-        return False
-    try:
-        allowed(fd)
-        return True
-    finally:
-        os.close(fd)
-
-
-def forget():
-    with private() as folder:
-        require(existing(folder), "尚未保存浏览会话")
-        os.unlink(FILENAME, dir_fd=folder)
-        os.fsync(folder)
+def forget(record=None):
+    record = record or prepare()
+    require(record.version is not None, CHANGED)
+    with checked(record):
+        user_files.clear(path(), record.version, anchor=record.anchor, prior_limit=MAX_BYTES)
 
 
 def freeze(windows):
@@ -150,7 +160,8 @@ def encode(groups):
     return {"schema": 1, "windows": windows}
 
 
-def save(groups):
+def save(groups, record=None):
+    record = record or prepare(allow_empty=True)
     snapshot = encode(groups)
     validate(snapshot)
     try:
@@ -158,23 +169,8 @@ def save(groups):
     except (ValueError, UnicodeError):
         raise Error(INVALID) from None
     require(len(data) <= MAX_BYTES, "浏览记录超过 8 MiB，请减少列表项")
-    with private(create=True) as folder:
-        existing(folder)
-        tmp = ".new-"+secrets.token_hex(16)
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600, dir_fd=folder)
-        try:
-            with os.fdopen(fd, "wb") as out:
-                out.write(data)
-                out.flush()
-                os.fsync(out.fileno())
-            existing(folder)
-            os.replace(tmp, FILENAME, src_dir_fd=folder, dst_dir_fd=folder)
-            os.fsync(folder)
-        finally:
-            try:
-                os.unlink(tmp, dir_fd=folder)
-            except FileNotFoundError:
-                pass
+    with checked(record) as current:
+        user_files.write(path(), data, expected=current.version, anchor=current.anchor, prior_limit=MAX_BYTES)
 
 
 def validate(data):
@@ -216,13 +212,11 @@ def distinct(fields):
     return result
 
 
-def restore():
-    with private() as folder:
-        require(existing(folder), "尚未保存浏览会话")
-        fd = os.open(FILENAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=folder)
-        with os.fdopen(fd, "rb") as source:
-            allowed(fd)
-            raw = source.read(MAX_BYTES+1)
+def restore(record=None):
+    record = record or prepare()
+    require(record.version is not None, CHANGED)
+    with checked(record):
+        raw, _ = user_files.read(path(), MAX_BYTES, expected=record.version, anchor=record.anchor)
     require(len(raw) <= MAX_BYTES)
     try:
         data = json.loads(raw, object_pairs_hook=distinct)
@@ -254,4 +248,5 @@ def restore():
                     view.stamps[file] = current[0]
             tabs.append(view)
         restored.append((tabs, group["active"]))
-    return restored
+    with checked(record):
+        return restored

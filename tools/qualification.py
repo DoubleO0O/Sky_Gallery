@@ -45,6 +45,7 @@ COVERAGE = {
     "access": keys("SAFE", 35, 36),
     "profiles": keys("SAFE", *range(37, 42)),
     "cache_races": keys("SAFE", 42, 43, 44),
+    "browsing": keys("SAFE", 45, 46),
     "devices": {"U3-09", "U5-09", "M3-09"},
     "disconnect": {"SAFE-06", "PERF-12", "PERF-13"},
     "large": keys("PERF", 9, 10, 11),

@@ -1,12 +1,56 @@
 """Exercise explicit opt-in, refusal, offline entries and forgetting on an isolated GTK seat."""
 import argparse
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 from gtk_journey import Journey, check, digest
 
 
+MODULES = ("atomic", "resume", "resume_ui", "user_files")
+
+
 class Resume(Journey):
+    actions = (("save", "保存本次浏览会话？"), ("forget", "清除已保存的浏览记录？"), ("resume", "继续上次浏览？"))
+
+    def replace_during_consent(self, win, snapshot):
+        script = """
+import json, os, pathlib, sys
+record = pathlib.Path(sys.argv[1])
+data = json.loads(record.read_text())
+data['windows'][0]['tabs'][1]['zoom'] = float(sys.argv[2])
+item = record.with_name('new-record')
+with item.open('x') as stream:
+    os.fchmod(stream.fileno(), 0o600)
+    json.dump(data, stream, ensure_ascii=False)
+os.replace(item, record)
+print(os.getpid())
+"""
+        start = snapshot.read_bytes()
+        for step, (command, title) in enumerate(self.actions):
+            win.commands.run(command+"_session")
+            yield from self.wait(lambda: self.top(title), "pending confirmation")
+            zoom = 2.25+step*.25
+            writer = int(subprocess.check_output([sys.executable, "-IB", "-c", script, snapshot, str(zoom)],
+                                                 text=True, timeout=8))
+            check(writer != os.getpid(), "expected independent writer")
+            before = snapshot.stat()
+            expected = digest(snapshot)
+            yield from self.decide(title, True)
+            kept = snapshot.is_file() and os.path.samestat(before, snapshot.stat()) and digest(snapshot) == expected
+            unchanged = (self.app.get_active_window() is win and len(win.tabs) == 2 and win.view.zoom == 1.5
+                         and len([w for w in self.app.get_windows() if getattr(w, "alive", False)]) == 1)
+            self.record("competing-"+command, writer=writer, kept=kept, unchanged=unchanged,
+                        message=win.toast.get_text(), zoom=zoom, before=expected, inode=before.st_ino,
+                        after=digest(snapshot) if kept else None, current=snapshot.stat().st_ino if kept else None)
+            check(kept and unchanged and "重新确认" in win.toast.get_text(), "lost confirmation "+command)
+            check(json.loads(snapshot.read_text())["windows"][0]["tabs"][1]["zoom"] == zoom, "wrong record")
+            (self.folder/("kept-"+command+".json")).write_bytes(snapshot.read_bytes())
+        # Return this isolated profile to the original positions for the offline checks.
+        snapshot.write_bytes(start)
+
     def decide(self, title, approve):
         yield from self.wait(lambda: self.top(title), title, 5)
         dialog = self.top(title)
@@ -26,6 +70,9 @@ class Resume(Journey):
         yield from self.wait(lambda: win.canvas.frame and not win.pending, "image")
         snapshot = resume.path()
         check(not snapshot.exists(), "automatic session write")
+        code = Path(resume.__file__).resolve().parent
+        self.record("setup", pid=os.getpid(), uid=os.getuid(),
+                    modules={name: digest(code/(name+".py")) for name in MODULES})
         a, b = self.paths
         win.canvas.set_zoom(2)
         win.accept([b, a], force_tab=True, exact=True)
@@ -33,7 +80,7 @@ class Resume(Journey):
         win.canvas.set_zoom(1.5)
         win.commands.run("save_session")
         yield from self.decide("保存本次浏览会话？", False)
-        check(not snapshot.exists(), "saved without consent")
+        check(not snapshot.parent.exists(), "saved without consent")
         self.record("declined", existed=False)
         win.editor.apply(Edit("rotate", (90,)))
         yield from self.wait(lambda: win.view.edits and not win.editor.busy, "draft")
@@ -44,6 +91,7 @@ class Resume(Journey):
         yield from self.wait(lambda: not win.editor.busy and not win.view.edits, "undo")
         win.canvas.set_zoom(1.5)
         win.commands.run("save_session")
+        yield from self.wait(lambda: self.top("保存本次浏览会话？"), "capture confirmation")
         yield from self.capture("01-consent")
         yield from self.decide("保存本次浏览会话？", True)
         check(snapshot.exists(), "save failed")
@@ -60,6 +108,7 @@ class Resume(Journey):
               "changed snapshot after confirmation")
         win.view.zoom = 1.5
         self.record("changed-during-confirmation", retained=saved_digest)
+        yield from self.replace_during_consent(win, snapshot)
         blank = win.new_window()
         yield from self.wait(blank.is_active, "empty non-restoring window")
         check(not blank.tabs and not blank.view, "automatic restore")

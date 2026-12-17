@@ -437,6 +437,18 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
 
 复制整个 cache-real-组名目录，在证据宿主执行 `python3 -B tools/record_cache_races.py "$LAB" 26 26a`，按实际批次与组名替换。检查独立进程、请求次数、阶段、旧文件身份及内容，另核对正常传输和接收端零字节结果。
 
+## 浏览记录的确认与并发更新
+
+在专用 Arch 桌面验证保存、清除和继续浏览。只使用测试脚本生成的图片和用户目录。每次选新组名。离线和同名换入两幅画面都应没有原图，确认恢复后核对两个标签各自的内容及倍率。不要在日常账号的浏览记录上制造冲突。
+
+```sh
+run="$HOME/runs/resume-real-26a"
+GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$run" \
+  python3 -B tools/resume_journey.py "$run/journey" --installed
+```
+
+将该组的 outputs.json、versions.txt、test.log 和完整 journey 复制到私有 evidence 目录。三个 kept 文件包含合成图片路径，不要公开。在证据宿主执行 `python3 -B tools/record_browsing.py "$LAB" 26 26a`。核对三次独立的记录替换、文件身份、确认提示及内容摘要。检查器将每份换入记录还原到已确认的原始倍率，再复算摘要，防止其他变化被漏记。
+
 ## 按同一批次汇总证据
 
 在持有 Git 历史、原包、受信任的依赖库快照和独立实测目录的 Linux 证据宿主上运行。以下是部分核对的输入示例，摘要、编号及组名必须替换为实际值。核对清单保留在专用实验区。
@@ -455,6 +467,7 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
     "access": ["26a"],
     "profiles": ["26a"],
     "cache_races": ["26a"],
+    "browsing": ["26a"],
     "catalogue": ["26a"],
     "open": ["26a"],
     "layout": ["26a"]

@@ -33,7 +33,7 @@ def request(win, action):
     else:
         raise ValueError("invalid session action")
 
-    def run():
+    def run(record):
         if not win.alive or app.session_busy:
             return
         if action == "save":
@@ -49,9 +49,9 @@ def request(win, action):
             except resume.Error as error:
                 win.notify_user(str(error))
                 return
-            job = app.io.submit(resume.save, groups)
+            job = app.io.submit(resume.save, groups, record)
         else:
-            job = app.io.submit(resume.restore if action == "restore" else resume.forget)
+            job = app.io.submit(resume.restore if action == "restore" else resume.forget, record)
         app.session_busy = True
         win.notify_user("正在核对本机浏览记录…")
         job.add_done_callback(lambda f: GLib.idle_add(finish, f))
@@ -77,7 +77,25 @@ def request(win, action):
         else:
             present(win, result)
 
-    confirm(win, title, text, yes, run, destructive=action == "forget")
+    def ready(future):
+        app.session_busy = False
+        if not win.alive:
+            return
+        try:
+            record = future.result()
+        except resume.Error as error:
+            win.notify_user(str(error))
+            return
+        except Exception:
+            win.notify_user(resume.UNSAFE)
+            return
+        confirm(win, title, text, yes, lambda: run(record), destructive=action == "forget")
+
+    # Bind the question to the record that exists when it is asked. File
+    # metadata can be on a slow volume, so even this lookup stays off GTK.
+    app.session_busy = True
+    job = app.io.submit(resume.prepare, action == "save")
+    job.add_done_callback(lambda f: GLib.idle_add(ready, f))
 
 
 def present(win, restored):

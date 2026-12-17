@@ -11,6 +11,7 @@ from . import atomic
 _DEFAULT = {"CONFIG": ".config", "STATE": ".local/state", "DATA": ".local/share", "CACHE": ".cache"}
 ANY = object()
 READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+RECORD_LIMIT = 128*1024
 
 
 class UnsafeEntry(OSError):
@@ -76,11 +77,12 @@ def entry(folder, name):
     return stamp(info)
 
 
-def read(path, limit, *, anchor=None):
+def read(path, limit, *, anchor=None, expected=ANY):
     with directory(path.parent, anchor=anchor) as folder:
         initial = entry(folder, path.name)
         if initial is None:
             raise FileNotFoundError
+        require(expected is ANY or initial == expected)
         fd = os.open(path.name, READ_FLAGS, dir_fd=folder)
         try:
             require(stamp(os.fstat(fd)) == initial)
@@ -92,9 +94,9 @@ def read(path, limit, *, anchor=None):
             os.close(fd)
 
 
-def _retire(folder, path, prior, anchor, *, staged=None):
+def _retire(folder, path, prior, anchor, limit, *, staged=None):
     """Keep the old inode and name until we know which record was moved."""
-    require(prior is not None and prior[2] <= 128*1024)
+    require(prior is not None and prior[2] <= limit)
     old = os.open(path.name, READ_FLAGS, dir_fd=folder)
     with os.fdopen(old, "rb") as stream:
         require(stamp(os.fstat(old)) == prior)
@@ -138,7 +140,7 @@ def _retire(folder, path, prior, anchor, *, staged=None):
         os.unlink(temporary, dir_fd=folder)
 
 
-def write(path, content, *, expected=ANY, anchor=None):
+def write(path, content, *, expected=ANY, anchor=None, prior_limit=RECORD_LIMIT):
     """Refuse a redirected directory or a changed operation record before commit."""
     with directory(path.parent, create=anchor is None, anchor=anchor) as folder:
         prior = entry(folder, path.name)
@@ -161,9 +163,11 @@ def write(path, content, *, expected=ANY, anchor=None):
                         require(entry(folder, name) == verified)
                         atomic.rename(folder, name, path.name)
                     else:
-                        _retire(folder, path, prior, anchor, staged=(name, fd, verified, content))
+                        _retire(folder, path, prior, anchor, prior_limit, staged=(name, fd, verified, content))
                     staged = False
                 os.fsync(folder)
+                with directory(path.parent, anchor=anchor) as current:
+                    require(os.path.samestat(os.fstat(current), os.fstat(folder)))
                 result = stamp(os.fstat(fd))
                 require(result[:4] == verified[:4] and entry(folder, path.name) == result
                         and os.pread(fd, len(content)+1, 0) == content)
@@ -178,7 +182,7 @@ def write(path, content, *, expected=ANY, anchor=None):
                         pass
 
 
-def clear(path, expected, *, anchor=None):
+def clear(path, expected, *, anchor=None, prior_limit=RECORD_LIMIT):
     with directory(path.parent, anchor=anchor) as folder:
-        _retire(folder, path, expected, anchor)
+        _retire(folder, path, expected, anchor, prior_limit)
         os.fsync(folder)
