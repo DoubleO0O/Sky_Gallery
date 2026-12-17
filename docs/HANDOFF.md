@@ -166,3 +166,7 @@ dbus-run-session -- bash tools/arch_session.sh "$run" \
 ```
 
 脚本用独立配置指定已有的 imv 为临时默认图像应用。两批输入先核对签名、包名、版本和摘要，再依次验证完整安装、回退、升级、移除、仅核心、补装常规图像、重装全套。仅核心阶段另用只读覆盖隐藏 Pillow，人工查看 `core-no-pillow.png` 的提示。原图、数据库及偏好均在本次的专用目录。保留每步事务日志，按上文复制该组完整证据。证据宿主执行 `python3 -B tools/record_lifecycle.py "$PRIVATE_ROOT" 15 14 15a`。复测更换两个构建号和目录标识。不得用两次安装同一个包替代跨版本检查。
+
+## 另存与批量目标校验
+
+在上述独立 Wayland 会话中用 `tools/destination_journey.py "$run/journey" --installed`。检查换目录、只读、已有冲突、预览后被抢占、取消、十份改名逐一复开、占用和确认覆盖后外部替换。仅使用本次新目录里的可丢弃文件。另在专用来宾运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py --installed`。独立挂载空间中先断开，再挂载另一卷，最后重挂原卷并主动重选。即使目录本身未更换，重新挂载也必须拒绝旧的另存和批量请求。这里的两个临时卷不替代可移动设备与网络文件系统验收。

@@ -13,13 +13,14 @@ import os
 from pathlib import Path
 import secrets
 import stat
+import weakref
 
 from .engine import DecodeError, decode, identity
 from .formats import identify
 
 OUTPUT = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP", "tiff": "TIFF", "tif": "TIFF"}
 MESSAGES = {
-    "WRITE-CHANGED": "文件或目录已被替换，请核实原件后重新打开。",
+    "WRITE-CHANGED": "文件或目录已被替换。请核实原件，重新打开图片或选择目标目录。",
     "WRITE-BUSY": "文件正在被占用，请关闭其他编辑程序后再试。",
     "WRITE-EXISTS": "目标已存在，请选择新名称。",
     "WRITE-READONLY": "目标为只读或没有写入权限。",
@@ -83,10 +84,42 @@ def _directory(path):
         os.close(fd)
 
 
+def _mount(fd):
+    # File IDs can be identical across different bind mounts of one volume.
+    for line in Path(f"/proc/self/fdinfo/{fd}").read_text().splitlines():
+        if line.startswith("mnt_id:"):
+            return line.split()[1]
+    raise SaveError("WRITE-UNSAFE")
+
+
+def _same_handles(a, b):
+    if not os.path.samestat(os.fstat(a), os.fstat(b)) or _mount(a) != _mount(b):
+        raise SaveError("WRITE-CHANGED")
+
+
 def _same_dir(path, fd):
     with _directory(path) as current:
-        if not os.path.samestat(os.fstat(current), os.fstat(fd)):
+        _same_handles(current, fd)
+
+
+class Destination:
+    """Keep one selected directory alive, so inode reuse cannot redirect a save."""
+
+    def __init__(self, path):
+        self.path = Path(path).absolute()
+        if ".." in self.path.parts:
+            raise SaveError("WRITE-UNSAFE")
+        try:
+            with _directory(self.path) as directory:
+                self._fd = os.dup(directory)
+                weakref.finalize(self, os.close, self._fd)
+        except OSError as error:
+            raise _error(error) from None
+
+    def check(self, path, directory):
+        if self.path != path:
             raise SaveError("WRITE-CHANGED")
+        _same_handles(self._fd, directory)
 
 
 def _current(directory, name):
@@ -202,7 +235,8 @@ def _publish(directory, name, dst, new, original, expected_digest):
     os.unlink(name, dir_fd=directory)
 
 
-def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None):
+def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None,
+           destination=None):
     """Save as a new file by default. Replacement only applies to the opened source."""
     if frame.info.get("preview"):
         raise SaveError("WRITE-VERIFY")
@@ -222,6 +256,10 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
                 raise SaveError("WRITE-READONLY")
             digest = _hash(src) if replace_source else None
             with _directory(target.parent) as directory:
+                if destination is not None:
+                    destination.check(target.parent, directory)
+                if source.parent == target.parent:
+                    _same_handles(origin, directory)
                 if not replace_source:
                     try:
                         _current(directory, target.name)
@@ -311,6 +349,7 @@ class BatchRow:
     target: Path
     expected: tuple
     conflict: str
+    destination: Destination | None = None
 
 
 @dataclass(frozen=True)
@@ -321,11 +360,19 @@ class Outcome:
     stamp: str = ""
 
 
-def batch_plan(inputs, directory, prefix, start=1, extension=None, *, stamps=None):
+def batch_plan(inputs, directory, prefix, start=1, extension=None, *, stamps=None, destination=None):
     if (not prefix or prefix in (".", "..") or "/" in prefix or "\\" in prefix
             or len(prefix.encode()) > 200 or any(ord(c) < 32 for c in prefix)
             or not 0 <= start <= 99999999 or (extension and extension not in OUTPUT)):
         raise ValueError("请使用可用的文件名前缀、编号和导出格式")
+    if directory is not None:
+        directory = Path(directory).absolute()
+        destination = destination or Destination(directory)
+        try:
+            with _directory(directory) as handle:
+                destination.check(directory, handle)
+        except OSError as error:
+            raise _error(error) from None
     rows = []
     used = set()
     for n, item in enumerate(inputs, start):
@@ -346,7 +393,7 @@ def batch_plan(inputs, directory, prefix, start=1, extension=None, *, stamps=Non
                 conflict = "名称冲突"
         except OSError:
             conflict = "来源不可用"
-        rows.append(BatchRow(source, target, expected, conflict))
+        rows.append(BatchRow(source, target, expected, conflict, destination))
         used.add(target)
     return rows
 
@@ -375,7 +422,7 @@ def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=No
                 if allowed is not None and identify(row.source, frame.info).key not in allowed:
                     raise DecodeError("SG-MODULE")
                 result = export(row.source, row.target, apply_edits(frame, edits, cancel),
-                                quality=quality, cancel=cancel)
+                                quality=quality, cancel=cancel, destination=row.destination)
         except (SaveError, DecodeError, InterruptedError, ValueError, OSError) as err:
             code = err.code if isinstance(err, SaveError) else str(err) if isinstance(err, DecodeError) else "WRITE-IO"
             stopped = cancel and cancel.is_set()

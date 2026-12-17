@@ -80,7 +80,7 @@ def exercise(base, installed):
     from PIL import Image
     from gallery.catalog import Catalog, CatalogError
     from gallery.engine import binary, decode
-    from gallery.storage import export, SaveError
+    from gallery.storage import Destination, batch_plan, export, process_batch, SaveError
     require((binary() == "/usr/bin/sky-gallery") == installed)
 
     def signal(action):
@@ -99,6 +99,25 @@ def exercise(base, installed):
     item, = catalog.query()
     catalog.mark(item.id, favorite=True, rating=4)
     frame = decode(source, kind="png")
+    local = base/"data"/"local.png"
+    local.write_bytes(source.read_bytes())
+    local_frame = decode(local, kind="png")
+    selected = Destination(root)
+    plan = batch_plan([local], root, "reviewed-", extension="png", destination=selected)
+    require(not plan[0].conflict)
+
+    def reject_redirect():
+        try:
+            export(local, root/"wrong.png", local_frame, destination=selected)
+        except SaveError as failure:
+            require(failure.code == "WRITE-CHANGED")
+        else:
+            raise AssertionError("new directory accepted for a previously selected export")
+        row, = process_batch(plan, "export")
+        require(row.status == "失败" and row.code == "WRITE-CHANGED")
+        require(not (root/"wrong.png").exists() and not plan[0].target.exists()
+                and not list(root.glob(".sky-gallery-*")))
+
     try:
         export(source, root/"export.png", frame, before_commit=lambda: signal("detach"))
     except SaveError as failure:
@@ -110,6 +129,7 @@ def exercise(base, installed):
     old, = catalog.query(include_offline=True)
     require(old.favorite and old.rating == 4 and not old.available)
     signal("replace")
+    reject_redirect()
     require(hashlib.sha256(source.read_bytes()).hexdigest() == digest)
     try:
         catalog.scan(root, {"png"})
@@ -119,13 +139,25 @@ def exercise(base, installed):
         raise AssertionError("same-path disk was accepted")
     require(not catalog.query() and catalog.probe()[0]["state"] == "changed")
     signal("reconnect")
+    # The original inode is now reachable through a different mount ID.
+    # Reading is safe after the rescan. Writing requires a fresh choice.
+    reject_redirect()
     require(catalog.probe()[0]["state"] == "recheck")
     catalog.scan(root, {"png"})
     back, = catalog.query()
     require(back.id == item.id and back.favorite and back.rating == 4 and back.available)
     require(hashlib.sha256(source.read_bytes()).hexdigest() == digest)
     require(not (root/"export.png").exists() and not list(root.glob(".sky-gallery-*")))
-    print(json.dumps(dict(case="mount-disconnect", separate_devices=2, source_sha256=digest,
+    export(local, root/"approved.png", local_frame, destination=Destination(root))
+    require(decode(root/"approved.png", kind="png").rgba == local_frame.rgba
+            and hashlib.sha256(local.read_bytes()).hexdigest() == digest)
+    stamp = {}
+    if installed:
+        stamp["source"] = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip()
+        stamp["version"] = sp.check_output(["pacman", "-Q", "sky-gallery"], text=True).split()[1]
+    print(json.dumps(dict(case="mount-disconnect", separate_devices=2, source_sha256=digest, build=stamp,
+                          replacement_rejected=["single", "batch"], remount_rejected=["single", "batch"],
+                          newly_selected=True,
                           private_mount=True, export=code, offline=True, rejected_replacement=True,
                           marks_restored=True, original_unchanged=True)), flush=True)
 

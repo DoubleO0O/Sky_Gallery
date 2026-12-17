@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 from gallery.engine import decode
 from gallery.model import View
 from gallery.edits import Edit, apply_edits, loss_notes
-from gallery.storage import (SaveError, export, batch_plan, process_batch,
+from gallery.storage import (Destination, SaveError, export, batch_plan, process_batch,
                              safe_rename, checked_trash)
 
 
@@ -294,4 +294,67 @@ export(p, p, decode(p), replace_source=True, before_commit=lambda: os._exit(17))
         self.unchanged()
         with self.assertRaises(SaveError):
             safe_rename(self.src, self.root/"new.png", (0,)*5)
+        self.unchanged()
+
+    def test_batch_does_not_publish_to_a_replaced_destination_after_preview(self):
+        chosen, detached = self.root/"drive", self.root/"old-drive"
+        chosen.mkdir()
+        plan = batch_plan([self.src], chosen, "result-", extension="png")
+        self.assertFalse(plan[0].conflict)
+        chosen.rename(detached)
+        chosen.mkdir()
+        result = next(process_batch(plan, "export"))
+        self.unchanged()
+        self.assertEqual((result.status, result.code), ("失败", "WRITE-CHANGED"))
+        self.assertFalse(list(chosen.iterdir()))
+        self.assertFalse(list(detached.iterdir()))
+
+    def test_save_as_rejects_recreated_folder_even_with_same_name(self):
+        directory = self.root/"chosen"
+        directory.mkdir()
+        selected = Destination(directory)
+        directory.rmdir()
+        directory.mkdir()
+        with self.assertRaises(SaveError) as error:
+            export(self.src, directory/"single.png", self.frame, destination=selected)
+        self.assertEqual(error.exception.code, "WRITE-CHANGED")
+        with self.assertRaises(SaveError) as error:
+            batch_plan([self.src], directory, "copy-", extension="png", destination=selected)
+        self.assertEqual(error.exception.code, "WRITE-CHANGED")
+        self.assertEqual(list(directory.iterdir()), [])
+        self.unchanged()
+        export(self.src, directory/"approved.png", self.frame, destination=Destination(directory))
+        self.assertEqual(decode(directory/"approved.png").rgba, self.frame.rgba)
+
+    def test_one_shared_destination_for_the_whole_batch(self):
+        import gc
+        import weakref
+        directory = self.root/"out"
+        directory.mkdir()
+        plan = batch_plan([self.src]*4, directory, "copy-", extension="png")
+        anchor = weakref.ref(plan[0].destination)
+        self.assertTrue(all(row.destination is anchor() for row in plan))
+        with patch("gallery.storage._mount", side_effect=["100", "101"]):
+            with self.assertRaises(SaveError) as error:
+                export(self.src, plan[0].target, self.frame, destination=anchor())
+        self.assertEqual(error.exception.code, "WRITE-CHANGED")
+        self.assertFalse(list(directory.iterdir()))
+        self.assertEqual([r.status for r in process_batch(plan, "export")], ["成功"]*4)
+        self.unchanged()
+        del plan
+        gc.collect()
+        self.assertIsNone(anchor())
+
+    def test_selected_destination_is_not_silently_redirected_to_a_symlink(self):
+        chosen = self.root/"folder"
+        chosen.mkdir()
+        guard = Destination(chosen)
+        other = self.root/"unrelated"
+        other.mkdir()
+        chosen.rename(self.root/"old")
+        chosen.symlink_to(other)
+        with self.assertRaises(SaveError) as error:
+            export(self.src, chosen/"wrong.png", self.frame, destination=guard)
+        self.assertEqual(error.exception.code, "WRITE-UNSAFE")
+        self.assertFalse(list(other.iterdir()))
         self.unchanged()

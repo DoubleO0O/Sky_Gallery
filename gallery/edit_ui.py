@@ -5,7 +5,8 @@ import threading
 from .gtk import Gio, GLib, Gtk, box, button, label, Dialog, on
 from .edits import Edit, apply_edits, loss_notes
 from .gtk import confirm, note
-from .storage import OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
+from .engine import ERRORS
+from .storage import Destination, MESSAGES, OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
 
 
 def protected(app, paths, *, except_view=None):
@@ -385,6 +386,12 @@ class Editor:
         self.apply(Edit(mode, args))
 
 
+def at_destination(selection, operation, *args, **kwargs):
+    # Resolve the selection off the GTK thread. A failed selection must not
+    # fall back to a later directory that happens to have the same pathname.
+    return operation(*args, destination=selection.result() if selection else None, **kwargs)
+
+
 class ExportDialog(Dialog):
     def __init__(self, win):
         super().__init__(title="另存与压缩", transient_for=win, modal=True, default_width=470)
@@ -392,6 +399,7 @@ class ExportDialog(Dialog):
         self.frame = win.canvas.frame
         self.source = self.view.current
         self.folder = self.source.parent
+        self.selection = win.app.io.submit(Destination, self.folder)
         self.busy = False
         on(self, "close-request", lambda *_: self.busy)
         self.area = box(True, 12, 18)
@@ -411,7 +419,7 @@ class ExportDialog(Dialog):
         self.notes.add_css_class("dim-label")
         self.area.append(self.notes)
         self.error = note("")
-        self.error.add_css_class("error")
+        self.error.add_css_class("heading")
         self.area.append(self.error)
         actions = box()
         self.area.append(actions)
@@ -429,6 +437,7 @@ class ExportDialog(Dialog):
         self.changed()
 
     def destination(self, path):
+        self.selection = self.host.app.io.submit(Destination, path)
         self.folder = path
         self.location.set_text(str(path))
         self.location.set_tooltip_text(str(path))
@@ -468,7 +477,8 @@ class ExportDialog(Dialog):
         self.set_focus(None)
         self.area.set_sensitive(False)
         self.error.set_text("正在保存并重新打开校验…")
-        job = self.host.app.io.submit(export, self.source, target, self.frame,
+        job = self.host.app.io.submit(at_destination, None if replace else self.selection,
+                                      export, self.source, target, self.frame,
                                       quality=self.quality.get_value_as_int(), replace_source=replace)
 
         def finish(future):
@@ -515,6 +525,7 @@ class BatchDialog(Dialog):
         self.inputs = list(win.view.files)
         self.stamps = dict(win.view.stamps)
         self.folder = win.view.current.parent
+        self.selection = win.app.io.submit(Destination, self.folder)
         self.plan = []
         self.results = []
         self.token = threading.Event()
@@ -564,6 +575,7 @@ class BatchDialog(Dialog):
         self.reset()
 
     def destination(self, folder):
+        self.selection = self.host.app.io.submit(Destination, folder)
         self.folder = folder
         self.location.set_text(str(folder))
         self.reset()
@@ -596,7 +608,8 @@ class BatchDialog(Dialog):
         self.summary.set_text("正在检查文件名和目录…")
         self.operation = "rename" if self.mode.get_selected() else "export"
         extension = None if self.operation == "rename" else self.formats[self.fmt.get_selected()]
-        job = self.host.app.io.submit(batch_plan, self.inputs,
+        job = self.host.app.io.submit(at_destination, None if self.operation == "rename" else self.selection,
+                                      batch_plan, self.inputs,
                                       None if self.operation == "rename" else self.folder,
                                       self.prefix.get_text(), self.start.get_value_as_int(), extension,
                                       stamps=dict(self.stamps))
@@ -604,6 +617,8 @@ class BatchDialog(Dialog):
         def reviewed(future):
             try:
                 self.plan = future.result()
+            except SaveError as err:
+                self.summary.set_text(str(err) + " 请重新选择目标目录。")
             except Exception:
                 self.summary.set_text("无法生成预览，请核对前缀、编号和目录。")
             else:
@@ -664,8 +679,10 @@ class BatchDialog(Dialog):
     def record(self, outcome):
         self.results.append(outcome)
         text = self.report.get_buffer()
+        detail = MESSAGES.get(outcome.code) or ERRORS.get(outcome.code)
+        reason = f"{detail}  ·  {outcome.code}" if detail else outcome.code
         text.insert(text.get_end_iter(), f"{outcome.status}    {outcome.row.source.name}  →  "
-                                        f"{outcome.row.target.name}    {outcome.code}\n")
+                                        f"{outcome.row.target.name}    {reason}\n")
         self.summary.set_text(f"已处理 {len(self.results)} / {len(self.plan)}")
 
 
