@@ -1224,8 +1224,8 @@
     "开发实装，最终候选重跑"
   ],
   "U3-20": [
-    "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
-    "枚举受阻时先显示完整首图，连续切换 31 次后核对最终 12 MP 实图中心像素 · load-real-14a/journey/events.json",
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "枚举受阻时先显示完整首图，连续切换 31 次后核对最终 12 MP 实图中心像素 · load-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1559,9 +1559,69 @@
     "通过",
     "开发实装，最终候选重跑"
   ],
+  "U8-01": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "从 (37,19) 精确裁出 198×147，复开逐像素一致 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
   "U8-02": [
-    "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
-    "实装另存后重新读取，640×960 的全部 RGBA 与独立旋转结果一致 · edit-real-14a/journey/events.json",
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "顺时针旋转 90°，落盘后 256×384 像素映射一致 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-03": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "水平、垂直各导出一张，逐像素核对 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-04": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "锁定比例宽 243 自动得高 162，复开尺寸与像素正确 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-05": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "JPEG 质量 18 和 96 分别 8835、64324 字节，平均绝对误差 6.56 和 1.07 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-06": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "PNG、JPEG、WebP、TIFF 文件头、复开像素及损失范围正确 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-07": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "实际点选写入中英文字，复开检查墨色面积及范围 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-08": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "实际拖出箭头，复查起点、线段、两侧箭翼和尖端 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-09": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "四点折线，复开核对拐点、线段和两端 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-10": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "168×136 选区形成色块，外部像素未变 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-11": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "亮度 50%，逐通道核对全部源像素减半 · edits-real-17b/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1572,20 +1632,56 @@
     "开发实装，最终候选重跑"
   ],
   "U8-13": [
-    "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
-    "批量预览无冲突，两项成功并分别复开，全部 RGBA 对照通过 · edit-real-14a/journey/events.json",
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "批量预览无冲突，两项成功并分别复开，全部 RGBA 对照通过 · edit-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-14": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "连续撤销三次，每步与独立参考一致，最后恢复初始像素 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-15": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "连续重做三次，各步像素摘要及最终文件一致 · edits-real-17b/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-16": [
-    "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
-    "带草稿关闭标签出现保护提示，取消后编辑仍在 · edit-real-14a/journey/events.json",
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "带草稿关闭标签出现保护提示，取消后编辑仍在 · edit-real-17a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-17": [
-    "a0b5ea39fe / 0.1.0-14 / e4b2c3368824 / fc9d8ba44615",
-    "默认另存对话框生成独立副本，原件 SHA-256 保持 · edit-real-14a/journey/events.json",
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "默认另存对话框生成独立副本，原件 SHA-256 保持 · edit-real-17a/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-18": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "JPEG 确认前提示铺白，复开核对透明区、其余颜色及原件 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-19": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "两帧动画导出前提示仅当前帧，复开与所选帧相同 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-20": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "导出前提示原 ICC 不写入，核实源有配置且副本不含配置 · edits-real-17b/journey/events.json",
+    "通过",
+    "开发实装，最终候选重跑"
+  ],
+  "U8-21": [
+    "2d87ed0b91 / 0.1.0-17 / 13182562daef / 5ca90a6a1eaf",
+    "导出前提示不复制 EXIF，核实原件保留描述、副本未携带 · edits-real-17b/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],

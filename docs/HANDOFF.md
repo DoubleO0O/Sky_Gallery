@@ -181,3 +181,7 @@ bash tools/arch_write_faults.sh store-real-17b --installed
 ```
 
 独立服务以普通用户写入 256 KiB 临时卷，另一个临时卷只读。命令会在该测试用户的 runs 子目录保留一份故意中断的临时图、回收站、未修改的对照图片和事件。检查完成后只复制 `events.json`、`profile`、`.sky-gallery-*.part` 和 `旁观文件.png`，不要跟随符号链接。保留原始进程输出。把对应的 3 组结果分别放入私有目录的 `evidence/destination-real-17a`、`logs/mount-guard-real-17a.log`、`evidence/store-real-17b`，执行 `python3 -B tools/record_writes.py "$PRIVATE_ROOT" 17 17a 17b`。复测应更换全部标识，不能混合构建。
+
+## 编辑工具逐像素复验
+
+在独立桌面执行 `python3 -B tools/edit_matrix.py "$run/journey" --installed`。使用专有键盘和指针，先用画布收到的坐标校准窗口边框，再实际点选文字和拖出箭头、折线与马赛克。其余动作通过已安装的 GTK 按钮与对话框完成。操作应用到三份自造原件，新目录中应得到 17 份副本和 6 张画面。把整轮目录按上文复制为 `edits-real-17b`，在证据宿主执行 `python3 -B tools/record_edits.py "$PRIVATE_ROOT" 17 17b`。该检查从文件头与像素重新计算几何、调色、质量差异、选区和历史，不导入成品编辑代码。需人工检查中文标注、透明与配置提示、动画提示。另一批次更换构建与证据目录。
