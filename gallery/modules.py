@@ -5,7 +5,7 @@ import re
 import tempfile
 
 from .engine import DecodeError, decode
-from .user_files import home
+from .user_files import UnsafeEntry, home
 from .formats import FORMATS, MODULES, Inventory, choices, identify, matches, plan_modules
 
 
@@ -197,10 +197,12 @@ class Registry:
                 nonlocal log_failed
                 try:
                     self.journal.progress(stage)
-                except OSError:
+                except OSError as error:
                     # The authorization prompt is reported before spawning
                     # the helper. We can still stop safely at this point.
                     if not control.committed or stage == "等待授权":
+                        if isinstance(error, UnsafeEntry):
+                            raise Failure("M-STATE-ENTRY") from None
                         raise
                     # Never close the pipe on a privileged transaction in progress.
                     log_failed = True
@@ -209,7 +211,8 @@ class Registry:
             try:
                 transact(plan, control, advance, helper)
             except Failure as exc:
-                refused = not control.committed or exc.code in ("M-AUTH", "M-INPUT", "M-SIGN", "M-HASH", "M-LOCK")
+                refused = not control.committed or exc.code in (
+                    "M-AUTH", "M-INPUT", "M-SIGN", "M-HASH", "M-LOCK", "M-CACHE-ENTRY")
                 if refused and pending:
                     # A rejected retry must not erase the original failed probe.
                     self.journal.write(pending)
