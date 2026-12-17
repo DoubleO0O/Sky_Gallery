@@ -2,6 +2,8 @@
 import hashlib
 import io
 from pathlib import Path
+import re
+import shlex
 import sys
 import tarfile
 import tempfile
@@ -13,6 +15,19 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
 
 
 class DeliveryInputs(unittest.TestCase):
+    def test_user_build_commands_reproduce_the_recorded_source_and_release(self):
+        root = Path(__file__).resolve().parents[1]
+        lock = (root/"docs/DEPENDENCY_LOCK.md").read_text(encoding="utf-8")
+        (commit, version), = re.findall(r"源码 `([a-f0-9]{40})`，Arch x86_64 版本 `([0-9.]+-\d+)`", lock)
+        for page in ("README.md", "docs/HANDOFF.md"):
+            with self.subTest(page=page):
+                body = (root/page).read_text(encoding="utf-8")
+                self.assertEqual(re.findall(r"^source_id=([^\n]+)$", body, re.M), [commit])
+                command, = re.findall(r"^bash packaging/arch/source\.sh .+$", body, re.M)
+                args = shlex.split(command)
+                self.assertEqual(args[3:], ["$source_id", version.rsplit("-", 1)[1]])
+                self.assertIn(f'cd "{args[2]}"', body)
+
     def test_dependency_must_match_the_actual_installed_version(self):
         row = dict(name="test-lib", version="2:1.2-3", licenses=["MIT"], sha256="b"*64, repo="extra")
         roles = {"test-lib": {"raster", "core"}}
