@@ -358,3 +358,9 @@ python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/
 `manifest_sha` 为从交付方另行核实的顶层 SHA256SUMS 摘要。脚本检查交付内容、拒绝旧系统包与遗留目录，仅复制五个输入文件。普通用户使用空 HOME、配置、缓存、Cargo 目录与临时目录进行离线 Cargo 构建。不会调用 sudo 或自动安装依赖。失败后保留输出与日志，核实原因后另建新组。
 
 从新组保留 before.json、after.json、makepkg.log、rebuild-audit.json、comparison.json 和 work 中的五个输入文件、13 份成品及 packages.sha256。不要复制签名材料或个人目录。在证据宿主的对应组名下放置这些记录，运行 `python3 -B tools/record_rebuild.py "$LAB" 25 25a "$candidate" "$manifest_sha"`。此处 candidate 为参与实测的原目录。逐项复核真实命令、检查阶段和用例数、前后系统包、每份 .BUILDINFO、原件与重建结果。使用原候选进行下一步实装，另留重建包，不能用新包的校验和替换原清单。
+
+## 独立打开图片时恢复草稿
+
+用独立桌面入口和全新目录执行 `python3 -B tools/draft_journey.py "$run/journey" --installed`。使用未关联文件管理器会话的单张图片。确认覆盖时用另一图片替换原件，再用不同副本验证原件被移走。保留当前编辑和退出保护，在原对话框与关闭后重新打开的对话框中分别另存。要求重新选择目录，拒绝已占用的文件名，不得恢复已删除的路径或覆盖外来图片。将新文件逐像素与原图旋转结果核对。
+
+在单独的桌面中复测 `destination_journey.py` 和 `conflict_journey.py`，分别确认目标目录改变时不会错误进入草稿恢复、文件管理器选中项被替换时不能绕过保存保护。

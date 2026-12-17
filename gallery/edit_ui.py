@@ -6,6 +6,7 @@ from .gtk import Gio, GLib, Gtk, box, button, label, Dialog, on
 from .edits import Edit, apply_edits, loss_notes
 from .gtk import confirm, note
 from .engine import ERRORS
+from .exchange import same_file
 from .storage import Destination, MESSAGES, OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
 
 
@@ -395,6 +396,23 @@ def at_destination(selection, operation, *args, **kwargs):
     return operation(*args, destination=selection.result() if selection else None, **kwargs)
 
 
+class DraftConflict(SaveError):
+    """The current pixels cannot be tied to the original path anymore."""
+
+
+def save_at_destination(selection, source, target, frame, **kwargs):
+    try:
+        return at_destination(selection, export, source, target, frame, **kwargs)
+    except SaveError as err:
+        # A standalone open has no selection watcher. Check the source on
+        # the IO thread so a changed output folder alone never opts a user
+        # into recovering a detached draft.
+        if (not kwargs.get("recover") and frame.info.get("edited")
+                and not same_file(source, ",".join(map(str, frame.identity)))):
+            raise DraftConflict(err.code) from None
+        raise
+
+
 class ExportDialog(Dialog):
     def __init__(self, win):
         super().__init__(title="另存与压缩", transient_for=win, modal=True, default_width=470)
@@ -410,8 +428,9 @@ class ExportDialog(Dialog):
         self.set_child(self.area)
         self.area.append(note(f"{self.frame.width} × {self.frame.height} 像素 · 默认保存为副本"))
         self.name = field(self.area, "文件名", Gtk.Entry(text=self.source.stem + " - 编辑.png"))
-        if self.recover:
-            self.area.append(note("原图已变化。请重新选择保存目录，将当前草稿另存为新文件，不能覆盖原图。"))
+        self.recovery_note = note("原图已变化或不可用。请重新选择保存目录，将草稿另存为新文件，不能覆盖原图。")
+        self.recovery_note.set_visible(self.recover)
+        self.area.append(self.recovery_note)
         self.location = label("请选择保存目录" if self.recover else str(self.folder), hexpand=True, xalign=0)
         self.location.set_max_width_chars(40)
         row = box()
@@ -437,10 +456,39 @@ class ExportDialog(Dialog):
         actions.append(box())
         actions.get_last_child().set_hexpand(True)
         actions.append(action("取消", self.close))
+        self.rescue = action("另存草稿…", self.begin_recovery, primary=True)
+        self.rescue.set_visible(False)
+        actions.append(self.rescue)
         self.submit = action("另存副本", self.save_as, primary=True)
         actions.append(self.submit)
         on(self.fmt, "notify::selected", self.changed)
         self.changed()
+
+    def begin_recovery(self):
+        if self.busy or not self.view.conflict or not self.view.edits:
+            return
+        self.recover = True
+        self.selection = None
+        self.location.set_text("请选择保存目录")
+        self.location.set_tooltip_text(None)
+        self.overwrite.set_visible(False)
+        self.recovery_note.set_visible(True)
+        self.rescue.set_visible(False)
+        self.submit.set_visible(True)
+        self.error.set_text("")
+        self.name.grab_focus()
+
+    def offer_recovery(self, message):
+        self.view.conflict = True
+        self.overwrite.set_visible(False)
+        self.submit.set_visible(False)
+        self.rescue.set_visible(True)
+        if message in (MESSAGES["WRITE-CHANGED"], MESSAGES["WRITE-OFFLINE"]):
+            message = "原图已被替换或暂时不可用。"
+        self.error.set_text(message + " 已保留草稿，请点击“另存草稿…”并重新选择目录。")
+        self.host.update_status()
+        self.host.notify_user("保存未完成 · 已保留草稿")
+        self.rescue.grab_focus()
 
     def destination(self, path):
         self.selection = self.host.app.io.submit(Destination, path)
@@ -475,7 +523,7 @@ class ExportDialog(Dialog):
         if self.busy:
             return
         if self.view.conflict and not self.recover:
-            self.error.set_text("原图刚发生变化，请关闭此窗口再另存草稿。")
+            self.offer_recovery("原图已被替换或暂时不可用。")
             return
         if self.recover and (replace or not self.selection):
             self.error.set_text("请重新选择目录，只能将草稿另存为新文件。")
@@ -489,8 +537,8 @@ class ExportDialog(Dialog):
         self.set_focus(None)
         self.area.set_sensitive(False)
         self.error.set_text("正在保存并重新打开校验…")
-        job = self.host.app.io.submit(at_destination, None if replace else self.selection,
-                                      export, self.source, target, self.frame,
+        job = self.host.app.io.submit(save_at_destination, None if replace else self.selection,
+                                      self.source, target, self.frame,
                                       quality=self.quality.get_value_as_int(), replace_source=replace,
                                       recover=self.recover)
 
@@ -501,8 +549,11 @@ class ExportDialog(Dialog):
             try:
                 saved = ",".join(map(str, future.result()))
             except Exception as err:
-                self.error.set_text(str(err) if isinstance(err, SaveError) else "导出未完成，请核对目标文件。")
                 self.area.set_sensitive(True)
+                if isinstance(err, DraftConflict) and self.view.edits:
+                    self.offer_recovery(str(err))
+                else:
+                    self.error.set_text(str(err) if isinstance(err, SaveError) else "导出未完成，请核对目标文件。")
                 return
             self.destroy()
             self.view.clear_history()
