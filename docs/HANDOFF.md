@@ -94,7 +94,7 @@ python3 -B tools/endurance_report.py "$run/journey"
 
 `activity.jsonl` 和 `resources.jsonl` 边运行边写入。独立线程每五秒采样进程树，附最近一次界面计数的时间。正式运行至少八小时，目标 11520 次，不能用多个短测拼接。结束后还要检查空闲回收。复核脚本会拒绝中途退出、每分钟缺少采样、缓存超限、步骤错序、导出不符及试跑。试跑只可用 `--inspect-pilot` 查阅。最终须另看八段空闲样本的内存、线程和句柄趋势，人工复核异常和宿主负载，不自动判定无泄漏。
 
-正式长稳可用 `bash tools/arch_endurance.sh soak-full-组名 源码完整提交号 核心版本`。把“组名”换为新的小写字母与数字组合。先在专用测试机上按上述方法分别创建名为 photos01 和 large01 的样本目录，退出已有测试桌面。驱动检查机器、前台终端、UID、进程、包和剩余空间。使用临时服务时，保存服务状态和独立宿主负载，从运行目录的 activity.jsonl 读取进度。中途不要向同一台来宾追加测试、安装、重启或手动回收。
+正式长稳可用 `bash tools/arch_endurance.sh soak-full-组名 源码完整提交号 核心版本`。把“组名”换为新的小写字母与数字组合。先在专用测试机上按上述方法分别创建名为 photos01 和 large01 的样本目录，退出已有测试桌面。驱动检查机器、前台终端、UID、进程、包和剩余空间。使用临时服务时，保存服务状态和独立宿主负载，从运行目录的 journey/activity.jsonl 读取进度。中途不要向同一台来宾追加测试、安装、重启或手动回收。
 
 结束后同时核对日志中的 `qualification-exit=0`、两组包完整性结果和工具摘要。用同版脚本离线重新生成报告，核对起止清单和 pacman 记录、每个资源样本中的视频组件版本与未选状态。检查最后一轮编辑像素、触发空闲回收和程序正常退出，再按前述八段样本审查持续增长。任何一次重启、缺段或异常退出都要保留该组，修复后另开完整的一次。
 
@@ -245,6 +245,24 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 ## 选装目录与系统接入
 
 执行 `bash tools/check.sh`。对最小、完整和默认特性分别执行 Clippy、测试和构建，最后保留默认桌面程序供图形检查。Rust 仅有一个 desktop 开关，无互斥组合。按 [接口说明](INTEGRATION.md) 在专用来宾安装本次全部 13 份构建，保留签名仓，退出桌面测试。在来宾普通账号运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_catalogue.py "$HOME/runs/catalogue-real-组名"`。该命令只比较目录和状态，不代替实际软件包生命周期、首次登录或 Sky Linux 验收。
+
+安装后另存普通用户运行的命令跟踪日志 `logs/features-real-组名.log`。依次记录 SOURCE_COMMIT、`pacman -Q sky-gallery`、Rust 及 Cargo 版本、离线无依赖元数据中的包名和 features，最后执行 `bash -x tools/check.sh`。在已安装该批的专用测试机上，进入对应的源码目录，用以下 Bash 命令将回执写入尚不存在的文件。
+
+```bash
+set -C
+(
+  set -euxo pipefail
+  cat /usr/share/doc/sky-gallery/SOURCE_COMMIT
+  pacman -Q sky-gallery
+  rustc --version
+  cargo --version
+  cargo metadata --locked --offline --no-deps --format-version 1 |
+    python3 -B -c 'import sys,json;print(json.dumps([(p["name"],p["features"]) for p in json.load(sys.stdin)["packages"]]))'
+  bash -x tools/check.sh
+) > "$HOME/features-real-25a.log" 2>&1
+```
+
+保留与该批同步的 Arch 软件仓索引 `cache/arch/index.json`，键为包名，VERSION 和 SHA256SUM 均为单元素数组。用 `python3 -B tools/record_catalogue.py "$LAB" 25 25a` 对照 13 包、仓库索引、实际选择、返回字段、拒绝序列及构建日志。外部服务与发行版须另行验收。
 
 ## 独立 KMS 登录及离线恢复
 
