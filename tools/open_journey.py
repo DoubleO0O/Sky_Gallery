@@ -123,30 +123,48 @@ class Open:
                         "轻编辑", "图片信息", "切换收藏", "移到回收站", "更多"):
             require(any(caption in value for value in buttons), "missing accessible name "+caption)
 
-    def choose(self):
-        self.seat.key("ctrl", "o", pause=.6)
+    def choose(self, toolbar=False):
+        prefix = "toolbar-" if toolbar else ""
+        index = 3 if toolbar else 2
+        if toolbar:
+            self.seat.click(25, 24)
+        else:
+            self.seat.key("ctrl", "o", pause=.6)
         wait(lambda: any("打开图片" in (n.get("name") or "") for n in surfaces()), "file chooser", 14)
         self.seat.key("ctrl", "l", pause=.3)
-        with sp.Popen(["wl-copy", "--foreground", "--type", "text/plain;charset=utf-8", str(self.paths[2])],
+        with sp.Popen(["wl-copy", "--foreground", "--type", "text/plain;charset=utf-8", str(self.paths[index])],
                       stdout=sp.DEVNULL, stderr=sp.DEVNULL) as clip:
             try:
                 time.sleep(.4)
                 require(clip.poll() is None, "test clipboard owner")
                 self.seat.key("ctrl", "v", pause=.6)
-                self.capture("chooser")
+                self.capture(prefix+"chooser")
                 self.seat.key("Return", pause=.6)
-                self.show(2, "chosen")
+                self.show(index, prefix+"chosen")
             finally:
                 if clip.poll() is None:
                     clip.terminate()
-        self.capture("selected")
-        self.seat.key("Right")
-        self.show(1, "after-chooser")
+        self.capture(prefix+"selected")
+        if not toolbar:
+            self.seat.key("Right")
+            self.show(1, "after-chooser")
+
+    def standalone(self):
+        counts = {}
+        for scope in ("user", "system"):
+            listing = run("busctl", "--"+scope, "--no-pager", "--no-legend", "--acquired", "list").splitlines()
+            names = [row.split()[0] for row in listing if row.strip() and not row.startswith(":")]
+            require("org.freedesktop.DBus" in names and not any("sky" in n.lower() for n in names), scope+" bus")
+            counts[scope] = len(names)
+        processes = run("ps", "-eo", "comm=").splitlines()
+        require("sway" in processes and not any(p.lower().startswith("sky") for p in processes), "Sky process")
+        self.record("standalone", processes=len(processes), buses=counts, peers=[])
 
     def run(self):
         with Seat() as self.seat, (self.out/"viewer.log").open("xb") as log:
             try:
                 require(not surfaces(), "private seat already occupied")
+                self.standalone()
                 with sp.Popen([self.viewer, "--", *(NAMES[i] for i in (0, 2, 1))], cwd=self.files, env=self.env,
                               stdout=log, stderr=sp.STDOUT) as viewer:
                     try:
@@ -177,6 +195,7 @@ class Open:
                 self.capture("desktop-launch")
                 self.seat.key("Right")
                 require(self.show(0, "desktop-next") == other, "desktop selection")
+                self.choose(toolbar=True)
                 self.seat.key("ctrl", "w")
                 wait(lambda: not surfaces(), "desktop close")
             except BaseException:

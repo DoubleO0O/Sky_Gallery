@@ -201,3 +201,7 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 ```
 
 仅本次临时服务在私有挂载空间把测试负载只读映射到 worker 入口，普通用户运行实装的 Rust 启动器和隔离策略。该负载连接专属回环监听、尝试创建专用的空白标志文件、等待超时。父进程独立核验可连接可写、命名空间、资源限额、进程退出、真实解码器恢复和实装文件完整性。没有修改已安装的工作文件。复制 `limits-real-18b` 的桌面证据和 `boundary-real-18b` 中的两个 JSON、control、reference.png。在证据宿主运行 `python3 -B tools/record_limits.py "$PRIVATE_ROOT" 18 18b`，其他构建替换全部标识。
+
+## 安装入口与文件管理器
+
+分别以文中专属会话入口运行 `tools/open_journey.py` 和 `tools/file_manager.py`，参数为新的 `"$run/journey"`。需要已装 Gallery、Thunar、imv、AT-SPI、中文字体和本地化源、wl-clipboard、grim。测试只更新本次临时用户总线的语言设置。勿连接日常会话。两次运行分别保存为 `open-real-组名` 和 `manager-real-组名`，保留完整测试目录中的 outputs.json、versions.txt、test.log 和 journey。对照程序原图、选择器、菜单以及拖入前后画面，核对中文是否缺字，再执行 `python3 -B tools/record_open.py 实验目录 构建号 组名 --reviewed`。未人工查看时移除最后一个参数。核对脚本要求 Linux 文件名语义，含双引号的图片应从 Linux 环境读取。
