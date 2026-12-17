@@ -17,6 +17,7 @@ import weakref
 
 from .engine import DecodeError, decode, identity
 from .formats import identify
+from .raster import browse_options
 
 OUTPUT = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP", "tiff": "TIFF", "tif": "TIFF"}
 MESSAGES = {
@@ -416,7 +417,7 @@ def process_batch(rows, action, *, quality=92, cancel=None, edits=(), allowed=No
                 kind = identify(row.source)
                 if not kind or (allowed is not None and kind.key not in allowed):
                     raise DecodeError("SG-MODULE")
-                frame = decode(row.source, kind=kind.key, cancel=cancel)
+                frame = decode(row.source, kind=kind.key, cancel=cancel, **browse_options(kind.key, allowed))
                 if frame.identity != row.expected:
                     raise SaveError("WRITE-CHANGED")
                 if allowed is not None and identify(row.source, frame.info).key not in allowed:

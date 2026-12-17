@@ -60,6 +60,17 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(len(self.catalog.query()), 2)
         self.assertEqual(self.scan(recursive=True).reused, 2)
 
+    def test_catalog_uses_verified_kind_and_respects_later_format_changes(self):
+        wrong = self.root/"renamed.jpg"
+        wrong.write_bytes(self.path.read_bytes())
+        self.assertEqual(self.scan().indexed, 2)
+        self.assertEqual({p.kind for p in self.catalog.query()}, {"png"})
+        self.assertEqual(len(self.catalog.duplicates()[0]), 1)
+        disabled = self.catalog.scan(self.root, {"jpeg"})
+        self.assertEqual((disabled.indexed, disabled.errors), (0, 1))
+        self.assertEqual(self.catalog.query(), [])
+        self.assertEqual(self.scan().indexed, 2)
+
     def test_exact_duplicate_requires_bytes_and_similarity_is_distinct(self):
         duplicate = self.root/"other.png"
         duplicate.write_bytes(self.path.read_bytes())

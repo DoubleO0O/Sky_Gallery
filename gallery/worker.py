@@ -11,6 +11,7 @@ sys.path.insert(0, "/app")
 from PIL import Image, ImageOps
 from codec_document import SPECIAL, ArchiveError, RawError, FormatError, convert, exiftool
 from codec_sequence import avif_repeats, total_plays
+from raster import BROWSE, FAMILIES, signature, variant
 
 Image.MAX_IMAGE_PIXELS = 160_000_000
 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -74,10 +75,23 @@ def managed(im, header, convert_color):
 def standard(stream, request, header):
     kind = request.get("kind", "")
     allowed = (PICTURES[kind],) if kind else tuple(dict.fromkeys(PICTURES.values()))
+    # Only explicit browsing requests can correct a common bitmap suffix.
+    # Probe images and write verification always require the declared codec.
+    accepted = request.get("accepted")
+    changed = False
+    if accepted is not None and kind in BROWSE:
+        hint = signature(stream.peek(16)[:16])
+        if hint and hint not in allowed:
+            if not any(key in accepted for key in FAMILIES[hint]):
+                raise FormatError("SG-MISMATCH")
+            allowed = (hint,)
+            changed = True
     im = Image.open(stream, formats=allowed)
     pages = getattr(im, "n_frames", 1)
     if pages > 1024 or pages < 1:
         raise FormatError("SG-LIMIT")
+    if changed and variant(im.format, pages) not in accepted:
+        raise FormatError("SG-MISMATCH")
     if not 0 <= request["part"] < pages:
         raise FormatError("SG-PART")
     global_loop = im.info.get("loop")

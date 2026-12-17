@@ -6,6 +6,8 @@ import json
 import re
 import shutil
 
+from .raster import BROWSE, FAMILIES, variant
+
 LEVELS = ("常规", "高级", "专业", "终极", "全部")
 CORE_DEPENDENCIES = ("glibc", "libgcc", "gtk4", "python", "python-gobject", "python-cairo",
                      "bubblewrap", "util-linux", "adwaita-icon-theme", "pacman", "gnupg")
@@ -115,6 +117,8 @@ def identify(path, info=None):
     candidates = matches(path)
     if not candidates:
         return None
+    if info and candidates[0].key in BROWSE and info.get("format") in FAMILIES:
+        return FORMATS[variant(info["format"], info.get("parts", 1))]
     if info and info.get("parts", 1) > 1:
         return candidates[-1]
     return candidates[0]

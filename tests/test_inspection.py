@@ -54,6 +54,45 @@ class DetailsTest(unittest.TestCase):
             self.assertIn("90°", dict(data["图像"])["方向"])
             self.assertEqual(dict(data["图像"])["显示尺寸"], "30 × 10")
 
+    def test_swapped_raster_suffixes_use_the_actual_enabled_format(self):
+        from gallery.engine import DecodeError
+        from gallery.formats import identify
+        from gallery.storage import export, SaveError
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for actual, claimed, suffix in (("png", "jpeg", ".jpg"), ("jpeg", "png", ".png"),
+                                            ("gif", "bmp", ".bmp"), ("bmp", "gif", ".gif"),
+                                            ("tiff", "webp", ".webp"), ("webp", "tiff", ".tiff")):
+                with self.subTest(actual=actual):
+                    path = Path(tmp)/("alias"+suffix)
+                    Image.new("RGB", (90, 60), (41, 134, 211)).save(path, format=actual.upper())
+                    before = path.read_bytes()
+                    frame = decode(path, kind=claimed, accepted=(claimed, actual))
+                    self.assertEqual(identify(path, frame.info).key, actual)
+                    self.assertEqual(frame.info["format"], actual.upper())
+                    self.assertEqual(dict(dict(field_groups(frame))["图像"])["文件大小"], f"{len(before):,} 字节")
+                    self.assertLessEqual(max(abs(a-b) for a, b in zip(frame.pixel(1, 2), (41, 134, 211))), 3)
+                    with self.assertRaises(DecodeError):
+                        decode(path, kind=claimed)
+                    with self.assertRaisesRegex(DecodeError, "SG-MISMATCH"):
+                        decode(path, kind=claimed, accepted=(claimed,))
+                    with self.assertRaises(SaveError):
+                        export(path, path, frame, replace_source=True)
+                    self.assertEqual(path.read_bytes(), before)
+
+    def test_disguised_animation_does_not_use_a_static_permission(self):
+        from gallery.engine import DecodeError
+        from gallery.formats import identify
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"still.jpg"
+            images = [Image.new("RGB", (24, 14), color) for color in ("red", "blue")]
+            images[0].save(path, format="PNG", save_all=True, append_images=images[1:], duration=100, loop=0)
+            with self.assertRaisesRegex(DecodeError, "SG-MISMATCH"):
+                decode(path, kind="jpeg", accepted=("jpeg", "png"))
+            frame = decode(path, kind="jpeg", accepted=("jpeg", "apng"), part=1)
+            self.assertEqual(identify(path, frame.info).key, "apng")
+            self.assertEqual(frame.pixel(5, 5), (0, 0, 255, 255))
+
     def test_control_characters_do_not_clobber_property_rows(self):
         self.assertEqual(safe_text("hello\u202e\x00\nworld"), "hello world")
         self.assertLessEqual(len(safe_text("a"*10000)), 320)

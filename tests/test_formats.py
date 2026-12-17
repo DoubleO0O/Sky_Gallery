@@ -26,6 +26,20 @@ class FormatSettings(unittest.TestCase):
         self.assertTrue(FORMATS["jxl"].matches("JPEG XL"))
         self.assertNotIn("mov", extensions(choices(5)))
 
+    def test_raster_detection_is_local_to_browsing_bitmap_files(self):
+        from gallery.raster import browse_options
+        selected = {"jpeg", "png", "gif", "pdf", "zip", "svg"}
+        self.assertEqual(browse_options("jpeg", selected), {"accepted": ("gif", "jpeg", "png")})
+        for other in ("pdf", "zip", "svg", "cr2", "dng", "hdr", "mp4", ""):
+            self.assertEqual(browse_options(other, selected), {})
+        self.assertEqual(browse_options("png", None), {})
+        image = {"format": "PNG", "parts": 1}
+        self.assertEqual(identify("x.jpg", image).key, "png")
+        self.assertEqual(identify("x.cbz", image).key, "cbz")
+        self.assertEqual(identify("x.psd", image).key, "psd")
+        self.assertEqual(identify("x.exr", image).key, "exr")
+        self.assertEqual(identify("x.png", {"format": "TIFF", "parts": 2}).key, "tiff-pages")
+
     def test_numbered_archive_volumes_explain_why_they_cannot_be_opened(self):
         from gallery.modules import Registry
         with tempfile.TemporaryDirectory() as tmp:

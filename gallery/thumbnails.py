@@ -2,6 +2,7 @@
 from .gtk import Gdk, GLib, Gtk, box, button, label, pixbuf, on
 from .formats import identify, VIDEO
 from .loader import Loader
+from .raster import browse_options
 
 
 class Thumbnails:
@@ -26,7 +27,7 @@ class Thumbnails:
             kind = fmt.key
         else:
             return
-        options = dict(kind=kind)
+        options = dict(kind=kind, **browse_options(kind, host.app.registry.active_formats))
         if fmt and fmt.module == "raw":
             options["raw_preview"] = True
 

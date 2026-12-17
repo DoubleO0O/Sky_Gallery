@@ -11,6 +11,7 @@ from .catalog_scan import taken_at, version
 from .engine import DecodeError, decode
 from .formats import identify
 from .model import View
+from .raster import browse_options
 
 
 MAX_BYTES = 4 * 1024 * 1024
@@ -109,7 +110,7 @@ def by_capture(selection, enabled, cancel, progress=None):
         fmt = identify(path)
         if fmt and fmt.key in enabled:
             try:
-                frame = decode(path, edge=96, kind=fmt.key, cancel=cancel)
+                frame = decode(path, edge=96, kind=fmt.key, cancel=cancel, **browse_options(fmt.key, enabled))
             except DecodeError:
                 pass
             else:

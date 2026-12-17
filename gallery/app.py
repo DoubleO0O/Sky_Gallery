@@ -12,6 +12,7 @@ from .commands import Commands, PreferencesDialog, color_scheme
 from .engine import ERRORS
 from .loader import Cache, Loader, scan_directory
 from .model import View
+from .raster import browse_options
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
 from .module_watch import ModuleWatch
@@ -729,6 +730,7 @@ class Window(Gtk.ApplicationWindow):
     def decode_options(self, path, *, quick=False):
         fmt = identify(path)
         options = dict(kind=fmt.key if fmt else "", metadata=self.app.registry.enabled("metadata"))
+        options.update(browse_options(options["kind"], self.app.registry.active_formats))
         if self.view and not self.view.convert_color:
             options["color"] = False
         if fmt and fmt.module == "raw" and path == self.view.current and self.view.raw_preview:

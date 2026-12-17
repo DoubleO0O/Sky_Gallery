@@ -11,6 +11,7 @@ from struct import unpack_from
 
 from .engine import DecodeError, MAX_INPUT, decode, identity
 from .formats import VIDEO, identify, matches
+from .raster import browse_options
 
 
 class CatalogError(Exception):
@@ -152,7 +153,8 @@ def read_record(parent, name, rel, dev, kind, formats, cancel, old):
             digest.update(block)
         check(cancel)
         # Only the read-only, already-opened file is inherited by the decoder.
-        frame = decode(Path(f"/proc/self/fd/{fd}"), edge=128, kind=kind, cancel=cancel)
+        frame = decode(Path(f"/proc/self/fd/{fd}"), edge=128, kind=kind, cancel=cancel,
+                       **browse_options(kind, formats))
         check(cancel)
         if kind not in VIDEO:
             fmt = identify(name, frame.info)
