@@ -400,3 +400,13 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -IB tools/arch_gui
 每步复验顶层清单和 13 包。空系统安装两包，用普通账号实际打开第一张图，翻到第二张再返回。移除常规图像，确认窗口说明缺失组件。按本批命令单独修复，点“重新检测”，通过辅助接口核对十二项动作和真实验证结果。退出后再整批回退、升级、卸载，核对桌面关联、包清单和样图。中途失败时先保存所在步骤、输出和当前系统包状态，不自动续装。
 
 在证据宿主按同一组名保留 outputs.json、versions.txt、test.log 和完整 journey。另对同一份本批交付目录运行两次离线浏览器检查，结果目录分别为 `browser-chrome-26a` 和 `browser-edge-26a`。查看画面后，用 `python3 -B tools/record_guide.py "$LAB" 26 26a "$batch" "$manifest_sha" "$old_batch" "$old_manifest_sha"` 核验。正式记录使用实际批次和组名。浏览器和实装要与各自核验的目录逐字节对应。后续更新报告生成新目录时，另行核实实测包、样图和操作步骤未变，再重测最终网页。
+
+## 并发改名与回收
+
+限新建的专用测试目录。用普通用户从复核工具目录运行以下命令。测试会在隔离的 HOME 和数据目录下生成图像，并启动九次独立进程，绝不能替换成个人照片。
+
+```sh
+GALLERY_TEST_GUEST=dedicated python3 -IB tools/move_races.py "$HOME/runs/move-real-26a" --installed
+```
+
+保留整组目录，包括 profile 下的回收文件和原位置记录。证据宿主运行 `python3 -B tools/record_move_races.py "$LAB" 26 26a`，批次和组名按实替换。核对源码归档中的存储及回收模块、七组进程操作、原图和所有同名占位者、移走的目录、错误码及恢复路径。另用 `record_view.py` 和 `record_writes.py` 检查取消、正常回收、恢复信息和不可用情况。回收站冲突时不能直接开始下一次删除。
