@@ -419,6 +419,18 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/move_races.py "$HOME/runs/move-re
 
 保留整组目录，包括 profile 下的回收文件和原位置记录。证据宿主运行 `python3 -B tools/record_move_races.py "$LAB" 26 26a`，批次和组名按实替换。核对源码归档中的存储及回收模块、七组进程操作、原图和所有同名占位者、移走的目录、错误码及恢复路径。另用 `record_view.py` 和 `record_writes.py` 检查取消、正常回收、恢复信息和不可用情况。回收站冲突时不能直接开始下一次删除。
 
+## 设置、事务记录与图库保护
+
+在安装全部本批组件、没有其他 Gallery 或安装事务的专用 Arch 来宾中，以普通用户使用新的组名。以下命令只创建本次专用的用户资料、图片和私有桌面。测试生成一个临时图库，并让两个独立写入进程分别在提交前退出。不要传入已有图库或其他真实用户资料。
+
+```sh
+run="$HOME/runs/profiles-real-26a"
+GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$run" \
+  python3 -B tools/profile_journey.py "$run/journey" --installed
+```
+
+只复制该组的 outputs.json、versions.txt、test.log 和完整 journey 到私有 evidence 目录。核对两次实际启动、两次向右翻图与正常退出，检查屏幕中央颜色、原件及目录外的测试文件。另在证据宿主执行 `python3 -B tools/record_profiles.py "$LAB" 26 26a`，按实际编号替换。检查器将复读程序源码、三个独立写入者的回执、六组辅助文件、回滚日志、WAL 与三份数据库内容。保留目录和所有证据，不要将失败的组名重复用于复测。
+
 ## 按同一批次汇总证据
 
 在持有 Git 历史、原包、受信任的依赖库快照和独立实测目录的 Linux 证据宿主上运行。以下是部分核对的输入示例，摘要、编号及组名必须替换为实际值。核对清单保留在专用实验区。
@@ -434,6 +446,8 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/move_races.py "$HOME/runs/move-re
   "runs": {
     "move_races": ["26a"],
     "save_races": ["26a"],
+    "access": ["26a"],
+    "profiles": ["26a"],
     "catalogue": ["26a"],
     "open": ["26a"],
     "layout": ["26a"]
