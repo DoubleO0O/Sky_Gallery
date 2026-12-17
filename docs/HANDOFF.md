@@ -364,3 +364,9 @@ python3 -IB tools/arch_rebuild.py "$HOME/candidate" "$manifest_sha" "$HOME/runs/
 用独立桌面入口和全新目录执行 `python3 -B tools/draft_journey.py "$run/journey" --installed`。使用未关联文件管理器会话的单张图片。确认覆盖时用另一图片替换原件，再用不同副本验证原件被移走。保留当前编辑和退出保护，在原对话框与关闭后重新打开的对话框中分别另存。要求重新选择目录，拒绝已占用的文件名，不得恢复已删除的路径或覆盖外来图片。将新文件逐像素与原图旋转结果核对。
 
 在单独的桌面中复测 `destination_journey.py` 和 `conflict_journey.py`，分别确认目标目录改变时不会错误进入草稿恢复、文件管理器选中项被替换时不能绕过保存保护。
+
+## 交换后并发写入
+
+仅在专用 Arch 来宾的新目录运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/save_races.py "$HOME/runs/writer-real-26a" --installed`。四个独立进程分别先开原件，等实际交换和读取完成或副本实际发布后再写入。同步点只控制时序，保存逻辑、文件锁、摘要、系统调用和错误处理均来自被测代码。样本全部由脚本生成，勿使用真实照片替换。
+
+将上述完整目录与配套桌面流程 `draft-real-26a` 保存在专用证据目录。复制时保留隐藏文件，不要只复制 PNG。执行 `python3 -B tools/record_save_races.py "$LAB" 26 26a`，实际测试换用该批编号和组名。检查独立进程、源提交、包摘要、原文件、占位文件、外部修改、草稿像素、复开结果及画面。未安装的开发运行不能用于该命令。
