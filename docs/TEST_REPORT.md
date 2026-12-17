@@ -300,3 +300,9 @@ JPEG 质量 18 和 96 的输出分别为 8835、64324 字节，RGB 平均绝对�
 较早的 Arch 数据库中 FFmpeg 为 `2:9.1-3`，实际构建使用 `2:9.1-4`，首次比对拒绝该快照。保留旧资料，另取 [Arch 镜像](https://geo.mirror.pkgbuild.com/) 的 core 和 extra 成对复核，41 项依赖或后端全部匹配。三次只读目录检查使用的 13 项系统依赖摘要在两组快照中相同。两次独立复核的 BUILD.json 一致，见 `delivery-inputs-25a`、`delivery-inputs-25b`。[依赖锁定表](DEPENDENCY_LOCK.md) 列明包声明和分发条件。未指定项目发行许可。
 
 独立长稳复核器另对 `soak-pilot-25a` 重新读取了六份 640 × 960 输出并核对旋转后的全部像素、实际大图视区、最后一帧与释放回执。22 例缺项或错误记录都被拒绝，详见 `logs/negative-soak-25a.txt`。这只验证审核流程，不构成正式长稳通过记录。
+
+## 0.1.0-25 包内文件清单
+
+两次从头读取同批的 13 个原包。80 个普通文件合计 888809 字节，核心 56 个文件，另有 12 组清单和样本。核心的 pacman 统计还包括 15 个目录。逐文件清单同时记录 SHA-256、长度、权限、UID 和 GID。两次 JSON 的 SHA-256 均为 `f3e9118e5dcb6fddf721fe0756969c633997c01d4008b82fe130afa6a15575b5`，见 `payloads-25a/original.json` 和 `payloads-25b/original.json`。
+
+原批复制到独立目录冒充干净重建时，检查器根据 .BUILDINFO 中已有 Gallery 拒绝。实装模式也拒绝在非专机运行。第二套 Linux 运行 170 项，169 项通过，缺少 pyvips 跳过一项。三种 Rust 特性配置和 X11 的打开、翻页、损坏与恢复通过。见 `logs/payloads-local-25a.log`。仅凭上述记录不能确认全新环境的重建结果或专机实装文件完全一致。

@@ -308,3 +308,17 @@ python3 -B tools/record_endurance.py "$LAB" 25 25a 25a
 复核要求同一次实装、同一套照片，每整分钟有资源采样和有效翻图，所有另存文件与原件旋转结果逐像素一致，最后一张画面清晰、空闲释放且无残留解码进程。查看 resources.settled_eighths 与 comparable.eighths，后者只比较相同缓存字节数、无草稿和后台任务、单进程单标签的样本。核对每一段的样本数、RSS、线程和句柄，查验异常增长、峰值及空闲状态。不要从单一峰值或末次读数推断趋势。
 
 检查原始日志、宿主负载、最终画面、所有时段和退出回执后，只有在没有未解释的增长及错误时才给上述命令追加 `--reviewed` 产生待登记条目。试跑及中断组不能作为正式证据。
+
+## 对照原包、干净重建与实装文件
+
+先用可信渠道核对 BUILD.json 的完整摘要。令 `proof` 指向该清单，`original` 指向仅含原批安装包及其配套文件的目录。下列三条命令分别产生独立的 JSON 报告，保存在不同的新文件中。需要 Python 3 和 zstd。工具不安装或解压文件到系统。
+
+```sh
+python3 -IB tools/payloads.py "$proof" "$original"
+python3 -IB tools/payloads.py "$proof" "$original" --rebuild "$rebuilt"
+GALLERY_TEST_GUEST=dedicated python3 -IB tools/payloads.py "$proof" "$original" --installed
+```
+
+第一条重算全部原包摘要，核对内部路径、类型、权限、属主、包头和源码号。第二条中的 `rebuilt` 是无已装 Gallery 的独立 Arch 系统按原五份输入以普通账号执行 makepkg 后的输出目录。保留 makepkg 全过程、软件包清单与压缩包摘要。两组的 .BUILDINFO 可能不同，逐文件比较应用内容、大小、权限、属主以及包名、版本、依赖和其余安装元数据。两组输入若有差异应保留原件并调查，不能自行替换验收候选。
+
+第三条仅在空闲的专用 Arch QEMU 来宾以测试账号执行。13 个原包需要全部安装。核对 pacman 所属文件、实装版本和完整性，再从系统重新读取每一个文件。拒绝多出的字节码、链接、权限变化、活动包锁及核对期间的包变化。另行验证签名、可信来源和实际打开，不用文件相同代替安装及功能实测。
