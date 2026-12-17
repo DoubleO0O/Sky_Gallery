@@ -1,0 +1,90 @@
+#!/usr/bin/python3 -IB
+"""Polkit entry. Trust only the system package database, never a path from the GUI."""
+import base64
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, "/usr/lib/sky-gallery")
+from gallery.transactions import Failure, command_error, require_module, require_space, resolve
+
+
+def run_pacman(options):
+    p = subprocess.run(["/usr/bin/pacman", "--noconfirm", "--noprogressbar", *options],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       text=True, errors="replace", stdin=subprocess.DEVNULL)
+    if p.returncode:
+        raise command_error(p)
+
+
+def install(plan, directory, src):
+    require_space(((directory, plan.staging, "M-SPACE"), ("/usr", plan.installed, "M-SPACE")))
+    for package in plan.packages:
+        path = directory / package.filename
+        remaining = package.size
+        digest = hashlib.sha256()
+        with path.open("xb") as f:
+            while remaining:
+                chunk = src.read(min(131072, remaining))
+                if not chunk:
+                    raise Failure("M-TRUNCATED")
+                remaining -= len(chunk)
+                digest.update(chunk)
+                f.write(chunk)
+        if digest.hexdigest() != package.sha256:
+            raise Failure("M-HASH")
+        sig = directory / (package.filename + ".sig")
+        sig.write_bytes(base64.b64decode(package.signature, validate=True))
+        verified = subprocess.run(["/usr/bin/gpgv", "--keyring", "/etc/pacman.d/gnupg/pubring.gpg",
+                                   str(sig), str(path)], stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=60)
+        if verified.returncode:
+            raise Failure("M-SIGN")
+    if resolve(plan.key, plan.action).fingerprint != plan.fingerprint:
+        raise Failure("M-CHANGED")
+    # Force pacman to enforce its configured trust policy in addition to the
+    # independent signature and digest checks. No refresh or implicit removal.
+    module = require_module(plan.key, plan.action)
+    print("SG-COMMIT", flush=True)
+    run_pacman(["--cachedir", str(directory), "-S", "--", module.package])
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 3:
+        raise Failure("M-INPUT")
+    action, key = sys.argv[1:]
+    module = require_module(key, action)
+    os.chdir("/")
+    os.umask(0o077)
+    os.environ.clear()
+    os.environ.update(PATH="/usr/bin", HOME="/root", LC_ALL="C")
+    with Path("/run/sky-gallery-pacman.lock").open("a+b") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failure("M-LOCK") from None
+        plan = resolve(key, action)
+        if sys.stdin.buffer.readline(70) != ("SG2 " + plan.fingerprint + "\n").encode():
+            raise Failure("M-CHANGED")
+        if action == "remove":
+            print("SG-COMMIT", flush=True)
+            run_pacman(["-R", "--", module.package])
+        else:
+            print("SG-VERIFY", flush=True)
+            with tempfile.TemporaryDirectory(dir="/var/cache/pacman", prefix="sky-gallery-") as directory:
+                install(plan, Path(directory), sys.stdin.buffer)
+    print("OK")
+
+
+try:
+    main()
+except Failure as error:
+    print(error.code)
+    sys.exit(1)
+except Exception:
+    print("M-UNKNOWN")
+    sys.exit(1)

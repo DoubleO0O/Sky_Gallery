@@ -1,0 +1,57 @@
+window.sky { background: #1d1f24; color: #edeff3; }
+.sky headerbar { background: #282b30; color: #f3f4f7; box-shadow: none; border-bottom: 1px solid alpha(white,.06); min-height: 48px; }
+.sky button.flat { color: inherit; border-radius: 8px; min-width: 25px; min-height: 26px; padding: 5px; }
+.sky button.flat:hover { background-color: alpha(#97b8ed,.15); }
+.sky button:focus-visible, .sky entry:focus-visible { outline: 2px solid #81b7ff; outline-offset: -2px; }
+.sky .panel { background: #26292e; color: #eeeef2; }
+.sky .meta { font-size: 12px; color: #b4bbc6; }
+.sky .caption { font-size: 13px; font-weight: 600; }
+.sky .emptytitle { font-size: 24px; font-weight: 700; }
+.sky .open { background: #8bb9fe; color: #14253d; border-radius: 9px; padding: 10px 19px; font-weight: 600; }
+.sky .strip { padding: 4px 12px; background: #25272c; }
+.sky .notice { background: #303844; color: #f5f8ff; border-radius: 12px; padding: 10px 16px; }
+.sky .toolrow { padding: 4px; }
+.sky.light { background: #e8ebef; color: #192331; }
+.sky.light headerbar, .sky.light .panel, .sky.light .strip { background: #fafbfc; color: #1c2530; }
+.sky.compact button.flat { min-height: 22px; min-width: 22px; padding: 2px; }
+.sky headerbar windowcontrols button { color: inherit; }
+.sky:not(.light) .panel button:not(.flat):not(.suggested-action):not(.destructive-action),
+.sky:not(.light) .panel spinbutton, .sky:not(.light) .panel entry {
+  color: #eef2f9; background: #353a43; border: 1px solid #474d58;
+  box-shadow: none; text-shadow: none; border-radius: 7px;
+}
+.sky:not(.light) .panel button:checked { background: #405e88; }
+.sky:not(.light) .panel separator { background-color: #40454e; }
+.sky:not(.light) .panel button:not(.flat):hover { background-color: #495365; }
+.sky:not(.light) .panel popover contents { background: #2c3037; color: #f3f5fa; }
+.sky:not(.light) paned > separator { background: #424852; }
+.sky:not(.light) .panel button.suggested-action { background: #91baff; color: #14243d; border: 0; text-shadow: none; }
+.sky .panel button { padding: 6px 9px; }
+.sky .panel button.flat { padding: 4px; }
+.sky .sequence { background: alpha(#19212f,.94); color: #f6f8fd; border-radius: 20px; padding: 2px 9px; }
+.sky .sequence label { font-weight: 600; }
+.sky .sequence button { color: #f6f8fd; }
+.sky .sequence button:disabled { opacity: .4; }
+.sky .panel button.selected { background-color: alpha(#72aaff,.22); box-shadow: inset 0 0 0 1px #83b6fd; }
+.sky .filmstrip { padding: 3px 6px; }
+.sky .filmstrip button { padding: 4px; }
+.sky .filmstrip picture { border-radius: 4px; }
+.sky.light .strip { background: #f4f6f9; }
+.sky.light .panel button.selected { background-color: #dbebff; box-shadow: inset 0 0 0 1px #4285cc; }
+.sky.light .meta { color: #4e5e72; }
+.sky headerbar menubutton > button { background: transparent; border: 0; color: inherit; box-shadow: none; }
+.sky headerbar menubutton > button:hover { background: alpha(#97b8ed,.18); }
+.sky headerbar menubutton > button:checked { background: alpha(#97b8ed,.28); }
+.sky.compact headerbar { min-height: 38px; }
+.sky.compact headerbar button.flat { min-width: 23px; min-height: 22px; padding: 3px; }
+.sky.compact .panel button { padding: 3px 6px; }
+.sky checkbutton:focus-visible, .sky dropdown:focus-visible, .sky drawingarea:focus-visible {
+  outline: 2px solid #74aefb; outline-offset: -2px;
+}
+.sky.light button:focus-visible, .sky.light entry:focus-visible,
+.sky.light checkbutton:focus-visible, .sky.light dropdown:focus-visible,
+.sky.light drawingarea:focus-visible { outline-color: #185998; }
+.sky.light headerbar { border-bottom-color: #d1d6dd; }
+.sky.light paned > separator { background: #d0d6df; }
+.sky.light .sequence { background: alpha(#e6ebf2,.96); color: #172234; }
+.sky.light .sequence button { color: #172234; }

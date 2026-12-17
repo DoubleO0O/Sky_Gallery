@@ -1,0 +1,352 @@
+import hashlib
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from gallery.catalog import Catalog, CatalogError
+from gallery.formats import choices
+from gallery.engine import identity
+
+
+def photo(path, shade=0, exif=False):
+    im = Image.new("RGB", (160, 96), (25+shade, 70, 132))
+    im.paste((225, 145+shade, 120), (40, 0, 72, 96))
+    if exif:
+        tags = Image.Exif()
+        tags[36867] = "2025:10:12 08:09:10"
+        im.save(path, exif=tags)
+    else:
+        im.save(path)
+
+
+class CatalogueTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name)
+        self.root = self.base/"私人 目录"
+        self.root.mkdir()
+        self.path = self.root/"相机 #001.png"
+        self.db = self.base/"app"/"library.sqlite3"
+        self.catalog = Catalog(self.db)
+        photo(self.path, exif=True)
+
+    def scan(self, **kw):
+        return self.catalog.scan(self.root, choices(1), **kw)
+
+    def test_linked_data_home_never_creates_a_database_or_parent(self):
+        target = self.base/"elsewhere"
+        target.mkdir()
+        link = self.base/"data"
+        link.symlink_to(target, target_is_directory=True)
+        with patch.dict(os.environ, {"XDG_DATA_HOME": str(link)}):
+            with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+                Catalog().scan(self.root, choices(1))
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_sqlite_must_not_touch_linked_or_nonregular_sidecars(self):
+        self.scan()
+        item = self.catalog.query()[0]
+        self.catalog.mark(item.id, favorite=True, rating=4)
+        before = self.db.read_bytes()
+        for suffix in ("-journal", "-wal", "-shm"):
+            for kind in ("symlink", "hardlink", "fifo", "public"):
+                with self.subTest(name=suffix, kind=kind):
+                    other = self.base/(suffix+kind)
+                    other.write_bytes(b"unrelated private data")
+                    other.chmod(0o600)
+                    name = self.db.with_name(self.db.name+suffix)
+                    if kind == "symlink":
+                        name.symlink_to(other)
+                    elif kind == "hardlink":
+                        name.hardlink_to(other)
+                    elif kind == "fifo":
+                        os.mkfifo(name, 0o600)
+                    else:
+                        name.write_bytes(b"public")
+                        name.chmod(0o644)
+                    identity = name.lstat()
+                    try:
+                        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+                            self.catalog.mark(item.id, favorite=False, rating=1)
+                        self.assertTrue(os.path.samestat(name.lstat(), identity))
+                        self.assertEqual(other.read_bytes(), b"unrelated private data")
+                        self.assertEqual(self.db.read_bytes(), before)
+                    finally:
+                        name.unlink(missing_ok=True)
+        result = self.catalog.query()[0]
+        self.assertEqual((result.favorite, result.rating), (True, 4))
+
+    def test_orphan_journal_cannot_be_applied_to_a_new_database(self):
+        self.db.parent.mkdir(mode=0o700)
+        journal = self.db.with_name(self.db.name+"-journal")
+        journal.write_bytes(b"unknown pending transaction")
+        journal.chmod(0o600)
+        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.scan()
+        self.assertFalse(self.db.exists())
+        self.assertEqual(journal.read_bytes(), b"unknown pending transaction")
+
+    def test_sqlite_auxiliary_file_changed_just_before_open_is_not_written(self):
+        import sqlite3
+        self.scan()
+        before = self.db.read_bytes()
+        other = self.base/"separate"
+        other.write_bytes(b"protected file")
+        other.chmod(0o600)
+        name = self.db.with_name(self.db.name+"-wal")
+        connect = sqlite3.connect
+
+        def replace(*args, **kwargs):
+            name.hardlink_to(other)
+            return connect(*args, **kwargs)
+
+        with patch.object(sqlite3, "connect", replace), self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.catalog.roots()
+        self.assertEqual(other.read_bytes(), b"protected file")
+        self.assertTrue(name.samefile(other))
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_sidecar_inserted_between_open_and_first_update_stops_the_write(self):
+        self.scan()
+        before = self.db.read_bytes()
+        other = self.base/"independent"
+        other.write_bytes(b"another file")
+        other.chmod(0o600)
+        name = self.db.with_name(self.db.name+"-journal")
+        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            with self.catalog.connect() as db:
+                name.hardlink_to(other)
+                db.execute("UPDATE roots SET state='changed'")
+        self.assertTrue(name.samefile(other))
+        self.assertEqual(other.read_bytes(), b"another file")
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_swapping_in_a_copy_during_enumeration_does_not_update_the_new_catalogue(self):
+        import gallery.catalog as library
+        self.scan()
+        saved = self.db.with_name("saved.sqlite3")
+        photo(self.root/"extra.png")
+        enumerate_files = library.enumerate_files
+
+        def after_scan(*args):
+            result = enumerate_files(*args)
+            self.db.rename(saved)
+            self.db.write_bytes(saved.read_bytes())
+            self.db.chmod(0o600)
+            return result
+
+        with patch.object(library, "enumerate_files", after_scan), self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.scan()
+        self.assertEqual(self.db.read_bytes(), saved.read_bytes())
+        self.assertEqual(len(self.catalog.query()), 1)
+        self.assertEqual(len(Catalog(saved).query()), 1)
+        self.assertEqual(self.scan().indexed, 2)
+
+    def test_scan_lock_is_held_across_enumeration_and_released_on_failure(self):
+        from gallery import catalog_db
+        self.scan()
+        with catalog_db.scan_lock(self.db):
+            with self.assertRaisesRegex(CatalogError, "LIB-BUSY"):
+                self.scan()
+            self.assertEqual(len(self.catalog.query()), 1)
+        self.assertEqual(self.scan().indexed, 1)
+
+    def test_real_hot_journal_and_wal_recover_the_last_committed_marks(self):
+        self.scan()
+        item = self.catalog.query()[0]
+        self.catalog.mark(item.id, favorite=True, rating=4)
+        writer = """
+import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+mode = sys.argv[2]
+assert db.execute("PRAGMA journal_mode="+mode).fetchone()[0].upper() == mode
+db.execute("PRAGMA synchronous=FULL")
+db.execute("PRAGMA cache_size=3")
+if mode == 'WAL':
+    db.execute("UPDATE pictures SET rating=5")
+    db.commit()
+db.execute("BEGIN IMMEDIATE")
+db.execute("UPDATE pictures SET favorite=0, rating=1")
+db.execute("CREATE TABLE incomplete(block BLOB)")
+db.executemany("INSERT INTO incomplete VALUES(zeroblob(16384))", [()]*24)
+os._exit(77)
+"""
+        for mode, suffix, rating in (("DELETE", "-journal", 4), ("WAL", "-wal", 5)):
+            with self.subTest(mode=mode):
+                proc = subprocess.run([sys.executable, "-IB", "-c", writer, self.db, mode], timeout=15)
+                self.assertEqual(proc.returncode, 77)
+                self.assertGreater(self.db.with_name(self.db.name+suffix).stat().st_size, 512)
+                restored, = self.catalog.query()
+                self.assertEqual((restored.id, restored.favorite, restored.rating), (item.id, True, rating))
+                with self.catalog.connect() as db:
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name='incomplete'").fetchall())
+
+    def test_no_implicit_creation_and_no_symlink_escape(self):
+        outside = self.base/"external.png"
+        photo(outside)
+        (self.root/"linked.png").symlink_to(outside)
+        sub = self.root/"child"
+        sub.mkdir()
+        photo(sub/"nested.png")
+        (self.root/"link-dir").symlink_to(self.base, target_is_directory=True)
+        (self.root/".hidden.png").write_bytes(outside.read_bytes())
+        (self.root/"movie.mp4").write_bytes(b"invalid-video")
+        self.assertEqual(self.catalog.roots(), [])
+        self.assertEqual(self.catalog.query(), [])
+        self.assertFalse(self.db.parent.exists())
+        result = self.scan()
+        self.assertEqual(result.indexed, 1)
+        self.assertEqual([p.path for p in self.catalog.query()], [self.path])
+        self.assertEqual(self.db.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.scan(recursive=True).indexed, 2)
+        self.assertEqual(len(self.catalog.query()), 2)
+        self.assertEqual(self.scan(recursive=True).reused, 2)
+
+    def test_catalog_uses_verified_kind_and_respects_later_format_changes(self):
+        wrong = self.root/"renamed.jpg"
+        wrong.write_bytes(self.path.read_bytes())
+        self.assertEqual(self.scan().indexed, 2)
+        self.assertEqual({p.kind for p in self.catalog.query()}, {"png"})
+        self.assertEqual(len(self.catalog.duplicates()[0]), 1)
+        disabled = self.catalog.scan(self.root, {"jpeg"})
+        self.assertEqual((disabled.indexed, disabled.errors), (0, 1))
+        self.assertEqual(self.catalog.query(), [])
+        self.assertEqual(self.scan().indexed, 2)
+
+    def test_exact_duplicate_requires_bytes_and_similarity_is_distinct(self):
+        duplicate = self.root/"other.png"
+        duplicate.write_bytes(self.path.read_bytes())
+        near = self.root/"similar.png"
+        photo(near, shade=6)
+        self.scan()
+        items = {p.path: p for p in self.catalog.query()}
+        exact, similar = self.catalog.duplicates()
+        self.assertEqual(len(exact), 1)
+        self.assertEqual({p.path for p in exact[0]}, {self.path, duplicate})
+        self.assertTrue(any(near in [p.path for p in group] for group in similar))
+        self.assertTrue(all({p.path for p in group} != {self.path, duplicate} for group in similar))
+        with patch("gallery.catalog.same_contents", return_value=False) as called:
+            self.assertEqual(self.catalog.duplicates()[0], [])
+            self.assertTrue(called.called)
+        duplicate.write_bytes(near.read_bytes())
+        self.assertEqual(self.catalog.duplicates()[0], [])
+        self.assertTrue(all(p.exists() for p in items))
+
+    def test_album_color_rating_search_and_persistence(self):
+        second = self.root/"Other %.png"
+        photo(second)
+        original = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        self.scan()
+        item = self.catalog.find(self.path, identity(self.path.stat()))
+        self.assertIsNotNone(item)
+        album = self.catalog.collection("album", "旅行十月")
+        tag = self.catalog.collection("tag", "云层", "#6633aa")
+        self.catalog.assign(item.id, "album", album, True)
+        self.catalog.assign(item.id, "tag", tag, True)
+        self.catalog.mark(item.id, favorite=True, rating=4)
+        c = Catalog(self.db)
+        hits = c.query(name="相机 #", taken="2025-10-12", album=album, tag=tag, favorite=True, rating=4)
+        self.assertEqual([p.id for p in hits], [item.id])
+        self.assertEqual((hits[0].rating, hits[0].favorite), (4, True))
+        self.assertEqual(c.query(rating=5), [])
+        self.assertEqual(c.query(taken="1999"), [])
+        self.assertEqual(c.query(taken="2025:10:12 08:09")[0].id, item.id)
+        self.assertEqual(c.query(name="oTHer %")[0].path, second)
+        self.assertEqual(c.collections("tag", item.id)[0]["color"], "#6633aa")
+        self.assertTrue(c.collections("album", item.id)[0]["selected"])
+        c.assign(item.id, "album", album, False)
+        c.assign(item.id, "tag", tag, False)
+        self.assertEqual(c.query(album=album), [])
+        self.assertEqual(c.query(tag=tag), [])
+        for args in [("tag", "", "#aaeedd"), ("bad", "item"), ("tag", "item", "not a color")]:
+            with self.assertRaises(CatalogError):
+                c.collection(*args)
+        with self.assertRaises(CatalogError):
+            c.mark(item.id, rating=7)
+        self.assertEqual(original, hashlib.sha256(self.path.read_bytes()).hexdigest())
+
+    def test_conflict_does_not_overwrite_fresher_marks(self):
+        self.scan()
+        before, = self.catalog.query()
+        self.catalog.mark(before.id, favorite=True, expected=before.revision)
+        with self.assertRaisesRegex(CatalogError, "CONFLICT"):
+            self.catalog.mark(before.id, favorite=False, expected=before.revision)
+        self.assertTrue(self.catalog.query()[0].favorite)
+
+    def test_scope_overlap_and_failed_database_are_not_silent_success(self):
+        child = self.root/"child"
+        child.mkdir()
+        self.scan(recursive=True)
+        with self.assertRaisesRegex(CatalogError, "OVERLAP"):
+            self.catalog.scan(child, choices(1))
+        with self.assertRaisesRegex(CatalogError, "SCOPE"):
+            self.catalog.scan(Path("/"), choices(1))
+        self.db.chmod(0o644)
+        with self.assertRaisesRegex(CatalogError, "PRIVATE"):
+            self.catalog.query()
+
+    def test_root_offline_and_replacement_do_not_inherit(self):
+        self.scan()
+        original, = self.catalog.query()
+        self.catalog.mark(original.id, favorite=True, rating=5)
+        absent = self.base/"unplugged"
+        self.root.rename(absent)
+        with self.assertRaisesRegex(CatalogError, "OFFLINE"):
+            self.scan()
+        self.assertEqual(self.catalog.query(), [])
+        self.assertTrue(self.catalog.query(include_offline=True)[0].favorite)
+        self.root.mkdir()
+        self.path.write_bytes((absent/self.path.name).read_bytes())
+        with self.assertRaisesRegex(CatalogError, "VOLUME"):
+            self.scan()
+        self.assertIsNone(self.catalog.find(self.path, identity(self.path.stat())))
+        self.root.rename(self.base/"other disk")
+        absent.rename(self.root)
+        self.scan()
+        self.assertTrue(self.catalog.query()[0].favorite)
+        replacement = self.root/"replacement"
+        replacement.write_bytes(self.path.read_bytes())
+        os.replace(replacement, self.path)
+        self.assertIsNone(self.catalog.find(self.path, identity(self.path.stat())))
+        self.scan()
+        current, = self.catalog.query()
+        self.assertNotEqual(original.id, current.id)
+        self.assertFalse(current.favorite)
+        self.assertEqual(current.rating, 0)
+        self.assertEqual(len(self.catalog.query(include_offline=True)), 2)
+
+    def test_rename_moves_marks_but_external_rewrite_creates_new_item(self):
+        self.scan()
+        item, = self.catalog.query()
+        self.catalog.mark(item.id, rating=3)
+        target = self.path.with_name("改名.png")
+        self.path.rename(target)
+        self.scan()
+        current, = self.catalog.query()
+        self.assertEqual((current.path, current.id, current.rating), (target, item.id, 3))
+        photo(target, shade=20)
+        self.scan()
+        updated, = self.catalog.query()
+        self.assertNotEqual(updated.id, item.id)
+        self.assertEqual(updated.rating, 0)
+
+    def test_cancel_and_bad_input_preserve_previous_index(self):
+        self.scan()
+        cancelled = threading.Event()
+        cancelled.set()
+        (self.root/"broken.png").write_bytes(b"bad")
+        with self.assertRaisesRegex(CatalogError, "CANCEL"):
+            self.scan(cancel=cancelled)
+        self.assertEqual(len(self.catalog.query()), 1)
+        result = self.scan()
+        self.assertEqual((result.indexed, result.errors), (1, 1))
+        self.assertEqual(len(self.catalog.query()), 1)

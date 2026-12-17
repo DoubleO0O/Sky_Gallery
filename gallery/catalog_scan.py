@@ -1,0 +1,210 @@
+"""Read only an explicitly selected tree. Never follow directory links or reopen a swapped path."""
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime
+import ctypes
+import hashlib
+import os
+from pathlib import Path
+import stat
+from struct import unpack_from
+
+from .engine import DecodeError, MAX_INPUT, decode, identity
+from .formats import VIDEO, identify, matches
+from .raster import browse_options
+
+
+class CatalogError(Exception):
+    """Stable public error code only."""
+
+
+@dataclass(frozen=True)
+class Record:
+    rel: str
+    signature: str
+    version: str
+    digest: str
+    visual: str
+    taken: str
+    kind: str
+    size: int
+    width: int
+    height: int
+
+
+def check(cancel):
+    if cancel and cancel.is_set():
+        raise CatalogError("LIB-CANCEL")
+
+
+def birth(fd):
+    # Linux statx(2), including its immutable creation time. A missing bit is
+    # different from a valid zero. Never use modification time as birth time.
+    query = getattr(ctypes.CDLL(None), "statx", None)
+    if not query:
+        return ""
+    data = ctypes.create_string_buffer(256)
+    if query(fd, b"", 0x1000, 0x0800, ctypes.byref(data)) != 0:
+        return ""
+    if not unpack_from("=I", data, 0)[0] & 0x0800:
+        return ""
+    seconds, ns = unpack_from("=qI", data, 80)
+    return f"{seconds}.{ns:09d}"
+
+
+def volume(device):
+    links = Path("/dev/disk/by-uuid")
+    try:
+        for entry in links.iterdir():
+            try:
+                st = entry.stat()
+            except OSError:
+                continue
+            if stat.S_ISBLK(st.st_mode) and st.st_rdev == device:
+                return "uuid-"+hashlib.sha256(os.fsencode(entry.name)).hexdigest()
+    except OSError:
+        pass
+    # A transient device number alone is insufficient across boots.
+    try:
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        boot = ""
+    return f"local-{device}-{boot}"
+
+
+def object_key(fd, dev):
+    st = os.fstat(fd)
+    created = birth(fd)
+    key = f"{dev}:{st.st_ino}:{created}"
+    return hashlib.sha256(key.encode()).hexdigest() if created else ""
+
+
+def version(st):
+    return ",".join(map(str, identity(st)))
+
+
+@contextmanager
+def directory(path):
+    if not path.is_absolute() or ".." in path.parts:
+        raise CatalogError("LIB-SCOPE")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def root_token(fd):
+    st = os.fstat(fd)
+    dev = volume(st.st_dev)
+    token = object_key(fd, dev)
+    if not token:
+        # No birth time: do not use this value to identify individual files.
+        token = hashlib.sha256(f"root:{dev}:{st.st_ino}".encode()).hexdigest()
+    return token, dev
+
+
+def opened(parent, name):
+    fd = os.open(name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or not 0 < st.st_size <= MAX_INPUT:
+        os.close(fd)
+        raise DecodeError("SG-INPUT")
+    return os.fdopen(fd, "rb")
+
+
+def taken_at(meta):
+    value = meta.get("DateTimeOriginal", "")
+    try:
+        return datetime.strptime(value, "%Y:%m:%d %H:%M:%S").isoformat(sep=" ")
+    except (ValueError, TypeError):
+        return ""
+
+
+def signature(frame):
+    """Horizontal difference hash and channel means, never a stored thumbnail."""
+    from PIL import Image, ImageStat
+    im = Image.frombuffer("RGBA", (frame.width, frame.height), frame.rgba, "raw", "RGBA", 0, 1)
+    small = im.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    bits = 0
+    for y in range(8):
+        for x in range(8):
+            bits = bits*2 + int(small.getpixel((x, y)) > small.getpixel((x+1, y)))
+    means = bytes(round(n) for n in ImageStat.Stat(im).mean)
+    return f"{bits:016x}" + means.hex()
+
+
+def read_record(parent, name, rel, dev, kind, formats, cancel, old):
+    with opened(parent, name) as source:
+        fd = source.fileno()
+        st = os.fstat(fd)
+        key = object_key(fd, dev)
+        stamp = version(st)
+        if old and old.signature == key and old.version == stamp and old.kind in (formats | VIDEO):
+            return old, True
+        digest = hashlib.sha256()
+        while block := source.read(1 << 19):
+            check(cancel)
+            digest.update(block)
+        check(cancel)
+        # Only the read-only, already-opened file is inherited by the decoder.
+        frame = decode(Path(f"/proc/self/fd/{fd}"), edge=128, kind=kind, cancel=cancel,
+                       **browse_options(kind, formats))
+        check(cancel)
+        if kind not in VIDEO:
+            fmt = identify(name, frame.info)
+            if not fmt or fmt.key not in formats:
+                raise DecodeError("SG-MODULE")
+            kind = fmt.key
+        if identity(st) != frame.identity or version(os.stat(name, dir_fd=parent, follow_symlinks=False)) != stamp:
+            raise DecodeError("SG-CHANGED")
+        width, height = frame.info["source"]
+        return Record(rel, key, stamp, digest.hexdigest(), signature(frame), taken_at(frame.info["meta"]),
+                      kind, st.st_size, width, height), False
+
+
+def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, report):
+    result = []
+    reused = errors = 0
+    device = os.fstat(root).st_dev
+
+    def interrupted(error):
+        raise error
+
+    for name, folders, files, parent in os.fwalk(".", dir_fd=root, follow_symlinks=False, onerror=interrupted):
+        check(cancel)
+        if os.fstat(parent).st_dev != device:
+            folders.clear()
+            continue
+        folders[:] = sorted(d for d in folders if not d.startswith(".")) if recursive else []
+        for entry in sorted(files):
+            check(cancel)
+            if entry.startswith("."):
+                continue
+            candidates = [f for f in matches(entry) if f.key in formats]
+            suffix = Path(entry).suffix.lower().lstrip(".")
+            if not candidates and not (videos and suffix in VIDEO):
+                continue
+            kind = identify(entry).key if candidates else suffix
+            rel = str(Path(name)/entry)
+            try:
+                st = os.stat(entry, dir_fd=parent, follow_symlinks=False)
+                if not stat.S_ISREG(st.st_mode) or st.st_dev != device:
+                    continue
+                record, cached = read_record(parent, entry, rel, dev, kind, formats, cancel, previous.get(rel))
+                result.append(record)
+                reused += int(cached)
+            except (OSError, DecodeError, UnicodeError):
+                check(cancel)
+                errors += 1
+            if report and (len(result)+errors) % 5 == 0:
+                report(len(result), errors)
+    check(cancel)
+    if report:
+        report(len(result), errors)
+    return result, reused, errors

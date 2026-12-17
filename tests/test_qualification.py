@@ -1,0 +1,183 @@
+"""Re-run independent checks, then combine evidence from one candidate only."""
+from collections import Counter
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
+    from qualification import (CASES, COVERAGE, JOINT, PARTIAL, _read_group, combine, config, decode, retain_problems,
+                               save_review, verify_group, verify_review)
+    import record_catalogue
+
+
+REF = "a"*10+" / 0.1.0-26 / "+"b"*12+" / "+"c"*12
+
+
+def rows(name):
+    return {key: [REF, name+" 实测 · "+name+"-real-26a/events.json",
+                  "未测" if name == "modules" and key in PARTIAL else "通过", "测试记录"]
+            for key in COVERAGE[name]}
+
+
+def request():
+    return dict(schema=1, build="26", source="a"*40, proof="d"*64, inputs="26a",
+                repositories="arch-live-25a", runs={"layout": ["26a"], "open": ["26b"]},
+                inspected={"layout": "26a"}, sky_linux="unknown")
+
+
+class Qualification(unittest.TestCase):
+    def test_catalogue_must_receive_the_same_approved_input_as_the_installation(self):
+        root, proof = Path("private"), Path("private/BUILD.json")
+        plan = request() | {"runs": {"catalogue": ["26a"]}, "inspected": {}}
+        config(plan)
+        with patch.object(record_catalogue, "review", return_value={}) as review:
+            _read_group(root, plan, "catalogue", proof)
+            review.assert_called_once_with(root, "26", "26a", proof, plan["proof"])
+
+    def test_all_cases_have_explicit_review_sources(self):
+        counts = Counter(case for group in COVERAGE.values() for case in group)
+        self.assertEqual(set(counts), set(CASES)-{"DEL-05", "DEL-06", "PKG-11", "DEL-02"})
+        self.assertEqual({key for key in counts if counts[key] > 1}, set(JOINT))
+        for key, groups in JOINT.items():
+            self.assertEqual({g for g in COVERAGE if key in COVERAGE[g]}, set(groups))
+        self.assertEqual(len(COVERAGE["formats"]), 94)
+        self.assertEqual(len(JOINT), 9)
+
+    def test_no_unrelated_build_missing_case_or_unverified_status(self):
+        for problem in ("candidate", "removed", "added", "state", "wrong", "evidence"):
+            data = rows("move_races")
+            entry = next(iter(data.values()))
+            if problem == "candidate":
+                entry[0] = "mismatched"
+            elif problem == "removed":
+                data.pop("SAFE-31")
+            elif problem == "added":
+                data["DEL-06"] = entry
+            elif problem == "state":
+                entry[2] = "ready"
+            elif problem == "wrong":
+                entry[1] = "—"
+            else:
+                entry[1] = "no location"
+            with self.subTest(problem=problem), self.assertRaises(ValueError):
+                verify_group("move_races", data, REF, False)
+
+    def test_missing_partner_cannot_inherit_a_pass(self):
+        for key, (first, second) in JOINT.items():
+            for one in (first, second):
+                with self.subTest(key=key, only=one):
+                    result = combine({one: rows(one)})
+                    self.assertEqual(result[key][2], "未测")
+                    self.assertIn(second if one == first else first, result[key][3])
+            both = {name: rows(name) for name in (first, second)}
+            complete = combine(both)
+            self.assertEqual(complete[key][2], "通过")
+            self.assertIn(first+"-real", str(complete[key]))
+            self.assertIn(second+"-real", str(complete[key]))
+            for status in ("失败", "阻塞"):
+                for group in (first, second):
+                    broken = deepcopy(both)
+                    broken[group][key][2] = status
+                    self.assertEqual(combine(broken)[key][2], status)
+
+    def test_unreviewed_partial_and_delivery_cannot_masquerade_as_complete(self):
+        module = rows("modules")
+        other = rows("restarts")
+        module["M4-15"][2] = "通过"
+        with self.assertRaises(ValueError):
+            verify_group("modules", module, REF, False)
+        other["M4-16"][2] = "未测"
+        self.assertEqual(combine({"modules": rows("modules"), "restarts": other})["M4-16"][2], "未测")
+        with self.assertRaises(ValueError):
+            verify_group("restarts", {k: v for k, v in other.items() if k != "PKG-05"}, REF, False)
+        with self.assertRaises(ValueError):
+            verify_group("other", {}, REF, False)
+
+    def test_review_flags_are_tied_to_the_observed_group(self):
+        camera = {"layout": ("U5-01", "U5-02", "U5-04", "U5-07"), "open": ("U5-06",)}
+        for name, removed in camera.items():
+            all_rows = rows(name)
+            reduced = {k: v for k, v in all_rows.items() if k not in removed}
+            verify_group(name, all_rows, REF, True)
+            verify_group(name, reduced, REF, False)
+            for data, reviewed in ((all_rows, False), (reduced, True)):
+                with self.assertRaises(ValueError):
+                    verify_group(name, data, REF, reviewed)
+        with self.assertRaises(ValueError):
+            verify_group("endurance", rows("endurance"), REF, False)
+
+    def test_plan_is_bound_to_a_source_receipt_and_explicit_review(self):
+        plan = request()
+        config(plan)
+        for edit in (
+            {"source": "a"*10}, {"build": "026"}, {"inputs": "../elsewhere"}, {"proof": "a"*63},
+            {"schema": True}, {"runs": {"open": ["26b"]}}, {"inspected": {"layout": "26b"}},
+            {"runs": {"layout": ["26a"], "endurance": ["26a", "26a"]}},
+            {"runs": {"layout": ["26a"], "devices": ["26a", "26b"]}},
+            {"runs": {"layout": ["26a"], "restarts": ["boot1", "boot1", "boot3"]}},
+            {"runs": {"layout": ["26a"], "lifecycle": ["26", "26a"]}},
+            {"runs": {"layout": ["26a"], "rebuild": ["26a"]}},
+            {"runs": {"layout": ["26a"], "unsupported": ["26a"]}},
+            {"sky_linux": "passed"}, {"inspected": {"open": "26b", "transfer": "26a"}},
+            {"repositories": "other/folder"}, {"results": {}},
+        ):
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                config(plan | edit)
+        with self.assertRaises(ValueError):
+            decode('{"schema":1,"runs":{"open":["a"],"open":["b"]}}')
+
+    def test_no_cross_case_or_cross_group_row_injection(self):
+        data = {"move_races": rows("move_races"), "save_races": rows("save_races")}
+        data["save_races"]["SAFE-32"] = data["move_races"]["SAFE-32"]
+        with self.assertRaises(ValueError):
+            combine(data)
+        other = rows("save_races")
+        other["SAFE-27"][0] = "older"
+        with self.assertRaises(ValueError):
+            combine({"move_races": rows("move_races"), "save_races": other})
+
+    def test_a_partial_rerun_does_not_erase_prior_failures_or_copy_previous_passes(self):
+        earlier = rows("save_races")
+        earlier["SAFE-26"][2] = "失败"
+        earlier["SAFE-27"][2] = "阻塞"
+        earlier["SAFE-28"][:3] = ["other", "other failure", "失败"]
+        fresh = rows("move_races")
+        combined = retain_problems(earlier, fresh, REF)
+        self.assertEqual(set(combined), set(fresh) | {"SAFE-26", "SAFE-27"})
+        self.assertEqual([combined[k][2] for k in ("SAFE-26", "SAFE-27")], ["失败", "阻塞"])
+        combined = retain_problems(earlier, {"SAFE-26": [REF, "partial", "未测", ""]}, REF)
+        self.assertEqual(combined["SAFE-26"], earlier["SAFE-26"])
+        with self.assertRaises(ValueError):
+            retain_problems(earlier, rows("save_races"), REF)
+
+    def test_changed_missing_and_unexpected_private_receipts_are_rejected(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home/"evidence").mkdir()
+            plan = request()
+            build = dict(candidate=REF, source=plan["source"], version="0.1.0-26", packages={})
+            groups = {name: rows(name) for name in plan["runs"]}
+            data = (home, "26a", plan, build, groups, combine(groups))
+            report = save_review(*data)
+            self.assertFalse(report["approved"])
+            self.assertEqual(verify_review(*data), report)
+            with self.assertRaises(ValueError):
+                save_review(*data)
+            directory = home/"evidence/qualification-26a"
+            for name in ("open", "results", "summary", "plan"):
+                path = directory/(name+".json")
+                correct = path.read_bytes()
+                path.write_bytes(correct+b" ")
+                with self.subTest(case=name), self.assertRaises(ValueError):
+                    verify_review(*data)
+                path.write_bytes(correct)
+            (directory/"extra").write_bytes(b"unrequested")
+            with self.assertRaises(ValueError):
+                verify_review(*data)
+            (directory/"extra").unlink()
+            (directory/"layout.json").unlink()
+            with self.assertRaises(ValueError):
+                verify_review(*data)

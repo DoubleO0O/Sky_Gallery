@@ -1,0 +1,112 @@
+pkgbase=sky-gallery
+pkgname=(sky-gallery sky-gallery-raster sky-gallery-modern sky-gallery-raw sky-gallery-design sky-gallery-hdr sky-gallery-extra sky-gallery-pages sky-gallery-archives sky-gallery-metadata sky-gallery-editor sky-gallery-library sky-gallery-video)
+pkgver=@VERSION@
+pkgrel=@RELEASE@
+pkgdesc='Sky Gallery 本地图片查看器'
+arch=('x86_64')
+url='https://github.com/DoubleO0O/Sky_Gallery'
+license=('LicenseRef-Undeclared')
+depends=('glibc' 'libgcc' 'gtk4' 'python' 'python-gobject' 'python-cairo' 'bubblewrap' 'util-linux' 'adwaita-icon-theme' 'pacman' 'gnupg')
+makedepends=('rust' 'python-pillow' 'libwebp' 'python-pyvips')
+checkdepends=('acl' 'fontconfig' 'libarchive' 'sqlite')
+options=('!debug' '!lto')
+source=("sky-gallery-$pkgver.tar.gz")
+sha256sums=('@HASH@')
+
+build() {
+    cd "$srcdir/sky-gallery-$pkgver"
+    cargo build --locked --frozen --release
+    python3 -IB tools/probes.py "$srcdir/probes" "$pkgver-$pkgrel"
+}
+
+check() {
+    cd "$srcdir/sky-gallery-$pkgver"
+    cargo test --locked --frozen --workspace
+    cargo build --locked --frozen
+    python3 tools/acceptance.py --check
+    python3 -B -m unittest discover -s tests -v
+}
+
+package_sky-gallery() {
+    cd "$srcdir/sky-gallery-$pkgver"
+    optdepends=('polkit: 在设置中请求安装和移除' 'sky-gallery-raster: 常规图像')
+    install -Dm755 target/release/sky-gallery "$pkgdir/usr/bin/sky-gallery"
+    install -Dm644 launcher.py "$pkgdir/usr/lib/sky-gallery/launcher.py"
+    install -dm755 "$pkgdir/usr/lib/sky-gallery/gallery"
+    install -m644 gallery/*.py gallery/*.css "$pkgdir/usr/lib/sky-gallery/gallery/"
+    local id=io.github.DoubleO0O.SkyGallery
+    install -Dm755 packaging/arch/package-helper "$pkgdir/usr/lib/sky-gallery/package-helper"
+    install -Dm644 "packaging/arch/$id.policy" "$pkgdir/usr/share/polkit-1/actions/$id.policy"
+    install -Dm644 "packaging/arch/$id.desktop" "$pkgdir/usr/share/applications/$id.desktop"
+    install -Dm644 "packaging/arch/$id.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$id.svg"
+    install -Dm644 docs/GUIDE.md "$pkgdir/usr/share/doc/sky-gallery/GUIDE.md"
+    install -Dm644 docs/DEPENDENCIES.md "$pkgdir/usr/share/doc/sky-gallery/DEPENDENCIES.md"
+    install -Dm644 SOURCE_COMMIT "$pkgdir/usr/share/doc/sky-gallery/SOURCE_COMMIT"
+}
+
+_install_module() {
+    local name=$1
+    pkgdesc="Sky Gallery 可选组件 · $name"
+    install -dm755 "$pkgdir/usr/lib/sky-gallery/modules"
+    install -m644 "$srcdir/probes/$name".* "$pkgdir/usr/lib/sky-gallery/modules/"
+}
+
+package_sky-gallery-raster() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libwebp python-pyvips)
+    _install_module raster
+}
+
+package_sky-gallery-modern() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libwebp libavif libheif libjxl)
+    _install_module modern
+}
+
+package_sky-gallery-raw() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libraw)
+    _install_module raw
+}
+
+package_sky-gallery-design() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow imagemagick librsvg ghostscript)
+    _install_module design
+}
+
+package_sky-gallery-hdr() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow imagemagick openexr)
+    _install_module hdr
+}
+
+package_sky-gallery-extra() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow openjpeg2)
+    _install_module extra
+}
+
+package_sky-gallery-pages() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow poppler python-pyvips)
+    _install_module pages
+}
+
+package_sky-gallery-archives() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libarchive)
+    _install_module archives
+}
+
+package_sky-gallery-metadata() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow perl-image-exiftool)
+    _install_module metadata
+}
+
+package_sky-gallery-editor() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow libwebp fontconfig)
+    _install_module editor
+}
+
+package_sky-gallery-library() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow sqlite)
+    _install_module library
+}
+
+package_sky-gallery-video() {
+    depends=("sky-gallery=$pkgver-$pkgrel" python-pillow ffmpegthumbnailer)
+    _install_module video
+}
