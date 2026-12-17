@@ -22,7 +22,10 @@ class Commands:
                                       hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                       vscrollbar_policy=Gtk.PolicyType.NEVER)
         host.header.pack_start(tools(self.left))
-        self.more = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="更多命令  Ctrl+K")
+        # GTK exposes the focused toggle as a child. Keep its wrapper from
+        # being announced as a second, non-focusable button with the same name.
+        self.more = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="更多命令  Ctrl+K",
+                                   accessible_role=Gtk.AccessibleRole.GROUP)
         self.more.add_css_class("flat")
         self.more.update_property([Gtk.AccessibleProperty.LABEL], ["更多命令和搜索"])
         host.header.pack_end(self.more)
