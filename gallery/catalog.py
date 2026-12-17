@@ -2,14 +2,13 @@
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields
-import fcntl
 import os
 from pathlib import Path
 import re
-import sqlite3
 import stat
 import uuid
 
+from . import catalog_db
 from .catalog_scan import (CatalogError, Record, check, directory, enumerate_files,
                            opened, root_token, version)
 from .engine import DecodeError
@@ -120,44 +119,20 @@ def visual_distance(left, right):
 
 class Catalog:
     def __init__(self, path=None):
-        self.path = Path(path) if path else data_path()
+        self.path = Path(path).absolute() if path else data_path()
 
     @contextmanager
-    def connect(self, *, create=False):
-        if not create and not self.path.exists():
-            yield None
-            return
-        if create:
-            self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-        parent = self.path.parent.lstat()
-        if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.getuid() or parent.st_mode & 0o022:
-            raise CatalogError("LIB-PRIVATE")
-        if create:
-            fd = os.open(self.path, os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_RDWR, 0o600)
-            os.close(fd)
-        actual = self.path.lstat()
-        if (not stat.S_ISREG(actual.st_mode) or actual.st_uid != os.getuid()
-                or actual.st_nlink != 1 or actual.st_mode & 0o077):
-            raise CatalogError("LIB-PRIVATE")
-        try:
-            db = sqlite3.connect(self.path.absolute().as_uri()+"?mode=rw", uri=True, timeout=4)
-        except sqlite3.Error:
-            raise CatalogError("LIB-DATABASE") from None
-        try:
-            db.row_factory = sqlite3.Row
-            db.execute("PRAGMA foreign_keys=ON")
-            db.execute("PRAGMA trusted_schema=OFF")
+    def connect(self, *, create=False, expected=None):
+        with catalog_db.connect(self.path, create=create, expected=expected) as db:
+            if db is None:
+                yield None
+                return
             schema = db.execute("PRAGMA user_version").fetchone()[0]
             if schema == 0 and create:
                 db.executescript(SCHEMA)
             elif schema != 1:
                 raise CatalogError("LIB-SCHEMA")
-            with db:
-                yield db
-        except sqlite3.Error:
-            raise CatalogError("LIB-DATABASE") from None
-        finally:
-            db.close()
+            yield db
 
     def roots(self):
         with self.connect() as db:
@@ -194,9 +169,9 @@ class Catalog:
             raise CatalogError("LIB-FORMATS")
         check(cancel)
         try:
-            with directory(path) as fd:
+            with directory(path) as fd, catalog_db.scan_lock(self.path) as bound:
                 token, dev = root_token(fd)
-                with self.connect(create=True) as db:
+                with self.connect(create=True, expected=bound) as db:
                     for row in db.execute("SELECT * FROM roots"):
                         other = Path(row["path"])
                         if other == path:
@@ -212,25 +187,21 @@ class Catalog:
                     folder = root["id"]
                     old = list(db.execute("SELECT * FROM pictures WHERE folder=?", (folder,)))
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
-                with self.path.open("rb") as lock:
-                    try:
-                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    except BlockingIOError:
-                        raise CatalogError("LIB-BUSY") from None
-                    records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
-                                                             previous, cancel, report)
-                    check(cancel)
-                    with directory(path) as again:
-                        if root_token(again)[0] != token:
-                            self._state(path, "changed")
-                            raise CatalogError("LIB-VOLUME")
-                    self.reconcile(root, old, records, recursive, videos, cancel)
+                records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
+                                                         previous, cancel, report)
+                check(cancel)
+                bound.check()
+                with directory(path) as again:
+                    if root_token(again)[0] != token:
+                        self._state(path, "changed")
+                        raise CatalogError("LIB-VOLUME")
+                self.reconcile(root, old, records, recursive, videos, cancel, bound)
             return Report(folder, len(records), reused, errors)
         except OSError:
             self._state(path, "offline")
             raise CatalogError("LIB-OFFLINE") from None
 
-    def reconcile(self, root, old, records, recursive, videos, cancel):
+    def reconcile(self, root, old, records, recursive, videos, cancel, bound):
         by_path, by_object = defaultdict(list), defaultdict(list)
         for row in old:
             by_path[row["rel"]].append(row)
@@ -238,7 +209,7 @@ class Catalog:
                 by_object[(row["signature"], row["digest"])].append(row)
         used = set()
         live_paths = {record.rel for record in records}
-        with self.connect() as db:
+        with self.connect(expected=bound) as db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?
                                     WHERE id=? AND generation=? AND token=?""",

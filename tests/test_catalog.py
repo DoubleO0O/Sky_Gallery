@@ -1,6 +1,8 @@
 import hashlib
 from pathlib import Path
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -38,6 +40,155 @@ class CatalogueTest(unittest.TestCase):
 
     def scan(self, **kw):
         return self.catalog.scan(self.root, choices(1), **kw)
+
+    def test_linked_data_home_never_creates_a_database_or_parent(self):
+        target = self.base/"elsewhere"
+        target.mkdir()
+        link = self.base/"data"
+        link.symlink_to(target, target_is_directory=True)
+        with patch.dict(os.environ, {"XDG_DATA_HOME": str(link)}):
+            with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+                Catalog().scan(self.root, choices(1))
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_sqlite_must_not_touch_linked_or_nonregular_sidecars(self):
+        self.scan()
+        item = self.catalog.query()[0]
+        self.catalog.mark(item.id, favorite=True, rating=4)
+        before = self.db.read_bytes()
+        for suffix in ("-journal", "-wal", "-shm"):
+            for kind in ("symlink", "hardlink", "fifo", "public"):
+                with self.subTest(name=suffix, kind=kind):
+                    other = self.base/(suffix+kind)
+                    other.write_bytes(b"unrelated private data")
+                    other.chmod(0o600)
+                    name = self.db.with_name(self.db.name+suffix)
+                    if kind == "symlink":
+                        name.symlink_to(other)
+                    elif kind == "hardlink":
+                        name.hardlink_to(other)
+                    elif kind == "fifo":
+                        os.mkfifo(name, 0o600)
+                    else:
+                        name.write_bytes(b"public")
+                        name.chmod(0o644)
+                    identity = name.lstat()
+                    try:
+                        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+                            self.catalog.mark(item.id, favorite=False, rating=1)
+                        self.assertTrue(os.path.samestat(name.lstat(), identity))
+                        self.assertEqual(other.read_bytes(), b"unrelated private data")
+                        self.assertEqual(self.db.read_bytes(), before)
+                    finally:
+                        name.unlink(missing_ok=True)
+        result = self.catalog.query()[0]
+        self.assertEqual((result.favorite, result.rating), (True, 4))
+
+    def test_orphan_journal_cannot_be_applied_to_a_new_database(self):
+        self.db.parent.mkdir(mode=0o700)
+        journal = self.db.with_name(self.db.name+"-journal")
+        journal.write_bytes(b"unknown pending transaction")
+        journal.chmod(0o600)
+        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.scan()
+        self.assertFalse(self.db.exists())
+        self.assertEqual(journal.read_bytes(), b"unknown pending transaction")
+
+    def test_sqlite_auxiliary_file_changed_just_before_open_is_not_written(self):
+        import sqlite3
+        self.scan()
+        before = self.db.read_bytes()
+        other = self.base/"separate"
+        other.write_bytes(b"protected file")
+        other.chmod(0o600)
+        name = self.db.with_name(self.db.name+"-wal")
+        connect = sqlite3.connect
+
+        def replace(*args, **kwargs):
+            name.hardlink_to(other)
+            return connect(*args, **kwargs)
+
+        with patch.object(sqlite3, "connect", replace), self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.catalog.roots()
+        self.assertEqual(other.read_bytes(), b"protected file")
+        self.assertTrue(name.samefile(other))
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_sidecar_inserted_between_open_and_first_update_stops_the_write(self):
+        self.scan()
+        before = self.db.read_bytes()
+        other = self.base/"independent"
+        other.write_bytes(b"another file")
+        other.chmod(0o600)
+        name = self.db.with_name(self.db.name+"-journal")
+        with self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            with self.catalog.connect() as db:
+                name.hardlink_to(other)
+                db.execute("UPDATE roots SET state='changed'")
+        self.assertTrue(name.samefile(other))
+        self.assertEqual(other.read_bytes(), b"another file")
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_swapping_in_a_copy_during_enumeration_does_not_update_the_new_catalogue(self):
+        import gallery.catalog as library
+        self.scan()
+        saved = self.db.with_name("saved.sqlite3")
+        photo(self.root/"extra.png")
+        enumerate_files = library.enumerate_files
+
+        def after_scan(*args):
+            result = enumerate_files(*args)
+            self.db.rename(saved)
+            self.db.write_bytes(saved.read_bytes())
+            self.db.chmod(0o600)
+            return result
+
+        with patch.object(library, "enumerate_files", after_scan), self.assertRaisesRegex(CatalogError, "LIB-PRIVATE"):
+            self.scan()
+        self.assertEqual(self.db.read_bytes(), saved.read_bytes())
+        self.assertEqual(len(self.catalog.query()), 1)
+        self.assertEqual(len(Catalog(saved).query()), 1)
+        self.assertEqual(self.scan().indexed, 2)
+
+    def test_scan_lock_is_held_across_enumeration_and_released_on_failure(self):
+        from gallery import catalog_db
+        self.scan()
+        with catalog_db.scan_lock(self.db):
+            with self.assertRaisesRegex(CatalogError, "LIB-BUSY"):
+                self.scan()
+            self.assertEqual(len(self.catalog.query()), 1)
+        self.assertEqual(self.scan().indexed, 1)
+
+    def test_real_hot_journal_and_wal_recover_the_last_committed_marks(self):
+        self.scan()
+        item = self.catalog.query()[0]
+        self.catalog.mark(item.id, favorite=True, rating=4)
+        writer = """
+import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+mode = sys.argv[2]
+assert db.execute("PRAGMA journal_mode="+mode).fetchone()[0].upper() == mode
+db.execute("PRAGMA synchronous=FULL")
+db.execute("PRAGMA cache_size=3")
+if mode == 'WAL':
+    db.execute("UPDATE pictures SET rating=5")
+    db.commit()
+db.execute("BEGIN IMMEDIATE")
+db.execute("UPDATE pictures SET favorite=0, rating=1")
+db.execute("CREATE TABLE incomplete(block BLOB)")
+db.executemany("INSERT INTO incomplete VALUES(zeroblob(16384))", [()]*24)
+os._exit(77)
+"""
+        for mode, suffix, rating in (("DELETE", "-journal", 4), ("WAL", "-wal", 5)):
+            with self.subTest(mode=mode):
+                proc = subprocess.run([sys.executable, "-IB", "-c", writer, self.db, mode], timeout=15)
+                self.assertEqual(proc.returncode, 77)
+                self.assertGreater(self.db.with_name(self.db.name+suffix).stat().st_size, 512)
+                restored, = self.catalog.query()
+                self.assertEqual((restored.id, restored.favorite, restored.rating), (item.id, True, rating))
+                with self.catalog.connect() as db:
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name='incomplete'").fetchall())
 
     def test_no_implicit_creation_and_no_symlink_escape(self):
         outside = self.base/"external.png"

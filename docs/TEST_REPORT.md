@@ -1,5 +1,13 @@
 # 实装验证记录
 
+## 图库目录和数据库日志
+
+开发树最初允许沿数据目录链接建库。SQLite 在打开时还会处理主文件旁的日志，原本的检查只覆盖主文件。模拟另一文件的硬链接为 WAL 时，外部文件数据发生变化。回滚日志为硬链接时该链接会丢失。见 `logs/catalog-profile-red-26a.log`。四个针对创建、打开及开始写入的用例均在修复前失败，见 `logs/catalog-profile-unit-red-26a.log`。第一次修复仍遗漏了 SQLite 准备 SQL 前的日志处理，见 `logs/catalog-profile-unit-green-26a.log`。
+
+现在只在已核对的目录内建库。连接前后和事务边界检查主文件、回滚日志、预写日志与共享内存。长扫描持有原目录及数据库身份，遇替换拒绝更新。原复现中的三个外部文件及链接均完整，链接目录中未建库，见 `logs/catalog-profile-green-26a.log`。25 项目录与个人资料回归通过，见 `logs/catalog-profile-unit-green-26b.log`。
+
+在两个独立 SQLite 写入进程有未提交更新时退出，分别保留真实回滚日志与 WAL。重新查询只返回最后提交的评分与收藏，完整性检查通过，未提交的表不存在，见 `logs/catalog-hot-26a.log`。开发全量 279 项通过，无跳过，另有 Rust 三组及 X11 四幅画面，见 `logs/catalog-profile-full-26a.log`。重新检查异常设置的八幅画面及退出结果，见 `profiles-x11-26b`。尚待同一 Arch 候选实装复验。
+
 ## 个人设置和中断记录
 
 在 10688a8 的 Linux 开发树上，以合成文件复现了经目录链接改写其他资料、命名管道阻塞读取、相对目录落盘及旧任务误清除换入的事务记录。原始记录见 `logs/prefs-state-red-26a.jsonl` 和 `logs/profiles-red-26a.log`。后续还复现了调换锁文件导致并发进入、授权助手启动前未及时停止、最后一次检查后改写换入内容，见 `logs/profiles-lock-red-26a.log`、`logs/profiles-auth-red-26a.log` 和 `logs/profiles-late-red-26a.log`。
