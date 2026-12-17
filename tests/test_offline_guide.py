@@ -39,6 +39,23 @@ class Elements(HTMLParser):
 
 
 class GuideTests(unittest.TestCase):
+    def test_manual_and_readme_use_the_export_root_and_offer_local_repair(self):
+        manual = (Path(__file__).resolve().parents[1]/"docs/GUIDE.md").read_text()
+        self.assertIn("sha256sum -c SHA256SUMS\n(cd packages && sha256sum -c packages.sha256)", manual)
+        self.assertNotIn("\nsha256sum -c packages.sha256", manual)
+        self.assertNotRegex(manual, r"\./sky-gallery-")
+        self.assertIn("sky-gallery -- './samples/01 云海 #1.png'", manual)
+        command = "sudo pacman -U ./packages/sky-gallery-raster-0.1.0-25-x86_64.pkg.tar.zst"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            create(example(), out)
+            for name in ("README.txt", "index.html"):
+                instructions = (out/name).read_text()
+                with self.subTest(name=name):
+                    self.assertEqual(instructions.count(command), 1)
+                    for words in ("核心版本", "重新检测", "请勿覆盖原图"):
+                        self.assertIn(words, instructions)
+
     def test_version_locked_install_and_no_unknown_selection(self):
         ref = example()
         self.assertEqual(shlex.split(install(ref, ["raster"])), ["sudo", "pacman", "-U",

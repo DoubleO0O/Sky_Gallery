@@ -50,6 +50,11 @@ async function run() {
       const command = page.locator("#command");
       const first = await command.textContent();
       assert.match(first, /^sudo pacman -U \.\/packages\/sky-gallery-(\d+\.\d+\.\d+-\d+)-x86_64\.pkg\.tar\.zst \.\/packages\/sky-gallery-raster-\1-x86_64\.pkg\.tar\.zst$/);
+      const repair = page.locator("#repair");
+      assert.equal(await repair.textContent(), "sudo pacman -U "+first.split(" ").at(-1));
+      assert.ok(await repair.isVisible());
+      assert.ok((await page.locator("#help").textContent()).includes("核心版本"));
+      assert.ok((await page.locator("#remove").textContent()).includes("暂停回退"));
       if (scripting) {
         await page.locator("#pic1").focus();
         await page.keyboard.press("ArrowRight");

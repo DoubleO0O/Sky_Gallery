@@ -22,7 +22,8 @@ LIST = "pacman -Qq | grep -E '^sky-gallery(-|$)'"
 REMOVE = "sudo pacman -R sky-gallery-raster sky-gallery"
 CHECK = "sha256sum -c SHA256SUMS"
 RECHECK = "(cd packages && sha256sum -c packages.sha256)"
-CONDITION = "开发候选，未通过稳定版验收。请在隔离桌面使用样图或副本。"
+CONDITION = "开发候选，未通过稳定版验收。请在隔离桌面使用样图或副本，请勿覆盖原图。"
+OLDER = "没有可信且安全的旧包时请暂停回退。0.1.0-25 及更早开发批次有并发覆盖风险，只能在隔离测试机上用样图演练读取。"
 
 
 def names():
@@ -34,6 +35,10 @@ def install(build, selection):
     require(len(selection) == len(set(selection)) and all(key in MODULES for key in selection), "unknown selection")
     packages = [CORE, *(m.package for key, m in MODULES.items() if key in selection)]
     return "sudo pacman -U " + " ".join("./packages/"+mapping[key] for key in packages)
+
+
+def repair(build):
+    return "sudo pacman -U ./packages/"+manifest(build)["sky-gallery-raster"]
 
 
 def plain(build):
@@ -88,12 +93,24 @@ def plain(build):
 离线时使用已装功能。拒绝授权或故障后先看诊断。请勿强删锁或终止系统事务。
 需重启时先另存全部草稿，正常关闭窗口后重新打开。详细排错见 docs/GUIDE.md。
 
+常规图像缺失或需要重装时，先保存工作并退出。检查核心版本
+
+    pacman -Q sky-gallery
+
+只有核心版本正好是 {build['version']} 时才可单独修复。重新执行第 1 步的两项校验，再运行
+
+    {repair(build)}
+
+重新打开“格式与组件”，点“重新检测”，在“功能与安装”里验证常规图像。
+必要时重新启用 PNG。按第 3 步打开两张样图检查结果。
+
 5. 升级、回退和卸载
 
 另存草稿并关闭应用，备份个人配置、图库和原图。用第 2 步的查询核对全部已装包。
 升级或回退时，在目标版本目录重新执行校验。用同一条 sudo pacman -U 命令指定
 该批核心与每个已装组件的完整文件名。缺包或版本不一致时先停止。
 此目录仅有一个候选。回退需要另存的可信完整旧批次，没有旧批次时不要混用版本。
+{OLDER}
 若只装了第 2 步的两个包，核对移除列表后再确认
 
     {REMOVE}
@@ -161,7 +178,8 @@ def render(build, images):
                    first=images[0], second=images[1], status=CONDITION, version=build["version"],
                    core=mapping[CORE], formats=choices(build, True), features=choices(build, False),
                    install=install(build, ["raster"]), start=OPEN, check=CHECK, recheck=RECHECK, remove=REMOVE,
-                   listing=LIST, instructions=sections(marker+after), source=build["source"])
+                   listing=LIST, instructions=sections(marker+after), source=build["source"],
+                   repair=repair(build), older=OLDER)
     require(set(re.findall(r"%%([a-z_]+)%%", template)) == content.keys(), "guide template fields")
     return re.sub(r"%%([a-z_]+)%%", lambda m: content[m[1]], template)
 
