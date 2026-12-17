@@ -39,15 +39,28 @@ class DraftGuards(TestCase):
         log = []
         self.window.show_current = lambda: log.append("reload")
         self.window.notify_user = log.append
-        self.window.canvas = SimpleNamespace(frame=SimpleNamespace(info={}))
+        self.visible.stamps[self.b] = "1,2,3,4,5"
+        self.window.canvas = SimpleNamespace(frame=SimpleNamespace(info={}, identity=(1, 2, 3, 4, 5)))
         editor = SimpleNamespace(host=self.window, busy=False)
         self.visible.edit(object())
-        self.visible.preview = SimpleNamespace(info={})
+        self.visible.preview = SimpleNamespace(info={}, identity=(1, 2, 3, 4, 5))
         self.assertFalse(Editor.ready(editor))
         self.assertEqual(log[0], "reload")
         self.assertIn("草稿", log[1])
         self.window.canvas.frame = self.visible.preview
         self.assertTrue(Editor.ready(editor))
+
+    def test_stale_canvas_is_never_an_edit_or_delete_target(self):
+        log = []
+        self.window.show_current = lambda: log.append("reload")
+        self.window.notify_user = log.append
+        self.window.canvas = SimpleNamespace(frame=SimpleNamespace(info={}, identity=(1, 2, 3, 4, 5)))
+        editor = SimpleNamespace(host=self.window, busy=False)
+        for stamp in (None, "1,2,3,4,6"):
+            self.visible.stamps[self.b] = stamp
+            self.assertFalse(Editor.ready(editor))
+            self.assertEqual(log[-2], "reload")
+            self.assertIn("不一致", log[-1])
 
     def test_open_dialog_cannot_write_a_detached_or_outdated_frame(self):
         for problem in ("closed", "changed", "new-edit", "concurrent-copy"):

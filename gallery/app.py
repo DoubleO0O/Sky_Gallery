@@ -12,6 +12,7 @@ from .commands import Commands, PreferencesDialog, color_scheme
 from .engine import ERRORS
 from .loader import Cache, Loader, scan_directory
 from .model import View
+from .filenames import display_name
 from .raster import DISABLED, browse_options
 from .formats import FORMATS, MODULES, extensions, identify, matches
 from .modules import Registry
@@ -628,10 +629,11 @@ class Window(Gtk.ApplicationWindow):
         self.tab_scroll.set_visible(len(self.tabs) > 1)
         for tab in self.tabs:
             b = Gtk.ToggleButton(active=self.view is tab, hexpand=True)
-            b.set_child(label(("●  " if tab.edits else "") + tab.current.name,
+            name = display_name(tab.current.name)
+            b.set_child(label(("●  " if tab.edits else "") + name,
                               width_chars=12, max_width_chars=25))
-            b.set_tooltip_text(tab.current.name)
-            b.update_property([Gtk.AccessibleProperty.LABEL], [("未保存  " if tab.edits else "") + tab.current.name])
+            b.set_tooltip_text(name)
+            b.update_property([Gtk.AccessibleProperty.LABEL], [("未保存  " if tab.edits else "") + name])
             on(b, "clicked", lambda _, t=tab: self.activate_tab(t))
             self.tabbar.append(b)
         self.tabbar.append(button("window-close-symbolic", "关闭标签", self.close_tab))
@@ -727,8 +729,9 @@ class Window(Gtk.ApplicationWindow):
         self.missing_format = None
         self.drawn_frame = None
         self.playback.reset_image()
-        self.title_text.set_text(self.view.current.name)
-        self.set_title(self.view.current.name + " — Sky Gallery")
+        name = display_name(self.view.current.name)
+        self.title_text.set_text(name)
+        self.set_title(name + " — Sky Gallery")
         self.prompt.set_visible(False)
         self.pixel_text.set_text("")
         self.canvas.display(None)

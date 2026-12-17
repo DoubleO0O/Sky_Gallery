@@ -132,7 +132,12 @@ def fingerprint(file, volumes):
 
 def local(text):
     require(isinstance(text, str) and text.startswith("/") and not text.startswith("//")
-            and "\0" not in text and len(os.fsencode(text)) <= 4095)
+            and "\0" not in text)
+    try:
+        raw = os.fsencode(text)
+    except UnicodeError:
+        raise Error(INVALID) from None
+    require(len(raw) <= 4095 and os.fsdecode(raw) == text)
     file = Path(text)
     require(str(file) == text and ".." not in file.parts and file.name and identify(file))
     return file
@@ -165,7 +170,9 @@ def save(groups, record=None):
     snapshot = encode(groups)
     validate(snapshot)
     try:
-        data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        # Escape just the surrogate-escaped filename bytes, retaining compact UTF-8 for other names.
+        data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode(
+            "utf-8", errors="backslashreplace")
     except (ValueError, UnicodeError):
         raise Error(INVALID) from None
     require(len(data) <= MAX_BYTES, "浏览记录超过 8 MiB，请减少列表项")

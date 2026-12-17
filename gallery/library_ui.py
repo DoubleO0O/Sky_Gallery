@@ -3,6 +3,7 @@ from pathlib import Path
 import threading
 
 from .catalog import Catalog, CatalogError
+from .filenames import display_name
 from .gtk import Gdk, Gio, GLib, Gtk, box, button, label, Dialog, on, release
 from .gtk import note
 
@@ -237,7 +238,7 @@ class Library:
         area = box(True, 12, 18)
         dialog.set_child(area)
         area.append(note("仅在本机保存路径、摘要、尺寸、拍摄时间和个人标记。不会修改原图。"))
-        area.append(Gtk.Label(label=str(folder), wrap=True, selectable=True, xalign=0, max_width_chars=35))
+        area.append(Gtk.Label(label=display_name(folder), wrap=True, selectable=True, xalign=0, max_width_chars=35))
         recursive = Gtk.CheckButton(label="包含子目录，不跟随符号链接")
         area.append(recursive)
         videos = Gtk.CheckButton(label="同时索引视频缩略图", active=self.video.get_active(),
@@ -353,7 +354,7 @@ class Library:
                 names = [header]
                 for r in rows:
                     if key == "root":
-                        names.append(Path(r["path"]).name + " · " + STATE[r["state"]])
+                        names.append(display_name(Path(r["path"]).name) + " · " + STATE[r["state"]])
                     else:
                         names.append(r["name"])
                 control = self.filters[key]
@@ -361,7 +362,7 @@ class Library:
                 control.set_selected(next((i for i, row in enumerate(rows, 1)
                                            if before and before["id"] == row["id"]), 0))
                 if key == "root":
-                    control.set_tooltip_text((self.selection(key) or {}).get("path", "全部已选目录"))
+                    control.set_tooltip_text(display_name((self.selection(key) or {}).get("path", "全部已选目录")))
             self.drawing = False
             if not data["root"] and not self.busy:
                 self.status.set_text("点上方文件夹按钮添加目录。普通浏览不会建立索引。")
@@ -382,7 +383,7 @@ class Library:
                 self.status.set_text("重新扫描后会加入视频。点击播放按钮才会交给默认播放器。")
         if control is self.filters["root"]:
             selected = self.selection("root")
-            control.set_tooltip_text(selected["path"] if selected else "全部已选目录")
+            control.set_tooltip_text(display_name(selected["path"]) if selected else "全部已选目录")
         self.offset = 0
         self.query()
 
@@ -420,7 +421,7 @@ class Library:
             row.append(picture)
             details = box(True, 2)
             details.set_hexpand(True)
-            details.append(label(item.path.name, xalign=0, max_width_chars=16))
+            details.append(label(display_name(item.path.name), xalign=0, max_width_chars=16))
             flags = ("★ " if item.favorite else "") + (f"{item.rating} 星  " if item.rating else "")
             caption = (("▶  点击播放" if item.video else item.taken[:10] or item.kind.upper())
                        if item.available else "离线或旧版本")
@@ -428,13 +429,13 @@ class Library:
             line.add_css_class("meta")
             details.append(line)
             row.append(details)
-            control = Gtk.Button(child=row, tooltip_text=str(item.path))
+            control = Gtk.Button(child=row, tooltip_text=display_name(item.path))
             control.add_css_class("flat")
             if self.host.view and self.host.view.current == item.path and item.available:
                 control.add_css_class("selected")
             control.set_sensitive(item.available)
             on(control, "clicked", lambda _, entry=item: self.activate(entry))
-            control.update_property([Gtk.AccessibleProperty.LABEL], [item.path.name+" "+caption])
+            control.update_property([Gtk.AccessibleProperty.LABEL], [display_name(item.path.name)+" "+caption])
             self.rows.append((item, control, picture))
             self.list.append(control)
             if item.available:
@@ -603,10 +604,10 @@ class Library:
         pager.append(label(f"{start//chunk+1} / {(len(groups)+chunk-1)//chunk}", hexpand=True))
         body.append(pager)
         for idx, group in enumerate(groups[start:start+chunk], start):
-            names = "、".join(p.path.name for p in group[:3])
+            names = "、".join(display_name(p.path.name) for p in group[:3])
             text = f"{idx+1}   ·   {len(group)} 张    {names}"
             choice = Gtk.Button(child=label(text, xalign=0, max_width_chars=40))
-            choice.set_tooltip_text("\n".join(str(p.path) for p in group[:12]))
+            choice.set_tooltip_text("\n".join(display_name(p.path) for p in group[:12]))
             def view(_control, members=group):
                 modal.close()
                 self.activate(members[0], members)
@@ -627,7 +628,7 @@ class Organizer(Dialog):
         self.checks = {}
         root = box(True, 10, 16)
         self.set_child(root)
-        root.append(label(item.path.name, xalign=0, max_width_chars=36))
+        root.append(label(display_name(item.path.name), xalign=0, max_width_chars=36))
         self.tabs = Gtk.Stack(vexpand=True)
         root.append(Gtk.StackSwitcher(stack=self.tabs, halign=Gtk.Align.CENTER))
         root.append(self.tabs)

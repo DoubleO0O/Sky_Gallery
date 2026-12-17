@@ -7,6 +7,7 @@ from .edits import Edit, apply_edits, loss_notes
 from .gtk import confirm, note
 from .engine import ERRORS
 from .exchange import same_file
+from .filenames import copy_name, display_name
 from .storage import Destination, MESSAGES, OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
 
 
@@ -227,6 +228,11 @@ class Editor:
         if not self.host.view or not self.host.canvas.frame:
             self.host.notify_user("请先打开一张可读的图片")
             return False
+        view = self.host.view
+        if view.stamps.get(view.current) != ",".join(map(str, self.host.canvas.frame.identity)):
+            self.host.show_current()
+            self.host.notify_user("当前选择和画面不一致，请核对重新加载的图片后再试")
+            return False
         if self.host.view.current in self.host.app.writing:
             self.host.notify_user("其他窗口正在处理此文件，请稍候")
             return False
@@ -444,11 +450,11 @@ class ExportDialog(Dialog):
         self.area = box(True, 12, 18)
         self.set_child(self.area)
         self.area.append(note(f"{self.frame.width} × {self.frame.height} 像素 · 默认保存为副本"))
-        self.name = field(self.area, "文件名", Gtk.Entry(text=self.source.stem + " - 编辑.png"))
+        self.name = field(self.area, "文件名", Gtk.Entry(text=copy_name(self.source)))
         self.recovery_note = note("原图已变化或不可用。请重新选择保存目录，将草稿另存为新文件，不能覆盖原图。")
         self.recovery_note.set_visible(self.recover)
         self.area.append(self.recovery_note)
-        self.location = label("请选择保存目录" if self.recover else str(self.folder), hexpand=True, xalign=0)
+        self.location = label("请选择保存目录" if self.recover else display_name(self.folder), hexpand=True, xalign=0)
         self.location.set_max_width_chars(40)
         row = box()
         row.append(self.location)
@@ -511,8 +517,8 @@ class ExportDialog(Dialog):
     def destination(self, path):
         self.selection = self.host.app.io.submit(Destination, path)
         self.folder = path
-        self.location.set_text(str(path))
-        self.location.set_tooltip_text(str(path))
+        self.location.set_text(display_name(path))
+        self.location.set_tooltip_text(display_name(path))
 
     def changed(self, *_):
         fmt = self.formats[self.fmt.get_selected()]
@@ -533,7 +539,7 @@ class ExportDialog(Dialog):
 
     def review_overwrite(self):
         notes = loss_notes(self.frame, self.source.suffix[1:].lower())
-        detail = f"将替换“{self.source.name}”。成功后无法从应用中撤回。\n" + "\n".join(notes)
+        detail = f"将替换“{display_name(self.source.name)}”。成功后无法从应用中撤回。\n" + "\n".join(notes)
         confirm(self, "确认覆盖当前原图？", detail, "确认覆盖",
                 lambda: self.write(self.source, True), destructive=True)
 
@@ -600,7 +606,7 @@ class ExportDialog(Dialog):
                 self.host.show_current()
             else:
                 self.host.rebuild_tabs()
-            self.host.notify_user("已校验并保存 · " + target.name)
+            self.host.notify_user("已校验并保存 · " + display_name(target.name))
         job.add_done_callback(lambda f: GLib.idle_add(finish, f))
 
 
@@ -629,7 +635,7 @@ class BatchDialog(Dialog):
         self.fmt = field(self.form, "导出格式", Gtk.DropDown.new_from_strings(["PNG", "JPEG", "WebP", "TIFF"]))
         self.quality = field(self.form, "压缩质量", spin(92, 1, 100))
         row = box()
-        self.location = label(str(self.folder), xalign=0, hexpand=True)
+        self.location = label(display_name(self.folder), xalign=0, hexpand=True)
         row.append(self.location)
         row.append(folder_button(self, lambda: self.folder, self.destination))
         self.form.append(row)
@@ -664,7 +670,7 @@ class BatchDialog(Dialog):
     def destination(self, folder):
         self.selection = self.host.app.io.submit(Destination, folder)
         self.folder = folder
-        self.location.set_text(str(folder))
+        self.location.set_text(display_name(folder))
         self.reset()
 
     def reset(self, *_):
@@ -712,7 +718,8 @@ class BatchDialog(Dialog):
                 count = sum(bool(r.conflict) for r in self.plan)
                 self.summary.set_text(f"{len(self.plan)} 项，共 {count} 项将跳过。不会覆盖任何已有文件。")
                 self.report.get_buffer().set_text("\n".join(
-                    f"{r.source.name}  →  {r.target.name}    {r.conflict}" for r in self.plan))
+                    f"{display_name(r.source.name)}  →  {display_name(r.target.name)}    {r.conflict}"
+                    for r in self.plan))
             self.block(False)
         job.add_done_callback(lambda f: GLib.idle_add(reviewed, f))
 
@@ -768,8 +775,8 @@ class BatchDialog(Dialog):
         text = self.report.get_buffer()
         detail = MESSAGES.get(outcome.code) or ERRORS.get(outcome.code)
         reason = f"{detail}  ·  {outcome.code}" if detail else outcome.code
-        text.insert(text.get_end_iter(), f"{outcome.status}    {outcome.row.source.name}  →  "
-                                        f"{outcome.row.target.name}    {reason}\n")
+        text.insert(text.get_end_iter(), f"{outcome.status}    {display_name(outcome.row.source.name)}  →  "
+                                        f"{display_name(outcome.row.target.name)}    {reason}\n")
         self.summary.set_text(f"已处理 {len(self.results)} / {len(self.plan)}")
 
 
@@ -784,6 +791,10 @@ def trash_current(win):
     win.pause_motion()
 
     def proceed():
+        if (win.view is not view or view.current != path or win.pending or not win.canvas.frame
+                or win.canvas.frame.identity != expected or view.stamps.get(path) != ",".join(map(str, expected))):
+            win.notify_user("当前图片已变化，已停止删除")
+            return
         if protected(win.app, {path}):
             win.notify_user("图片仍有未完成的编辑或写入，已停止删除")
             return
@@ -801,5 +812,5 @@ def trash_current(win):
                 win.notify_user("已移到回收站")
         win.app.io.submit(checked_trash, path, expected).add_done_callback(lambda f: GLib.idle_add(done, f))
 
-    confirm(win, "移到回收站？", f"将移除“{path.name}”。回收站不可用时会停止，不会永久删除。",
+    confirm(win, "移到回收站？", f"将移除“{display_name(path.name)}”。回收站不可用时会停止，不会永久删除。",
             "移到回收站", proceed, destructive=True)

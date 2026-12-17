@@ -193,7 +193,6 @@ def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, rep
             kind = identify(entry).key if candidates else suffix
             rel = str(Path(name)/entry)
             try:
-                rel.encode("utf-8")
                 st = os.stat(entry, dir_fd=parent, follow_symlinks=False)
                 if not stat.S_ISREG(st.st_mode) or st.st_dev != device:
                     continue

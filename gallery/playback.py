@@ -4,6 +4,7 @@ from .engine import ERRORS
 from .sequence import next_part, translated_transform
 from .canvas import Canvas
 from .model import View
+from .filenames import display_name
 
 
 class Playback:
@@ -256,7 +257,7 @@ class Comparison:
                          part=win.view.part, convert_color=win.view.convert_color)
         self.canvas.display(win.canvas.frame)
         self.canvas.background = win.canvas.background
-        self.caption.set_text("参考 · " + win.view.current.name)
+        self.caption.set_text("参考 · " + display_name(win.view.current.name))
         self.widget.set_visible(True)
         win.pair.set_position(max(1, win.pair.get_width()//2))
         if len(win.view.files) > 1 and not win.view.edits:

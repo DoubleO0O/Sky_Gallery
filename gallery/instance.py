@@ -11,13 +11,42 @@ INTERFACE = "io.github.DoubleO0O.SkyGallery.Open1"
 PATH = "/io/github/DoubleO0O/SkyGallery/Open1"
 XML = f"""<node><interface name="{INTERFACE}">
 <method name="Open"><arg type="as" direction="in"/><arg type="b" direction="out"/></method>
+<method name="OpenBytes"><arg type="ay" direction="in"/><arg type="b" direction="out"/></method>
 </interface></node>"""
 
 
 def valid(paths):
     return (len(paths) <= 20_000 and sum(len(os.fsencode(p))+1 for p in paths) <= 4*1024*1024
-            and all(p.startswith("/") and not p.startswith("//") and len(os.fsencode(p)) <= 4095
+            and all(p.startswith("/") and not p.startswith("//") and "\0" not in p and len(os.fsencode(p)) <= 4095
                     and ".." not in Path(p).parts for p in paths))
+
+
+def request(paths):
+    # Keep Open compatible with UTF-8 callers. Only a byte-oriented filename
+    # needs the NUL-separated alternative on the same authenticated connection.
+    try:
+        for path in paths:
+            path.encode("utf-8")
+    except UnicodeEncodeError:
+        data = b"\0".join(map(os.fsencode, paths))
+        raw = GLib.Variant.new_from_bytes(GLib.VariantType.new("ay"), GLib.Bytes.new(data), True)
+        return "OpenBytes", GLib.Variant.new_tuple(raw)
+    return "Open", GLib.Variant("(as)", (paths,))
+
+
+def operands(method, params):
+    if method == "OpenBytes":
+        data = params.get_child_value(0).get_data_as_bytes().get_data()
+        if not data or len(data) >= 4*1024*1024 or data.count(b"\0") >= 20_000:
+            return None
+        paths = [os.fsdecode(p) for p in data.split(b"\0")]
+    elif method == "Open" and params.get_child_value(0).n_children() <= 20_000:
+        paths = params.unpack()[0]
+    else:
+        return None
+    if valid(paths):
+        return [Path(p) for p in paths]
+    return None
 
 
 class Instance:
@@ -62,13 +91,14 @@ class Instance:
             if role != 3 or not valid(paths):
                 return False
             with session.pinned(self.bus, self.name) as (owner, _, _poll):
-                return self.bus.call_sync(owner, PATH, INTERFACE, "Open", GLib.Variant("(as)", (paths,)),
+                method, params = request(paths)
+                return self.bus.call_sync(owner, PATH, INTERFACE, method, params,
                                           GLib.VariantType.new("(b)"), session.NO_START, 5000, None).unpack()[0]
         except session.ERRORS:
             return False
 
     def receive(self, bus, sender, _path, _iface, method, params, invocation):
-        if (not self.primary or method != "Open" or self.pending >= 8 or not Gio.dbus_is_unique_name(sender)
+        if (not self.primary or method not in ("Open", "OpenBytes") or self.pending >= 8 or not Gio.dbus_is_unique_name(sender)
                 or params.get_size() > 5*1024*1024):
             invocation.return_value(GLib.Variant("(b)", (False,)))
             return
@@ -76,9 +106,7 @@ class Instance:
         def verify():
             try:
                 with session.pinned(bus, sender):
-                    paths = params.unpack()[0]
-                    if valid(paths):
-                        return [Path(p) for p in paths]
+                    return operands(method, params)
             except session.ERRORS:
                 pass
             return None

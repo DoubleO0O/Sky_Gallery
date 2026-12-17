@@ -2,6 +2,7 @@
 import math
 
 from .formats import identify
+from .filenames import display_name
 from .gtk import GLib, Gtk, Pango, box, button, label, on
 from .inspection import field_groups, histogram
 from .gtk import note
@@ -170,7 +171,7 @@ class Inspector:
         win = self.host
         view, frame = win.view, win.canvas.frame
         self.updating = True
-        self.filename.set_text(view.current.name if view else "未打开图片")
+        self.filename.set_text(display_name(view.current.name) if view else "未打开图片")
         self.icc.set_active(view.convert_color if view else True)
         self.icc.set_sensitive(bool(frame and frame.info.get("icc") and not view.edits and not view.redo))
         fmt = identify(view.current) if view else None

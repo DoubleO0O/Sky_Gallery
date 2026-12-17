@@ -2,6 +2,7 @@
 from .gtk import Gdk, GLib, Gtk, box, button, label, pixbuf, on
 from .formats import identify, VIDEO
 from .loader import Loader
+from .filenames import display_name
 from .raster import browse_options
 
 
@@ -129,14 +130,15 @@ class Filmstrip:
                 picture.set_content_fit(Gtk.ContentFit.CONTAIN)
                 content = box(True, 3)
                 content.append(picture)
-                name = label(path.name, max_width_chars=13)
+                text = display_name(path.name)
+                name = label(text, max_width_chars=13)
                 name.add_css_class("meta")
                 content.append(name)
-                control = Gtk.Button(child=content, tooltip_text=path.name)
+                control = Gtk.Button(child=content, tooltip_text=text)
                 control.add_css_class("flat")
                 if i == view.index:
                     control.add_css_class("selected")
-                control.update_property([Gtk.AccessibleProperty.LABEL], [f"第 {i+1} 张  {path.name}"])
+                control.update_property([Gtk.AccessibleProperty.LABEL], [f"第 {i+1} 张  {text}"])
                 on(control, "clicked", lambda _, target=i: self.select(view, target))
                 self.items[i] = control
                 self.list.append(control)

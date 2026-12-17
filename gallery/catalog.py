@@ -12,6 +12,7 @@ from . import catalog_db
 from .catalog_scan import (CatalogError, Record, check, directory, enumerate_files,
                            opened, root_token, version)
 from .engine import DecodeError
+from .filenames import display_name
 from .formats import FORMATS, VIDEO
 from .user_files import home
 
@@ -79,7 +80,35 @@ def data_path():
     return home("DATA")/"sky-gallery/library.sqlite3"
 
 
+def stored_path(value):
+    """Preserve existing TEXT entries. Only non-UTF-8 filenames need a BLOB."""
+    text = os.fsdecode(value)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return os.fsencode(text)
+    return text
+
+
+def local_path(value):
+    if not isinstance(value, (str, bytes)):
+        raise CatalogError("LIB-SCOPE")
+    text = os.fsdecode(value)
+    if not text or "\0" in text or stored_path(text) != value:
+        raise CatalogError("LIB-SCOPE")
+    return text
+
+
+def path_row(row):
+    result = dict(row)
+    for key in ("path", "rel"):
+        if key in result:
+            result[key] = local_path(result[key])
+    return result
+
+
 def entry(row):
+    row = path_row(row)
     if Path(row["rel"]).is_absolute() or ".." in Path(row["rel"]).parts:
         raise CatalogError("LIB-SCOPE")
     return Entry(row["id"], row["folder"], Path(row["path"])/row["rel"], row["kind"], row["taken"],
@@ -137,12 +166,12 @@ class Catalog:
     def roots(self):
         with self.connect() as db:
             return ([] if db is None else
-                    [dict(r) for r in db.execute("SELECT * FROM roots ORDER BY path")])
+                    [path_row(r) for r in db.execute("SELECT * FROM roots ORDER BY path")])
 
     def _state(self, path, state):
         with self.connect() as db:
             if db is not None:
-                db.execute("UPDATE roots SET state=? WHERE path=?", (state, str(path)))
+                db.execute("UPDATE roots SET state=? WHERE path=?", (state, stored_path(path)))
 
     def probe(self):
         """Reconnection requires an explicit scan to revalidate individual files."""
@@ -173,7 +202,7 @@ class Catalog:
                 token, dev = root_token(fd)
                 with self.connect(create=True, expected=bound) as db:
                     for row in db.execute("SELECT * FROM roots"):
-                        other = Path(row["path"])
+                        other = Path(local_path(row["path"]))
                         if other == path:
                             if row["token"] != token:
                                 self._state(path, "changed")
@@ -182,10 +211,10 @@ class Catalog:
                               (row["recursive"] and other in path.parents)):
                             raise CatalogError("LIB-OVERLAP")
                     db.execute("INSERT OR IGNORE INTO roots(path,token,state) VALUES(?,?,'recheck')",
-                               (str(path), token))
-                    root = db.execute("SELECT * FROM roots WHERE path=?", (str(path),)).fetchone()
+                               (stored_path(path), token))
+                    root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
                     folder = root["id"]
-                    old = list(db.execute("SELECT * FROM pictures WHERE folder=?", (folder,)))
+                    old = [path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (folder,))]
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
                 records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
                                                          previous, cancel, report)
@@ -220,7 +249,8 @@ class Catalog:
             for record in records:
                 check(cancel)
                 values = asdict(record)
-                values.update(folder=root["id"], folded=Path(record.rel).name.casefold())
+                values.update(folder=root["id"], rel=stored_path(record.rel),
+                              folded=display_name(Path(record.rel).name).casefold())
                 candidates = [r for r in by_path[record.rel] if r["digest"] == record.digest
                               and r["signature"] == record.signature and
                               (record.signature or r["version"] == record.version)]
@@ -279,8 +309,8 @@ class Catalog:
             if db is None:
                 return None
             for row in db.execute("""SELECT p.*,r.path,r.state FROM pictures p JOIN roots r ON r.id=p.folder
-                                     WHERE p.folded=? AND p.present=1 AND r.state='ready'""",
-                                  (path.name.casefold(),)):
+                                     WHERE p.folded IN (?,?) AND p.present=1 AND r.state='ready'""",
+                                  (display_name(path.name).casefold(), stored_path(path.name.casefold()))):
                 item = entry(row)
                 if item.path == path and item.stamp == ",".join(map(str, expected)) and self.current(item):
                     return item
