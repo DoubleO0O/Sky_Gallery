@@ -145,6 +145,13 @@ class Seat:
         self.send(8, 2, words(tick(), button, int(down)))
         self.send(8, 4)
 
+    def wheel(self, steps):
+        if not isinstance(steps, int) or steps not in (-1, 1):
+            raise ValueError("one vertical wheel detent per frame")
+        self.send(8, 5, words(0))  # wl_pointer.axis_source.wheel
+        self.send(8, 7, struct.pack("=IIii", tick(), 0, steps*15*256, steps))
+        self.send(8, 4)
+
     def click(self, x, y, button=272):
         self.point(x, y)
         time.sleep(.08)

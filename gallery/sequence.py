@@ -14,4 +14,6 @@ def next_part(index, count, completed, plays, first=0):
 def translated_transform(view, source, target):
     if view.zoom == 0:
         return 0., 0., 0.
+    if source == target:
+        return view.zoom, view.dx, view.dy
     return view.zoom, view.dx*target[0]/source[0], view.dy*target[1]/source[1]

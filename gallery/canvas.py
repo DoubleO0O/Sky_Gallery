@@ -37,8 +37,9 @@ class Canvas(Gtk.DrawingArea):
         self.add_controller(pinch)
         click = Gtk.GestureClick.new()
         click.set_button(2)
-        on(click, "pressed", lambda *_: self.magnify(True))
+        on(click, "pressed", self.middle_pressed)
         on(click, "released", lambda *_: self.magnify(False))
+        on(click, "cancel", lambda *_: self.magnify(False))
         self.add_controller(click)
         inspect = Gtk.GestureClick.new()
         inspect.set_button(1)
@@ -178,8 +179,13 @@ class Canvas(Gtk.DrawingArea):
             self.parent.editor.drag_to(self.start_xy[0]+dx, self.start_xy[1]+dy)
             return
         if self.frame:
-            self.parent.view.dx = self.pan[0] + dx
-            self.parent.view.dy = self.pan[1] + dy
+            view = self.parent.view
+            # Fit is a request to centre both panes independently. Once the
+            # image moves, preserve the displayed scale and share that pan.
+            if not view.zoom and (dx or dy):
+                view.zoom = self.scale()
+            view.dx = self.pan[0] + dx
+            view.dy = self.pan[1] + dy
             self.changed()
 
     def end_drag(self, _g, dx, dy):
@@ -203,13 +209,18 @@ class Canvas(Gtk.DrawingArea):
         ok, x, y = gesture.get_bounding_box_center()
         self.set_zoom(self.initial*factor, (x, y) if ok else None)
 
-    def magnify(self, enabled):
+    def middle_pressed(self, _gesture, _count, x, y):
+        # A pointer grab can send leave before pressed. The gesture retains
+        # the exact position even if the hover controller has lost it.
+        self.magnify(True, (x, y))
+
+    def magnify(self, enabled, point=None):
         if not self.frame:
             return
         view = self.parent.view
         if enabled and self.temporary is None:
             self.temporary = (view, view.zoom, view.dx, view.dy)
-            self.set_zoom(max(1, self.scale()*2), self.pointer)
+            self.set_zoom(max(1, self.scale()*2), point if point is not None else self.pointer)
         elif not enabled and self.temporary:
             original, original.zoom, original.dx, original.dy = self.temporary
             self.temporary = None
