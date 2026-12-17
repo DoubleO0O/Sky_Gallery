@@ -8,8 +8,58 @@ import tempfile
 from unittest import TestCase
 from unittest.mock import patch
 
+from PIL import Image
+
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from record_browsing import NAMES, check_change, digest
+    from record_browsing import NAMES, check_change, check_screen, digest
+
+
+class BrowsingScreens(TestCase):
+    @staticmethod
+    def view(first=False):
+        ridge, sun = ((63, 81, 111), (255, 226, 159)) if first else ((50, 87, 94), (232, 249, 221))
+        image = Image.new("RGB", (960, 1080), ridge)
+        image.paste(sun, (400, 470, 560, 620))
+        return image
+
+    def tiled(self, right=None):
+        capture = Image.new("RGB", (1920, 1080), (29, 31, 36))
+        capture.paste(self.view(), (0, 0))
+        if right is not None:
+            capture.paste(right, (960, 0))
+        return capture
+
+    def test_installed_seat_checks_the_original_and_the_new_window_separately(self):
+        for step in ("02-offline", "03-changed"):
+            check_screen(self.tiled(), step, tiled=True)
+            for color in ((63, 81, 111), (50, 87, 94), (255, 226, 159), (232, 249, 221)):
+                capture = self.tiled()
+                capture.putpixel((960, 300), color)
+                with self.subTest(step=step, color=color), self.assertRaises(ValueError):
+                    check_screen(capture, step, tiled=True)
+        check_screen(self.tiled(self.view(first=True)), "04-restored", tiled=True)
+
+    def test_bad_left_or_restored_right_cannot_pass(self):
+        first = self.view(first=True)
+        for step, right in (("02-offline", first), ("03-changed", self.view()),
+                            ("04-restored", self.view()), ("04-restored", None)):
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                check_screen(self.tiled(right), step, tiled=True)
+        for wrong in (first, Image.new("RGB", first.size)):
+            capture = self.tiled()
+            capture.paste(wrong, (0, 0))
+            with self.assertRaises(ValueError):
+                check_screen(capture, "02-offline", tiled=True)
+
+    def test_single_window_checks_still_cover_the_whole_screen(self):
+        check_screen(self.tiled(), "01-consent", tiled=True)
+        x11 = Image.new("RGB", (1440, 900))
+        check_screen(x11, "02-offline", tiled=False)
+        x11.putpixel((1, 20), (50, 87, 94))
+        with self.assertRaises(ValueError):
+            check_screen(x11, "02-offline", tiled=False)
+        with self.assertRaises(ValueError):
+            check_screen(self.tiled(), "03-changed", tiled=False)
 
 
 class BrowsingReceipts(TestCase):

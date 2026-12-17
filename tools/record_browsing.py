@@ -16,6 +16,8 @@ from record_ui import session
 MODULES = ("atomic", "resume", "resume_ui", "user_files")
 ACTIONS = ("save", "forget", "resume")
 NAMES = ("01 云海 #1.png", "02 山谷 (青).png")
+SUNS = ((255, 226, 159), (232, 249, 221))
+RIDGES = ((63, 81, 111), (50, 87, 94))
 PICTURES = ("01-consent", "02-offline", "03-changed", "04-restored")
 SEQUENCE = ("setup", "declined", "01-consent", "saved", "changed-during-confirmation",
             "competing-save", "competing-forget", "competing-resume", "02-offline", "03-changed",
@@ -45,6 +47,31 @@ def check_change(folder, row, action, saved, zoom):
     second["zoom"] = 1.5
     original = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
     require(sha256(original).hexdigest() == saved, "change differs from the original session")
+
+
+def check_window(image, expected, *, center=False):
+    counts = {rgb: n for n, rgb in image.getcolors(image.width*image.height)}
+    for index, (ridge, sun) in enumerate(zip(RIDGES, SUNS, strict=True)):
+        if index == expected:
+            # A consent dialog can obscure the sun, but not both mountain ridges.
+            require(counts.get(ridge, 0) > 10000, "expected image missing")
+            if center:
+                require(image.getpixel((image.width//2, image.height//2)) == sun, "incorrect window center")
+        else:
+            require(ridge not in counts and sun not in counts, "wrong image or exposed offline photo")
+
+
+def check_screen(image, step, *, tiled):
+    require(step in PICTURES and image.size == ((1920, 1080) if tiled else (1440, 900)), "display")
+    rgb = image.convert("RGB")
+    restored = 0 if step == "04-restored" else None
+    if tiled and step != "01-consent":
+        # The dedicated Sway seat splits the display equally, with no gaps or borders.
+        # The already-open window must still display its original, authorized picture.
+        check_window(rgb.crop((0, 0, 960, 1080)), 1, center=True)
+        check_window(rgb.crop((960, 0, 1920, 1080)), restored, center=True)
+    else:
+        check_window(rgb, 1 if step == "01-consent" else restored)
 
 
 def check_browsing(folder, stamp, modules):
@@ -77,23 +104,16 @@ def check_browsing(folder, stamp, modules):
     inputs = [regular(images/name) for name in NAMES]
     require(not images.is_symlink() and seen["forgotten"]["record"] is False
             and seen["forgotten"]["originals"] == list(map(digest, inputs)), "missing originals or deletion")
-    colors = ((255, 226, 159), (232, 249, 221))
-    for item, rgb in zip(inputs, colors, strict=True):
+    for item, rgb in zip(inputs, SUNS, strict=True):
         with Image.open(item) as picture:
             require(picture.format == "PNG" and picture.size == (960, 640)
                     and picture.convert("RGB").getpixel((480, 320)) == rgb, "unexpected original")
     screenshots(folder, events)
     require(len({seen[name]["screenshot"] for name in PICTURES}) == 4, "duplicate screenshots")
-    # The Wayland compositor may put the modal dialog over the central sun.
-    # The two mountain silhouettes stay visible on either side of it.
-    ridges = ((63, 81, 111), (50, 87, 94))
-    for i, name in enumerate(PICTURES):
+    for name in PICTURES:
         with Image.open(regular(folder/(name+".png"))) as image:
-            require(image.format == "PNG" and image.size == ((1920, 1080) if stamp else (1440, 900)), "display")
-            counts = {rgb: n for n, rgb in image.convert("RGB").getcolors(1920*1080)}
-            for j, expected in enumerate((i == 3, i == 0)):
-                ridge, sun = counts.get(ridges[j], 0), counts.get(colors[j], 0)
-                require(ridge > 10000 if expected else ridge == sun == 0, "wrong image or exposed offline photo")
+            require(image.format == "PNG", "invalid screenshot")
+            check_screen(image, name, tiled=stamp is not None)
 
 
 def review(root, number, tag):
