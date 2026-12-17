@@ -137,8 +137,12 @@ class Seat:
             time.sleep(hold/3)
         time.sleep(pause)
 
-    def point(self, x, y):
-        self.send(8, 1, words(tick(), x, y, 1920, 1080))
+    def point(self, x, y, *, center=False):
+        if center:
+            # Avoid fixed-point rounding at the boundary of adjacent pixels.
+            self.send(8, 1, words(tick(), 2*x+1, 2*y+1, 3840, 2160))
+        else:
+            self.send(8, 1, words(tick(), x, y, 1920, 1080))
         self.send(8, 4)
 
     def button(self, down, button=272):

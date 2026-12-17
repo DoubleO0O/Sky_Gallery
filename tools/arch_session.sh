@@ -24,7 +24,13 @@ xwayland disable
 focus_follows_mouse no
 seat * hide_cursor 850
 EOF
-sway -c "$evidence/sway.conf" > "$evidence/compositor.log" 2>&1 &
+backends=headless
+if [[ ${3:-} == tools/pinch_journey.py ]]; then
+    [[ $(cat /sys/class/tty/tty0/active) == tty8 && $(loginctl show-session self -p Active --value) == yes ]]
+    [[ $(loginctl show-session self -p Remote --value) == no && $(loginctl show-session self -p TTY --value) == tty8 ]]
+    backends=headless,libinput
+fi
+WLR_BACKENDS="$backends" sway -c "$evidence/sway.conf" > "$evidence/compositor.log" 2>&1 &
 pid=$!
 export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$UID.$pid.sock"
 cleanup() {

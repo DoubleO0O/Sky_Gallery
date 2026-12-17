@@ -217,3 +217,9 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 测试工具来自 [yay v13.1.0](https://github.com/Jguer/yay/releases/tag/v13.1.0) 的 x86_64 压缩包。核验发行方提供的 SHA-256 `18acab0ff3aa3927eba21cd774bac52cfd6dd366dc68b0d1a12b10120190cd3c` 后，只把其中的 yay 放在来宾用户专属 dev 子目录，脚本再次核对可执行文件摘要。它不随 Gallery 分发。测试不查询 AUR。
 
 在同版本安装下运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_media.py --installed`，输出保留为 `logs/mount-guard-real-组名.log`。用 `python3 -B tools/record_details.py 实验目录 构建号 组名` 结合成品包独立核验。仅在全新的临时图库中制造索引碰撞，不改用户数据。
+
+## 回退拒绝、触摸板与高分屏
+
+- 按前文的授权测试准备隔离来宾和临时登录。仅在该服务加入 `PrivateMounts=yes` 与 `MountFlags=private`，运行 `tools/rollback_journey.py "$run/journey" --approval-fd "$fd"`。测试加载已审核的签名包，只在私有挂载中绑定无效样本。首次卸载在授权窗口取消，手动重试和重装各需一次独立确认。保留 `rollback-real-组名`。不得复制日常凭据、放宽系统签名或授权策略。
+- 在专机的本地 tty8 登录中执行同一桌面脚本，最后一段命令为 `python3 -B tools/pinch_journey.py "$run/journey" --installed`，使用虚拟输出及 libinput。需要 libevdev、uinput 和来宾内的测试授权。仅固定两次双指手势，打开设备后立即放弃特权，退出销毁设备。保留 `pinch-real-组名`。这项测试不能给出物理触摸板的手感或硬件兼容性结论。
+- 另开通常的独立桌面运行 `tools/hidpi_journey.py "$run/journey" --installed`，保留 `hidpi-real-组名`。检查两侧工具图标与底栏，使用 `python3 -B tools/record_devices.py 实验目录 构建号 手势组名 高分屏组名 回退组名` 核对三组证据。输出缩放只在本次临时合成器内变更。
