@@ -207,6 +207,29 @@ def review(root, build, run, *, desktop=False):
         "M2-06": "原开关恢复四种格式，复验成功，未恢复已取消的 JP2",
     }.items():
         add(case, actual, mp)
+    if desktop and "catalogue" in module:
+        catalogue = module["catalogue"]
+        require(catalogue["core"] == ["glibc", "libgcc", "gtk4", "python", "python-gobject", "python-cairo",
+                                      "bubblewrap", "util-linux", "adwaita-icon-theme", "pacman", "gnupg"]
+                and catalogue["features"] == ["editor", "library", "metadata", "video"]
+                and catalogue["all_features"] == [] and catalogue["name_match"] == "tiff-pages"
+                and catalogue["components"] == 12, "installation instructions")
+        shared = module["shared-raster"]
+        require(shared["digest"] == digest(artifacts/("sky-gallery-raster"+suffix))
+                and shared["retained"] == 12 and shared["size"] > 0 and shared["package"] == "sky-gallery-raster"
+                and shared["disabled"] == "jpeg" and shared["selected"] == ["png"]
+                and shared["pixel"] == [255, 226, 159, 255] and all(module[k]["screenshot"] for k in
+                ("installation", "name-search", "jpeg-off", "png-on")), "shared format verification")
+        for case, actual in {
+            "F0-01": "安装说明列出核心 11 项依赖、首次看图步骤、授权要求和 12 个可复制的组件包名",
+            "F0-04": "按名称搜索多页 TIFF，仅显示多页项",
+            "F0-07": "保存常规等级后再次探测，12 个已装组件和版本不变",
+            "F0-08": f"仅 PNG 与 PNG 加 JPEG 共用同一常规组件，系统计划仅计一次 {shared['size']} 字节",
+            "F0-09": "停用 JPEG 出现提示，重新打开 PNG 并核对中心色",
+            "F0-10": "关闭四个功能再选全部，四项均保持关闭",
+            "F0-11": "逐一切换专业信息、图库、编辑及视频，核对其他功能与格式未变",
+        }.items():
+            add(case, actual, mp)
     external, ep = ui("system")
     require(not external["missing-review"]["duplicated"] and external["missing-review"]["cancelled"]
             and not external["missing-review"]["installed"] and external["same-version-replacement"]["reprobed"]
@@ -220,8 +243,8 @@ def review(root, build, run, *, desktop=False):
         add(case, actual, ep)
     if desktop:
         require(external["01-removed"]["screenshot"], "missing uninstalled UI")
-        add("M2-01", "组件移除后仍保留选择，探测到未安装并在列表显示", ep,
-            "外部移除实测，首次仅核心安装另验", "未测")
+        # An external removal is not a first launch. record_lifecycle checks
+        # M2-01 from a new user profile with only the core package present.
     add("M1-04", "签名仓下载、安装和功能验证，两样本可读", tx + "/M3-03/result.json")
     for case, label in (("PKG-01", "核心"), ("PKG-02", "12 个独立模块"), ("M1-05", "清单及允许的内容")):
         add(case, label + "审核及 SHA-256 复核通过", f"logs/pkg-audit-{build}.log")

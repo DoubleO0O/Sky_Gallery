@@ -10,7 +10,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from gallery.formats import MODULES
+from gallery.formats import CORE_DEPENDENCIES, MODULES
 
 APP = "io.github.DoubleO0O.SkyGallery"
 LIB = "usr/lib/sky-gallery/"
@@ -35,10 +35,30 @@ def expected(key, commit, version):
     return files
 
 
+def verify_metadata(lines, key, version):
+    """Check package identity and all direct dependencies, including repeated fields."""
+    package = MODULES[key].package if key else "sky-gallery"
+    fields = {}
+    for line in lines:
+        if not line or line.startswith("#"):
+            continue
+        name, sep, value = line.partition(" = ")
+        if not sep or not value or name.strip() != name:
+            raise ValueError("Invalid package metadata: "+package)
+        fields.setdefault(name, []).append(value)
+    if any(fields.get(name) != [value] for name, value in
+           (("pkgname", package), ("pkgver", version), ("arch", "x86_64"))):
+        raise ValueError("Package identity mismatch: "+package)
+    deps = ("sky-gallery="+version, *MODULES[key].packages) if key else CORE_DEPENDENCIES
+    optional = [] if key else ["polkit", MODULES["raster"].package]
+    if (sorted(fields.get("depend", [])) != sorted(deps)
+            or sorted(v.split(": ", 1)[0] for v in fields.get("optdepend", [])) != sorted(optional)):
+        raise ValueError("Package dependencies do not match the catalogue: "+package)
+
+
 def audit(stream, key, version, commit):
     files = expected(key, commit, version)
     controls = set(CONTROL)
-    package = MODULES[key].package if key else "sky-gallery"
     dirs = {str(folder) for path in files for folder in PurePosixPath(path).parents}
     with tarfile.open(fileobj=stream, mode="r|") as archive:
         for item in archive:
@@ -51,11 +71,7 @@ def audit(stream, key, version, commit):
                 controls.remove(name)
                 if name == ".PKGINFO":
                     lines = archive.extractfile(item).read().decode().splitlines()
-                    required = ["pkgname = "+package, "pkgver = "+version, "arch = x86_64"]
-                    if key:
-                        required.append("depend = sky-gallery="+version)
-                    if not all(field in lines for field in required):
-                        raise ValueError("Package version or pinned dependency mismatch: "+package)
+                    verify_metadata(lines, key, version)
                 continue
             if name not in files:
                 raise ValueError("Unexpected or duplicate payload: "+name)

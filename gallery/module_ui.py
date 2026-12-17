@@ -1,7 +1,7 @@
 """Native settings page and explicit confirmation for each system transaction."""
 from concurrent.futures import CancelledError
 from .gtk import Gdk, GLib, Gtk, box, button, label, confirm, note, Dialog, on
-from .formats import FORMATS, LEVELS, MODULES, choices, plan_modules, preset
+from .formats import CORE_DEPENDENCIES, FORMATS, LEVELS, MODULES, choices, plan_modules, preset
 from .transactions import Control, Failure, MESSAGES, classify, resolve
 
 
@@ -42,7 +42,7 @@ class Modules(Dialog):
 
         root = box(True, 10, 16)
         self.set_child(root)
-        title = note("最小核心提供窗口、浏览和安全隔离。图片格式和其他功能可分别安装、启用。")
+        title = note("核心提供窗口和安全隔离。首次看图请选常规图像。依赖与包名见“安装说明”。")
         root.append(title)
         self.stack = Gtk.Stack(vexpand=True)
         switcher = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.CENTER)
@@ -53,9 +53,11 @@ class Modules(Dialog):
         row = box()
         formats.append(row)
         self.dropdown = Gtk.DropDown.new_from_strings(["逐项选择", *LEVELS, "自定义"])
+        self.dropdown.update_property([Gtk.AccessibleProperty.LABEL], ["格式快捷选择"])
         on(self.dropdown, "notify::selected", self.level_changed)
         row.append(self.dropdown)
         self.search = Gtk.SearchEntry(hexpand=True, placeholder_text="搜索名称或后缀")
+        self.search.update_property([Gtk.AccessibleProperty.LABEL], ["搜索格式名称或后缀"])
         on(self.search, "search-changed", self.filter)
         row.append(self.search)
         self.summary = note("")
@@ -111,6 +113,7 @@ class Modules(Dialog):
             self.controls[key] = switch, verify, remove
             management.append(row)
             management.append(Gtk.Separator())
+        self.stack.add_titled(self.installation(), "installation", "安装说明")
         self.message = note("")
         self.message.add_css_class("dim-label")
         root.append(self.message)
@@ -149,6 +152,34 @@ class Modules(Dialog):
             self.message.set_text("还没有选择图片格式。可选常规开始，也可保留空选择。")
         else:
             self.message.set_text("降低格式等级只改变个人选择。系统包只能用单独的卸载按钮移除。")
+
+    def installation(self):
+        content = box(True, 8, 6)
+        self.install_details = {}
+
+        def section(key, title, text):
+            heading = note(title)
+            heading.add_css_class("heading")
+            content.append(heading)
+            detail = note(text)
+            detail.set_selectable(True)
+            self.install_details[key] = detail
+            content.append(detail)
+
+        section("core", "最小核心 · sky-gallery",
+                "仅安装核心时可以打开窗口和管理组件，尚不能显示照片。\n"
+                "必要依赖  " + "、".join(CORE_DEPENDENCIES))
+        section("steps", "首次看图",
+                "安装 sky-gallery 和同版本的 sky-gallery-raster，在“图片格式”选择“常规”并应用。"
+                "图库、编辑等功能在“功能与安装”中单独开启。")
+        section("manual", "安装与更新",
+                "图形安装需要 polkit、授权代理和提供本批次软件包的可信签名仓。"
+                "也可请管理员用 pacman -U 一次安装已核验的核心和选用组件，再点“重新检测”。"
+                "升级或回退时，请同时更换已装组件，不要混用不同批次。")
+        content.append(Gtk.Separator())
+        for key, module in MODULES.items():
+            section(key, module.title, module.package + "\n依赖  " + "、".join(module.packages))
+        return Gtk.ScrolledWindow(child=content, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
     def show_recovery(self, outcome):
         self.last_error = outcome.diagnostic()
@@ -229,7 +260,9 @@ class Modules(Dialog):
             switch, verify, remove = self.controls[key]
             switch.set_active(key in modules)
             remove.set_sensitive(bool(version))
-            verify.set_label("修复" if state == "故障" else "验证" if version else "安装")
+            action = "修复" if state == "故障" else "验证" if version else "安装"
+            verify.set_label(action)
+            verify.update_property([Gtk.AccessibleProperty.LABEL], [action + module.title])
             if self.busy and self.current and self.current[0] == key:
                 state = self.stage
             self.statuses[key].set_text(f"{state} {version}    {module.note}")

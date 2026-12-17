@@ -20,6 +20,93 @@ class ModuleJourney(Journey):
         yield from self.wait(lambda: not self.win.pending and self.win.canvas.frame, "viewer restored")
         check(self.win.canvas.frame.pixel(480, 320) == tuple(self.refs[0]["rgba"]), "viewer pixels")
 
+    def check_catalogue(self, reg):
+        from gallery.formats import CORE_DEPENDENCIES, MODULES, choices, plan_modules
+        from gallery.transactions import resolve
+        from PIL import Image
+        dialog = self.dialog
+        dialog.stack.set_visible_child_name("installation")
+        details = dialog.install_details
+        check(all(row.get_selectable() for row in details.values()), "copy package names")
+        core = details["core"].get_text()
+        check(all(dep in core for dep in CORE_DEPENDENCIES) and len(CORE_DEPENDENCIES) == 11,
+              "core dependencies not listed")
+        check("polkit" in details["manual"].get_text() and "pacman -U" in details["manual"].get_text()
+              and "sky-gallery-raster" in details["steps"].get_text(), "manual installation")
+        for key, entry in MODULES.items():
+            text = details[key].get_text()
+            check(text.splitlines()[0] == entry.package and all(dep in text for dep in entry.packages),
+                  "package name or dependency mismatch")
+        yield from self.capture("installation")
+        dialog.stack.set_visible_child_name("formats")
+        dialog.search.set_text("多页 TIFF")
+        yield from self.wait(lambda: not dialog.rows["jpeg"].get_visible(), "filter by name")
+        check([k for k, row in dialog.rows.items() if row.get_visible()] == ["tiff-pages"], "wrong format name")
+        yield from self.capture("name-search")
+        dialog.search.set_text("")
+        yield from self.wait(lambda: dialog.rows["jpeg"].get_visible(), "clear name search")
+        dialog.stack.set_visible_child_name("management")
+        features = {k for k, module in MODULES.items() if not module.formats}
+        for key in sorted(features):
+            switch = dialog.controls[key][0]
+            before = dialog.features.copy()
+            switch.set_active(not switch.get_active())
+            check(dialog.features == before ^ {key} and dialog.selection == choices(5), "dependent feature")
+            switch.set_active(not switch.get_active())
+            check(dialog.features == before, "restore feature")
+        for key in sorted(features):
+            dialog.controls[key][0].set_active(False)
+        dialog.stack.set_visible_child_name("formats")
+        dialog.dropdown.set_selected(1)
+        dialog.dropdown.set_selected(5)
+        check(not dialog.features and dialog.selection == choices(5), "all activated extra features")
+        for key in sorted(reg.features):
+            dialog.controls[key][0].set_active(True)
+        check(dialog.features == reg.features, "feature restore")
+        self.record("catalogue", core=list(CORE_DEPENDENCIES), components=len(MODULES),
+                    features=sorted(features), all_features=[], name_match="tiff-pages")
+        versions = reg.inventory.installed.copy()
+        dialog.dropdown.set_selected(1)
+        yield from self.apply()
+        check(reg.formats == choices(1) and reg.inventory.installed == versions, "level change uninstalled packages")
+        if reg.inventory.managed:
+            check(reg.snapshot().installed == versions, "package files changed after level decrease")
+        yield from self.manage()
+        dialog = self.dialog
+        dialog.dropdown.set_selected(0)
+        dialog.checkboxes["png"].set_active(True)
+        only_png = plan_modules(dialog.selection)
+        dialog.checkboxes["jpeg"].set_active(True)
+        check(only_png == plan_modules(dialog.selection) and only_png[0] == ["raster"]
+              and len(only_png[1]) == len(set(only_png[1])), "shared decoder counted twice")
+        info = {}
+        if reg.inventory.managed:
+            plan = resolve(only_png[0][0], "install")
+            check([p.name for p in plan.packages] == ["sky-gallery-raster"] and
+                  plan.installed == plan.packages[0].installed_size > 0, "incorrect package space")
+            info = dict(size=plan.installed, package=plan.packages[0].name, digest=plan.packages[0].sha256)
+        dialog.checkboxes["jpeg"].set_active(False)
+        yield from self.apply()
+        check(reg.formats == {"png"} and reg.gate("test.jpg") == "SG-MODULE", "JPEG still enabled")
+        win = self.win
+        jpg = self.files/"实际照片.jpg"
+        with Image.open(self.paths[1]) as im:
+            im.save(jpg, "JPEG")
+        win.accept([jpg], exact=True)
+        yield from self.wait(lambda: not win.pending and win.prompt.get_visible(), "disabled JPEG")
+        check(not win.canvas.frame and "JPEG" in win.explanation.get_text(), "missing JPEG prompt")
+        yield from self.capture("jpeg-off")
+        win.accept(self.paths, exact=True)
+        yield from self.wait(lambda: not win.pending and win.canvas.frame, "retained PNG")
+        check(win.canvas.frame.pixel(480, 320) == tuple(self.refs[0]["rgba"]), "PNG sibling damaged")
+        yield from self.capture("png-on")
+        self.record("shared-raster", retained=len(versions), selected=sorted(reg.formats),
+                    disabled="jpeg", pixel=list(win.canvas.frame.pixel(480, 320)), **info)
+        yield from self.manage()
+        self.dialog.dropdown.set_selected(5)
+        yield from self.apply()
+        yield from self.manage()
+
     def exercise(self):
         from gallery import settings
         from gallery.app import Window
@@ -59,6 +146,7 @@ class ModuleJourney(Journey):
         check(reg.formats == choices(5) and "previous_formats" not in self.app.prefs, "dismiss changed preferences")
         self.record("format-search-levels-cancel", levels=5, video=False, retained=True)
         yield from self.manage()
+        yield from self.check_catalogue(reg)
         dialog = self.dialog
         dialog.checkboxes["jp2"].set_active(False)
         dialog.stack.set_visible_child_name("management")

@@ -7,6 +7,8 @@ import re
 import shutil
 
 LEVELS = ("常规", "高级", "专业", "终极", "全部")
+CORE_DEPENDENCIES = ("glibc", "libgcc", "gtk4", "python", "python-gobject", "python-cairo",
+                     "bubblewrap", "util-linux", "adwaita-icon-theme", "pacman", "gnupg")
 
 
 @dataclass(frozen=True)
