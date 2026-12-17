@@ -431,6 +431,12 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
 
 只复制该组的 outputs.json、versions.txt、test.log 和完整 journey 到私有 evidence 目录。核对两次实际启动、两次向右翻图与正常退出，检查屏幕中央颜色、原件及目录外的测试文件。另在证据宿主执行 `python3 -B tools/record_profiles.py "$LAB" 26 26a`，按实际编号替换。检查器将复读程序源码、三个独立写入者的回执、六组辅助文件、回滚日志、WAL 与三份数据库内容。保留目录和所有证据，不要将失败的组名重复用于复测。
 
+## 组件缓存和授权交接的外部写入
+
+仅在已安装本批核心及 extra 包的 Gallery 专机执行。确认本批原包在构建目录中，使用新组名运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/cache_races.py "$HOME/runs/cache-real-26a" --installed`。脚本从原构建目录读取同批 extra 包，用本机回环 HTTP 服务和独立写入进程核对十个时点。管道接收端是无特权的测试进程，不申请授权或执行安装。系统授权、签名和安装必须按模块故障与图形授权流程另测。
+
+复制整个 cache-real-组名目录，在证据宿主执行 `python3 -B tools/record_cache_races.py "$LAB" 26 26a`，按实际批次与组名替换。检查独立进程、请求次数、阶段、旧文件身份及内容，另核对正常传输和接收端零字节结果。
+
 ## 按同一批次汇总证据
 
 在持有 Git 历史、原包、受信任的依赖库快照和独立实测目录的 Linux 证据宿主上运行。以下是部分核对的输入示例，摘要、编号及组名必须替换为实际值。核对清单保留在专用实验区。
@@ -448,6 +454,7 @@ GALLERY_TEST_GUEST=dedicated dbus-run-session -- bash tools/arch_session.sh "$ru
     "save_races": ["26a"],
     "access": ["26a"],
     "profiles": ["26a"],
+    "cache_races": ["26a"],
     "catalogue": ["26a"],
     "open": ["26a"],
     "layout": ["26a"]
