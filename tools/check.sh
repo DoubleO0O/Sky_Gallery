@@ -2,11 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo fmt --check
-cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --locked
-cargo test --workspace --no-default-features --locked
-cargo test --workspace --all-features --locked
-cargo build --workspace --locked
+check_features() {
+    cargo clippy --workspace --all-targets --locked "$@" -- -D warnings
+    cargo test --workspace --locked "$@"
+    cargo build --workspace --locked "$@"
+}
+check_features --no-default-features
+check_features --all-features
+check_features
 python3 tools/acceptance.py --check
 python3 -m unittest discover -s tests -v
 if [ -n "${GALLERY_ISOLATED_DISPLAY:-}" ]; then

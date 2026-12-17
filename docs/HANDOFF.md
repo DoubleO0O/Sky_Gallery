@@ -237,3 +237,7 @@ GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_boundary.py boundary-real-18
 仅在专用 Arch 图形测试机的隔离桌面运行。安装本次构建及 [联动矩阵](INTEGRATION.md) 所列的两个对端。分别在全新会话目录执行 `tools/session_journey.py`、`tools/peer_files.py`、`tools/conflict_journey.py` 和 `tools/peer_journey.py`，每个命令都传入专用的 journey 输出目录和 `--installed`。第一项需要在同一测试账号下运行第二个受时限约束的 PAM 登录。使用应用自己生成的照片，读回两次登录所属关系、窗口内容、可见行和真实磁盘文件。仅以公开源码另行重建时，应先准备自己的测试室与对端成品，不能照搬其他环境的摘要。
 
 独立复核使用 `python3 -B tools/record_peers.py "$LAB" 24 24a 24a 24a` 和 `python3 -B tools/record_desktop.py "$LAB" 24 24a trip`。依次接受构建号和各自运行后缀。变更、登录和冲突验证使用的目录前缀分别为 `change-real-`、`session-real-` 和 `conflict-real-`。先核对错误提示与上一次失败根因，再登记结果。对端版本改变后，重新核对包成员、来源、二进制和实测行为，不能仅更换版本常量。
+
+## 选装目录与系统接入
+
+执行 `bash tools/check.sh`。对最小、完整和默认特性分别执行 Clippy、测试和构建，最后保留默认桌面程序供图形检查。Rust 仅有一个 desktop 开关，无互斥组合。按 [接口说明](INTEGRATION.md) 在专用来宾安装本次全部 13 份构建，保留签名仓，退出桌面测试。在来宾普通账号运行 `GALLERY_TEST_GUEST=dedicated python3 -IB tools/arch_catalogue.py "$HOME/runs/catalogue-real-组名"`。该命令只比较目录和状态，不代替实际软件包生命周期、首次登录或 Sky Linux 验收。

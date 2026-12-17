@@ -9,6 +9,9 @@ def desktop_arguments(argv):
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:2] and sys.argv[1] in ("--catalogue-v1", "--welcome-v1", "--check-batch-v1"):
+        from gallery.desktop_catalogue import main
+        raise SystemExit(main(sys.argv[1:]))
     from gallery import metrics
     metrics.emit("python")
     from gallery.app import Gallery

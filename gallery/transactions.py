@@ -213,8 +213,12 @@ def resolve(key, action):
     if not rows or module.package not in {row[0] for row in rows}:
         raise Failure("M-DEPEND")
     existing = dict(s.split(" ", 1) for s in invoke(["/usr/bin/pacman", "-Q"]).splitlines() if " " in s)
+    if len({row[0] for row in rows}) != len(rows):
+        raise Failure("M-CHANGED")
     wanted = {}
     for name, version, repo, filename, location, digest, signature in rows:
+        if name == module.package and version != existing.get("sky-gallery"):
+            raise Failure("M-CONFLICT")
         if (not re.fullmatch(r"[a-zA-Z0-9@+._-]+", name) or not re.fullmatch(r"[a-zA-Z0-9_-]+", repo)
                 or not re.fullmatch(r"[a-zA-Z0-9@+:._-]+\.pkg\.tar\.(?:zst|xz|gz)", filename)
                 or not re.fullmatch(r"[a-f0-9]{64}", digest)):
