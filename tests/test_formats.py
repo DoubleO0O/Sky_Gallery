@@ -26,6 +26,19 @@ class FormatSettings(unittest.TestCase):
         self.assertTrue(FORMATS["jxl"].matches("JPEG XL"))
         self.assertNotIn("mov", extensions(choices(5)))
 
+    def test_numbered_archive_volumes_explain_why_they_cannot_be_opened(self):
+        from gallery.modules import Registry
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = Registry({}, Inventory(Path(tmp)))
+            for name in ("照片.zip.001", "book.7Z.024", "Part.RAR.002", "book.z01", "scan.r00",
+                         "book.cbz.001", "collection.cbr.012"):
+                with self.subTest(name=name):
+                    self.assertEqual(registry.gate(Path(name)), "SG-VOLUME")
+            for name in ("image.001", "photo.jpg.001", "single.zip", "family.part1.rar", "photo.r1",
+                         "a.zip.abc", "item.z01.jpg", "image.7z.001.png", "卷.zip.１２３"):
+                with self.subTest(name=name):
+                    self.assertEqual(registry.gate(Path(name)), "SG-MODULE")
+
     def test_shared_dependencies_and_disabled_sibling(self):
         modules, deps = plan_modules({"jpeg", "png", "heic"}, {"editor"})
         self.assertEqual(modules, ["editor", "modern", "raster"])

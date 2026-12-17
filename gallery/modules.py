@@ -2,6 +2,7 @@
 from pathlib import Path
 from functools import cached_property
 import os
+import re
 import tempfile
 
 from .engine import DecodeError, decode
@@ -49,6 +50,10 @@ class Registry:
     def gate(self, path, info=None):
         candidates = matches(path)
         if not candidates:
+            # These suffixes are individual archive volumes. Enabling a
+            # decoder cannot turn one numbered fragment into a complete file.
+            if re.search(r"\.(?:(?:zip|7z|rar|cbz|cbr)\.[0-9]{3,6}|[rz][0-9]{2})\Z", Path(path).name, re.I):
+                return "SG-VOLUME"
             return "SG-MODULE"
         kinds = self.active_formats
         if info:
