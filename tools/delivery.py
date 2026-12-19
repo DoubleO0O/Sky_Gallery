@@ -27,10 +27,11 @@ from record_modules import digest
 DOCS = {f"docs/{name}.md" for name in ("ACCEPTANCE", "DEPENDENCIES", "DEPENDENCY_LOCK", "GUIDE",
                                       "HANDOFF", "INTEGRATION", "TEST_REPORT")} | {"docs/results.json"}
 STATUS = ("失败", "阻塞", "未测", "通过")
+CI_WORKFLOW = ".github/workflows/linux.yml"
 
 
 def source_member(name):
-    return name in DOCS or bool(re.fullmatch(
+    return name == CI_WORKFLOW or name in DOCS or bool(re.fullmatch(
         r"(?:\.gitignore|\.gitattributes|README\.md|Cargo\.(?:lock|toml)|launcher\.py|src/[a-z_]+\.rs"
         r"|(?:gallery|tests|tools)/[a-zA-Z0-9_-]+\.(?:py|sh|css|rs)|tools/offline_guide\.(?:js|html)"
         r"|tests/guide_browser\.cjs|packaging/arch/(?:PKGBUILD.in|source.sh|package-helper"
@@ -175,7 +176,8 @@ def review_tree(revision, source):
     # Review-only changes must never change the program whose bytes were tested.
     changes = git("diff", "--name-only", source, revision, "--").decode().splitlines()
     require(all(p.startswith(("tools/", "tests/")) or p in DOCS-{"docs/GUIDE.md", "docs/DEPENDENCIES.md"}
-                or p in ("README.md", "packaging/arch/source.sh") for p in changes), "runtime differs from candidate")
+                or p in ("README.md", "packaging/arch/source.sh", CI_WORKFLOW)
+                for p in changes), "runtime differs from candidate")
     raw = git("archive", "--format=tar", revision)
     contents = {}
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as files:

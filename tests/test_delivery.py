@@ -41,10 +41,11 @@ class DeliveryTests(unittest.TestCase):
                 check_links(files | {"index.html": f'<a href="{href}">bad</a>'.encode()})
 
     def test_source_archive_allowlist_is_path_specific(self):
-        for name in ("docs/TEST_REPORT.md", "gallery/app.py", "tools/offline_guide.html",
+        for name in (".github/workflows/linux.yml", "docs/TEST_REPORT.md", "gallery/app.py", "tools/offline_guide.html",
                      "src/main.rs", "tests/guide_browser.cjs", "packaging/arch/package-helper"):
             self.assertTrue(source_member(name), name)
-        for name in ("/docs/GUIDE.md", "tools/../other.py", "secret.key", "docs/results.json.bak",
+        for name in (".github/workflows/deploy.yml", ".github/workflows/linux.yml.bak", ".github/notes.md",
+                     "/docs/GUIDE.md", "tools/../other.py", "secret.key", "docs/results.json.bak",
                      "docs/screenshot.png", "docs/PRIVATE.md", ".git/config", "tools/notes.txt",
                      "gallery/__pycache__/app.pyc", "tests/anything.cjs", "tools/run.log", "docs//GUIDE.md"):
             self.assertFalse(source_member(name), name)

@@ -1,0 +1,62 @@
+name: Linux checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      PYTHONDONTWRITEBYTECODE: "1"
+      GSETTINGS_BACKEND: memory
+      GSK_RENDERER: cairo
+      GDK_BACKEND: x11
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install GTK, decoder and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            acl adwaita-icon-theme bubblewrap dbus-daemon fontconfig fonts-wqy-zenhei \
+            gir1.2-atspi-2.0 gir1.2-gtk-4.0 libarchive13t64 libvips42t64 \
+            python3-cffi python3-gi-cairo python3-pil sqlite3 util-linux \
+            xauth xdotool xvfb zstd
+          rustup component add --toolchain stable rustfmt clippy
+
+      - name: Install the pinned pyvips binding for the isolated decoder
+        working-directory: ${{ runner.temp }}
+        run: |
+          # The worker runs /usr/bin/python3 -IB with /usr/local masked.
+          # Use the pure Python CFFI binding, without running a package build.
+          curl -fsSL --retry 3 -o pyvips.tar.gz \
+            https://files.pythonhosted.org/packages/df/f3/90993aab504fa2e1f28fcc09aa16b6ea4f00e75a037d9136e737855833e2/pyvips-3.2.0.tar.gz
+          echo '5fa47cdce4e7f450747c118c12fde913e0710850c6015d8ec4f5af490003a347  pyvips.tar.gz' | sha256sum --check
+          tar -xzf pyvips.tar.gz pyvips-3.2.0/pyvips
+          sudo install -D -m 644 -t /usr/lib/python3/dist-packages/pyvips pyvips-3.2.0/pyvips/*.py
+          /usr/bin/python3 -IB -c 'import pyvips; print("libvips", pyvips.version(0), pyvips.version(1))'
+
+      - name: Check Rust features, acceptance records, Python tests and GTK pixels
+        env:
+          GALLERY_EVIDENCE: ${{ runner.temp }}/gallery-smoke
+        run: |
+          export PATH="$HOME/.cargo/bin:/usr/bin:$PATH"
+          xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash -ec '
+            export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
+            exec bash tools/check.sh
+          '
