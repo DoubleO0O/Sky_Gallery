@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from offline_guide import create, install, names, plain, rollback_notice, sections, volume_notice
+    from offline_guide import MODULES, create, install, names, plain, rollback_notice, sections, volume_notice
 
 
 def example():
@@ -25,6 +25,8 @@ class Elements(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids, self.links, self.packages, self.sources = [], [], [], []
+        self.fieldset = None
+        self.options = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -36,9 +38,26 @@ class Elements(HTMLParser):
             self.sources.append(attrs["src"])
         if "data-package" in attrs:
             self.packages.append(attrs["data-package"])
+        if tag == "fieldset":
+            self.fieldset = attrs.get("id")
+        if tag == "input":
+            self.options.append((attrs["value"], self.fieldset == "formats", "checked" in attrs))
+
+    def handle_endtag(self, tag):
+        if tag == "fieldset":
+            self.fieldset = None
 
 
 class GuideTests(unittest.TestCase):
+    def test_format_group_excludes_optional_tools_and_starts_with_raster_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            create(example(), out)
+            parser = Elements()
+            parser.feed((out/"index.html").read_text())
+            self.assertCountEqual(parser.options, [(key, bool(module.formats), key == "raster")
+                                                   for key, module in MODULES.items()])
+
     def test_rollback_warning_is_visible_without_opening_the_full_manual(self):
         manual = (Path(__file__).resolve().parents[1]/"docs/GUIDE.md").read_text()
         warning, = [p for p in manual.split("\n\n") if p.startswith("请勿回退到")]

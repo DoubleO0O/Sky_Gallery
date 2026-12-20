@@ -90,14 +90,41 @@ async function run() {
         assert.equal(await page.locator("#sunset").isVisible(), true);
         await page.locator(".start a").first().click();
         assert.equal(page.url(), local+"#setup");
-        const options = picker.getByRole("checkbox");
-        assert.equal(await options.count(), 12);
-        await options.first().uncheck();
-        assert.equal((await command.textContent()).split(" ").length, 4);
-        assert.ok((await page.locator("#missing").textContent()).includes("解码格式"));
-        await options.nth(2).check();
-        assert.ok((await page.locator("#missing").textContent()).includes("PNG"));
-        for (let n=0; n<12; n++) await options.nth(n).check();
+        const formats = ["raster", "modern", "raw", "design", "hdr", "extra", "pages", "archives"];
+        const features = ["metadata", "editor", "library", "video"];
+        assert.equal(await picker.getByRole("checkbox").count(), 12);
+        for (const [name, keys] of [["图片格式", formats], ["其他功能", features]]) {
+          const group = picker.getByRole("group", {name, exact: true});
+          assert.deepEqual(await group.getByRole("checkbox").evaluateAll(nodes => nodes.map(n => n.value)), keys);
+        }
+        const option = key => picker.locator('input[value="'+key+'"]');
+        const missing = page.locator("#missing");
+        const core = first.split(" ")[3];
+        const selection = async (keys, warning) => {
+          const packages = [core, ...keys.map(key => core.replace("sky-gallery-", "sky-gallery-"+key+"-"))];
+          assert.equal(await command.textContent(), "sudo pacman -U "+packages.join(" "));
+          assert.equal(await page.locator("#count").textContent(),
+            "已选核心和 "+keys.length+" 个组件，共 "+packages.length+" 个包");
+          assert.equal(await missing.isVisible(), Boolean(warning));
+          if (warning) assert.match(await missing.textContent(), warning);
+        };
+        await selection(["raster"]);
+        await option("raster").uncheck();
+        await selection([], /尚未选择解码格式/);
+        for (const key of features) {
+          await option(key).check();
+          await selection([key], /尚未选择解码格式/);
+          await option(key).uncheck();
+        }
+        await option("raw").check();
+        await selection(["raw"], /未选常规图像.*PNG/);
+        for (const key of features) await option(key).check();
+        await selection(["raw", ...features], /未选常规图像.*PNG/);
+        await option("raw").uncheck();
+        await selection(features, /尚未选择解码格式/);
+        await fits();
+        for (const key of formats) await option(key).check();
+        await selection([...formats, ...features]);
         const selected = await page.locator("[data-package]").evaluateAll(nodes => nodes.map(n => n.dataset.package));
         assert.equal(new Set(selected).size, 13);
         const expected = "sudo pacman -U "+selected.map(name => "./packages/"+name).join(" ");
@@ -108,6 +135,8 @@ async function run() {
         assert.equal(await page.evaluate(() => getSelection().toString()), expected);
         await page.locator("#reset").click();
         assert.equal(await command.textContent(), first);
+        await selection(["raster"]);
+        assert.equal(await page.locator("#hint").textContent(), "");
         await page.locator("#choose").evaluate(node => node.scrollIntoView());
         await capture("options");
       }

@@ -33,7 +33,7 @@
     byId("hint").textContent = "";
     byId("count").textContent = "已选核心和 " + selected.length + " 个组件，共 " + packages.length + " 个包";
     missing.hidden = selected.some(option => option.value === "raster");
-    const hasImages = document.querySelector("#picker fieldset input:checked");
+    const hasImages = document.querySelector("#formats input:checked");
     missing.textContent = hasImages ? "未选常规图像，不能打开本手册的两张 PNG 样图。" :
       "尚未选择解码格式。可以安装，但要先加装图像组件才能看图。";
   };
