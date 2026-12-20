@@ -2,8 +2,9 @@
 import argparse
 from collections import defaultdict
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import io
 import json
 import math
 from pathlib import Path
@@ -18,12 +19,20 @@ from record_modules import decode, digest, read, require, verified_build
 from record_ui import session, events_for
 
 
-def read_host_samples(path):
+def host_time(value):
+    require(isinstance(value, str)
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                             r"(?:\.[0-9]{1,7})?(?:Z|\+00:00)", value), "expected UTC sample")
+    return datetime.fromisoformat(value)
+
+
+def read_host_samples(path, config):
     """Validate every sample before either reader selects counters for its report."""
     integers = ("Load", "FreeMB", "FreeCommitMB", "VMBytes")
     expected = {"UTC", "CPUSeconds", "SpaceE", *integers}
     try:
-        with (path/"host.csv").open(encoding="utf-8-sig", newline="") as stream:
+        raw = regular_bytes(path/"host.csv", allow_empty=True)
+        with io.StringIO(raw.decode("utf-8-sig"), newline="") as stream:
             reader = csv.reader(stream, strict=True)
             header = next(reader, [])
             require(header.count("SpaceE") == 1, "missing or duplicate disk column")
@@ -41,9 +50,9 @@ def read_host_samples(path):
                 and int(row["Load"]) <= 100 and int(row["VMBytes"]) > 0, "invalid host counters")
         require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", row["CPUSeconds"]), "invalid VM CPU time")
         cpu.append(Decimal(row["CPUSeconds"]))
-        require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
-                             r"(?:\.[0-9]{1,7})?(?:Z|\+00:00)", row["UTC"]), "expected UTC sample")
-        times.append(datetime.fromisoformat(row["UTC"]).timestamp())
+        times.append(host_time(row["UTC"]).timestamp())
+    if "seat" in config:
+        require(host_time(config["utc"]) <= host_time(rows[0]["UTC"]), "sample predates monitor")
     require(cpu[-1] > cpu[0] and all(b >= a for a, b in zip(cpu, cpu[1:])), "inconsistent VM CPU time")
     return rows, minimum, times
 
@@ -231,6 +240,14 @@ def host_config(path):
             and type(cfg["pid"]) is int and cfg["pid"] > 0 and cfg.get("probe", False) is False
             and ("seat" not in cfg or "probe" in cfg),
             "expected the dedicated measurement VM, not a sampler probe")
+    if {"seat", "probe", "startedUtc", "startedFileTime"}.intersection(cfg):
+        require(all(isinstance(cfg.get(k), str) and cfg[k].strip() for k in ("seat", "tag", "startedFileTime"))
+                and re.fullmatch("[1-9][0-9]{0,18}", cfg["startedFileTime"]), "missing host launch identity")
+        start = host_time(cfg.get("startedUtc"))
+        # FILETIME stores 100 ns ticks. The monitor prints the same time truncated to microseconds.
+        elapsed = start-datetime(1601, 1, 1, tzinfo=timezone.utc)
+        require(elapsed // timedelta(microseconds=1) == int(cfg["startedFileTime"]) // 10
+                and start <= host_time(cfg.get("utc")), "host process and monitor start times")
     return cfg
 
 
@@ -269,7 +286,7 @@ def guest_window(path, setup, sample_hash, start, end, large_hash=None):
     if ("cpu_source" not in setup and not {"seat", "probe", "startedUtc", "startedFileTime"}.intersection(cfg)
             and not post.exists() and not post.is_symlink()
             and not any(large in line for line in before[0])):
-        return
+        return cfg
     require("seat" in cfg and isinstance(cfg["seat"], str) and cfg["seat"].strip(), "missing measurement seat")
     require(post.is_file(), "missing final guest inspection")
     after = guest_checks(path, setup, sample_hash, "guest-after.txt")
@@ -281,6 +298,15 @@ def guest_window(path, setup, sample_hash, start, end, large_hash=None):
         # Disk usage and the observation times can change. The kernel, installed
         # packages, measured tools and both named sets of images must not.
         require(boot == 3 and lines[packages-1] == setup["source"], "guest inspection order")
+        storage = [line.split() for line in lines[boot+3:packages-1]]
+        require(len(storage) >= 4 and storage[0] == "Filesystem Size Used Avail Use% Mounted on".split()
+                and len(storage[1]) == 6 and re.fullmatch(r"/dev/sda(?:[1-9][0-9]*)?", storage[1][0])
+                and storage[1][-1] == "/" and storage[2] == ["NAME", "ROTA", "SIZE"]
+                and all(len(row) == 3 for row in storage[3:]), "guest disk inventory")
+        system = [row for row in storage[3:] if row[0] == "sda"]
+        require(len(system) == 1 and system[0][1] == "0"
+                and ("disk" not in setup or storage[2:] == [s.split() for s in setup["disk"].splitlines()]),
+                "guest system disk differs from benchmark")
         offset = packages+len(NAMES)
         versions = lines[offset:offset+6]
         require([v.partition(" ")[0] for v in versions] == ["sway", "gtk4", "imv", "grim", "wtype", "python-pillow"]
@@ -291,19 +317,20 @@ def guest_window(path, setup, sample_hash, start, end, large_hash=None):
                 and re.fullmatch("[0-9a-f]{64}  "+re.escape(large), lines[-2])
                 and [line for line in lines if large in line] == [lines[-2]]
                 and (large_hash is None or lines[-2] == large_hash+"  "+large), "guest large manifest")
-        return lines[boot-2], lines[packages:-1]
+        return lines[boot-2], storage[1][:2], storage[2:], lines[packages:-1]
 
     require(identity(*before) == identity(*after), "guest installation or inputs changed")
     # date -u has whole-second resolution. Accept a check in the same second.
     first, last = before[0], after[0]
     require(timestamp(first[0]) <= timestamp(first[-1]) <= start < end
             and math.floor(end) <= timestamp(last[0]) <= timestamp(last[-1]), "guest inspection window")
+    return cfg
 
 
 def host(path, env, finish):
     require(isinstance(env.get("kernel"), str) and env["kernel"].strip(), "missing measured kernel")
-    guest_window(path, env, env["manifest"], env["utc_ns"]/1e9, finish/1e9)
-    rows, _, times = read_host_samples(path)
+    config = guest_window(path, env, env["manifest"], env["utc_ns"]/1e9, finish/1e9)
+    rows, _, times = read_host_samples(path, config)
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 < finish/1e9 <= times[-1]
             and all(0 < b-a <= 20 for a, b in zip(times, times[1:])), "host coverage")
     return stats(int(r["Load"]) for r in rows)

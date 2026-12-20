@@ -199,16 +199,77 @@ class HostReceipts(unittest.TestCase):
 
     def paired_inspections(self):
         config = self.folder/"host.json"
-        config.write_text(json.dumps(json.loads(config.read_text()) | dict(seat="seat-1", probe=False)))
+        config.write_text(json.dumps(json.loads(config.read_text()) | self.launch()))
         versions = ["sway 1:1.12-4", "gtk4 1:4.24.2-1", "imv 5.0.1-3", "grim 1.5.0-2", "wtype 0.4-2"]
         self.setup["versions"] = versions.copy()
+        self.setup["disk"] = "NAME ROTA SIZE\nsda     0  10G\nsr0     1 366K\n"
         large = "a"*64+"  fixtures/large01/manifest.json"
         for name, time, percent in [("guest.txt", "00:00:00", 48), ("guest-after.txt", "08:00:01", 49)]:
             stamp = f"Thu Jan  1 {time} UTC 1970"
             rows = self.guest.splitlines()
-            lines = [stamp, *rows[:5], f"/dev/sda3 9.8G 4.7G 4.7G {percent}% /", rows[5],
+            lines = [stamp, *rows[:5], "Filesystem Size Used Avail Use% Mounted on",
+                     f"/dev/sda3 9.8G 4.7G 4.7G {percent}% /", *self.setup["disk"].splitlines(), rows[5],
                      *self.checks, *versions, "python-pillow 13.0.0-1", rows[6], large, stamp]
             (self.folder/name).write_text("\n".join(lines)+"\n")
+
+    @staticmethod
+    def launch():
+        # The sampler prints microseconds. Keep the extra 100 ns digit in FILETIME.
+        return dict(seat="seat-1", tag="run-1", probe=False, startedFileTime="116444735990000007",
+                    startedUtc="1969-12-31T23:59:59.000000Z", utc="1969-12-31T23:59:59.999999Z")
+
+    def test_samples_must_follow_the_named_launch_and_monitor_start(self):
+        self.paired_inspections()
+        target = self.folder/"host.json"
+        original = json.loads(target.read_text())
+        for soak in (False, True):
+            self.write_samples(soak)
+            target.write_text(json.dumps(original))
+            self.review(soak)
+            for name in self.launch():
+                with self.subTest(soak=soak, missing=name), self.assertRaises(ValueError):
+                    target.write_text(json.dumps({k: v for k, v in original.items() if k != name}))
+                    self.review(soak)
+            for change in (dict(startedFileTime="116444735990000010"), dict(startedFileTime=123),
+                           dict(startedUtc="1969-12-31T23:59:59"), dict(seat="  "), dict(tag=""),
+                           dict(tag=1), dict(utc="1969-12-31T23:59:58Z"), dict(utc="1970-01-01T00:00:00.000001Z")):
+                with self.subTest(soak=soak, change=change), self.assertRaises(ValueError):
+                    target.write_text(json.dumps(original | change))
+                    self.review(soak)
+
+    def test_guest_system_disk_matches_the_measured_nonrotating_device(self):
+        self.paired_inspections()
+        pre, post = (self.folder/name for name in ("guest.txt", "guest-after.txt"))
+        first, last = pre.read_text(), post.read_text()
+        for soak in (False, True):
+            self.write_samples(soak)
+            for old, new in (("sda     0", "sda     1"), ("/dev/sda3", "/dev/sdb3"),
+                             ("10G", "11G"), ("NAME ROTA SIZE", "NAME ROTA SIZE\nsda     0  10G")):
+                with self.subTest(soak=soak, change=new), self.assertRaises(ValueError):
+                    post.write_text(last.replace(old, new))
+                    self.review(soak)
+            # Agreement between the two inventories cannot override the measured device.
+            pre.write_text(first.replace("10G", "11G"))
+            post.write_text(last.replace("10G", "11G"))
+            with self.assertRaises(ValueError):
+                self.review(soak)
+            pre.write_text(first)
+            post.write_text(last)
+
+    def test_csv_must_be_a_private_regular_file(self):
+        for soak in (False, True):
+            self.write_samples(soak)
+            samples = self.folder/"host.csv"
+            other = self.folder/f"copy-{soak}.csv"
+            samples.rename(other)
+            samples.symlink_to(other.name)
+            with self.assertRaises(ValueError):
+                self.review(soak)
+            samples.unlink()
+            samples.hardlink_to(other)
+            with self.assertRaises(ValueError):
+                self.review(soak)
+            samples.unlink()
 
     def test_post_run_guest_inspection_cannot_change_the_measured_installation(self):
         self.paired_inspections()
@@ -250,7 +311,8 @@ class HostReceipts(unittest.TestCase):
         self.write_samples(False)
         config = self.folder/"host.json"
         old = json.loads(config.read_text())
-        config.write_text(json.dumps({k: v for k, v in old.items() if k not in ("seat", "probe")}))
+        config.write_text(json.dumps({k: v for k, v in old.items()
+                                      if k not in ("seat", "probe", "startedUtc", "startedFileTime")}))
         (self.folder/"guest-after.txt").unlink()
         with self.assertRaises(ValueError):
             self.review(False)
@@ -291,8 +353,7 @@ class HostReceipts(unittest.TestCase):
         start = self.folder/"host.json"
         soak = self.folder/"soak"
         soak.mkdir()
-        config = json.loads(start.read_text()) | dict(tag="run-1", seat="seat-1", probe=False,
-                                                     startedFileTime="123", startedUtc="2026-12-17T01:00:00Z")
+        config = json.loads(start.read_text()) | self.launch()
         start.write_text(json.dumps(config))
         target = soak/"host.json"
         setup = self.setup | dict(package="sky-gallery 0.1.0-34", processors=4)

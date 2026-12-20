@@ -253,8 +253,8 @@ def driver(log, setup, names, result):
 
 
 def host_samples(path, start, end, setup, sample_hash, large_hash=None):
-    guest_window(path, setup, sample_hash, start, end, large_hash)
-    samples, free_disk_min, times = read_host_samples(path)
+    config = guest_window(path, setup, sample_hash, start, end, large_hash)
+    samples, free_disk_min, times = read_host_samples(path, config)
     require(len(samples) >= 480 and times[0] <= start and times[-1] >= end
             and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:])),
             "host monitoring span")
@@ -318,7 +318,7 @@ def collect(root, build, run, bench):
     start, end = driver(driver_log, setup, names, result)
     # large_photos.py writes this exact object with two-space indentation.
     large_hash = hashlib.sha256(json.dumps(inputs["large"], indent=2).encode()).hexdigest()
-    measured = setup | {key: env[key] for key in ("kernel", "versions", "cpu_source") if key in env}
+    measured = setup | {key: env[key] for key in ("kernel", "versions", "cpu_source", "disk") if key in env}
     extra["host"] = host_samples(monitor, start, end, measured, sample_hash, large_hash)
     return ref, name, result | extra
 
