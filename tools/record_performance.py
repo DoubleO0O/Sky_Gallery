@@ -3,6 +3,7 @@ import argparse
 from collections import defaultdict
 import csv
 from datetime import datetime
+from decimal import Decimal
 import json
 import math
 from pathlib import Path
@@ -18,16 +19,33 @@ from record_ui import session, events_for
 
 
 def read_host_samples(path):
-    """Apply the same free-space reserve to both benchmark and soak samples."""
-    with (path/"host.csv").open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        require((reader.fieldnames or []).count("SpaceE") == 1, "missing or duplicate disk column")
-        rows = list(reader)
-    require(rows and all(re.fullmatch("[0-9]+", r["SpaceE"] or "") for r in rows),
+    """Validate every sample before either reader selects counters for its report."""
+    integers = ("Load", "FreeMB", "FreeCommitMB", "VMBytes")
+    expected = {"UTC", "CPUSeconds", "SpaceE", *integers}
+    try:
+        with (path/"host.csv").open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream, strict=True)
+            header = next(reader, [])
+            require(header.count("SpaceE") == 1, "missing or duplicate disk column")
+            rows = [dict(zip(header, cells, strict=True)) for cells in reader]
+    except csv.Error as error:
+        raise ValueError("malformed host CSV") from error
+    require(rows and all(re.fullmatch("[0-9]+", r["SpaceE"]) for r in rows),
             "missing or invalid disk sample")
+    require(len(header) == len(expected) and set(header) == expected, "unexpected host columns")
     minimum = min(int(r["SpaceE"]) for r in rows)
     require(minimum >= 15 * 2**30, "host disk reserve below 15 GiB")
-    return rows, minimum
+    times, cpu = [], []
+    for row in rows:
+        require(all(re.fullmatch("[0-9]+", row[k]) for k in integers)
+                and int(row["Load"]) <= 100 and int(row["VMBytes"]) > 0, "invalid host counters")
+        require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", row["CPUSeconds"]), "invalid VM CPU time")
+        cpu.append(Decimal(row["CPUSeconds"]))
+        require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                             r"(?:\.[0-9]{1,7})?(?:Z|\+00:00)", row["UTC"]), "expected UTC sample")
+        times.append(datetime.fromisoformat(row["UTC"]).timestamp())
+    require(cpu[-1] > cpu[0] and all(b >= a for a, b in zip(cpu, cpu[1:])), "inconsistent VM CPU time")
+    return rows, minimum, times
 
 
 def stats(values):
@@ -166,12 +184,9 @@ def host(path, env, finish):
             and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest,
             "guest and package inspection")
     package_checks(guest.splitlines())
-    rows, _ = read_host_samples(path)
-    times = [datetime.fromisoformat(r["UTC"]).timestamp() for r in rows]
+    rows, _, times = read_host_samples(path)
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 and times[-1]+10 >= finish/1e9
-            and all(0 < b-a <= 20 for a, b in zip(times, times[1:]))
-            and all(0 <= int(r["Load"]) <= 100 and int(r["VMBytes"]) > 0 for r in rows)
-            and float(rows[-1]["CPUSeconds"]) > float(rows[0]["CPUSeconds"]), "host coverage")
+            and all(0 < b-a <= 20 for a, b in zip(times, times[1:])), "host coverage")
     return stats(int(r["Load"]) for r in rows)
 
 

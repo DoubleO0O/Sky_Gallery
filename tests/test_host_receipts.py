@@ -84,6 +84,51 @@ class HostReceipts(unittest.TestCase):
                 self.write_samples(soak, gap=True)
                 self.review(soak)
 
+    def test_rejects_incomplete_or_ambiguous_host_counters_in_both_runs(self):
+        target = self.folder/"host.csv"
+        for soak in (False, True):
+            self.write_samples(soak)
+            original = target.read_text(encoding="utf-8-sig").splitlines()
+            for field, value in (("FreeMB", ""), ("FreeMB", "-1"), ("FreeCommitMB", "-1"),
+                                 ("Load", "101"), ("VMBytes", "0"), ("CPUSeconds", "0.5"),
+                                 ("CPUSeconds", "NaN"), ("CPUSeconds", "inf"),
+                                 ("UTC", "1970-01-01T00:00:10")):
+                with self.subTest(soak=soak, field=field, value=value), self.assertRaises(ValueError):
+                    lines = original.copy()
+                    row = lines[3].split(",")
+                    row[original[0].split(",").index(field)] = value
+                    lines[3] = ",".join(row)
+                    target.write_text("\n".join(lines)+"\n")
+                    self.review(soak)
+            for kind in ("duplicate", "extra", "blank", "missing", "malformed"):
+                with self.subTest(soak=soak, kind=kind), self.assertRaises(ValueError):
+                    lines = original.copy()
+                    if kind == "duplicate":
+                        lines = ["Load,"+lines[0], *("123,"+line for line in lines[1:])]
+                    elif kind == "extra":
+                        lines[2] += ",ignored"
+                    elif kind == "blank":
+                        lines.insert(1, "")
+                    elif kind == "malformed":
+                        lines[-1] = '"'+lines[-1]
+                    else:
+                        lines = [line.replace(",FreeMB,", ",") if i == 0 else line.replace(",4000,", ",")
+                                 for i, line in enumerate(lines)]
+                    target.write_text("\n".join(lines)+"\n")
+                    self.review(soak)
+
+    def test_accepts_utc_fractional_seconds_and_stationary_cpu_between_samples(self):
+        for soak in (False, True):
+            self.write_samples(soak)
+            target = self.folder/"host.csv"
+            lines = target.read_text(encoding="utf-8-sig").replace("+00:00", ".0000000Z").splitlines()
+            for i in (2, 3):
+                row = lines[i].split(",")
+                row[5] = "4.1234567"
+                lines[i] = ",".join(row)
+            target.write_text("\n".join(lines)+"\n")
+            self.review(soak)
+
     def test_guest_requires_each_package_once_in_one_clean_block(self):
         checks = self.checks
         for soak in (False, True):

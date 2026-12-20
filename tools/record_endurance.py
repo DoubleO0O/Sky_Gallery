@@ -239,13 +239,10 @@ def host_samples(path, start, end, setup, sample_hash):
             and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608,
             "dedicated guest and installed files")
     package_checks(guest.splitlines())
-    samples, free_disk_min = read_host_samples(path)
-    times = [datetime.fromisoformat(s["UTC"]).timestamp() for s in samples]
+    samples, free_disk_min, times = read_host_samples(path)
     require(len(samples) >= 480 and times[0] <= start+30 and times[-1] >= end-30
-            and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:]))
-            and all(0 <= int(s["Load"]) <= 100 and int(s["VMBytes"]) > 0 for s in samples)
-            and all(float(b["CPUSeconds"]) >= float(a["CPUSeconds"]) for a, b in zip(samples, samples[1:]))
-            and float(samples[-1]["CPUSeconds"]) > float(samples[0]["CPUSeconds"]), "host monitoring span")
+            and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:])),
+            "host monitoring span")
     return dict(samples=len(samples), cpu=stats(int(s["Load"]) for s in samples),
                 free_disk_min=free_disk_min,
                 free_commit_min=min(int(s["FreeCommitMB"]) for s in samples),
