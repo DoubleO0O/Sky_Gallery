@@ -224,14 +224,18 @@ class Catalog:
                         # SELECT may hold a read lock during that update.
                         self._state(path, "changed")
                         raise CatalogError("LIB-VOLUME")
-                    boundaries, excluded = {}, set()
+                    boundaries, excluded, covered = {}, set(), {}
                     for row in db.execute("SELECT * FROM roots"):
                         other = Path(local_path(row["path"]))
+                        if path in other.parents:
+                            # The child can be offline or replaced by a file,
+                            # even if this scan only visits direct entries.
+                            excluded.add(other.relative_to(path))
+                        if root is None and other in path.parents and (row["recursive"] or other == path.parent):
+                            covered[row["id"]] = os.fsencode(path.relative_to(other))
                         if ((recursive and path in other.parents) or
                                 (row["recursive"] and other in path.parents)):
                             child = path in other.parents
-                            if child:
-                                excluded.add(other.relative_to(path))
                             # Once registered, keep the child outside the parent
                             # even when it is offline or another tree appears.
                             if not root or (child and not root["recursive"]):
@@ -259,13 +263,13 @@ class Catalog:
                     for other, expected in boundaries.items():
                         require_separate_root(again, other, expected)
                 folder = self.reconcile(root, old, records, recursive, videos, cancel, bound,
-                                        path=path, token=token, selection=selection)
+                                        path=path, token=token, selection=selection, covered=covered)
             return Report(folder, len(records), reused, errors)
         except OSError:
             self._state(path, "offline")
             raise CatalogError("LIB-OFFLINE") from None
 
-    def reconcile(self, root, old, records, recursive, videos, cancel, bound, *, path, token, selection):
+    def reconcile(self, root, old, records, recursive, videos, cancel, bound, *, path, token, selection, covered):
         by_path, by_object = defaultdict(list), defaultdict(list)
         for row in old:
             by_path[row["rel"]].append(row)
@@ -284,6 +288,16 @@ class Catalog:
                 db.execute("INSERT INTO roots(path,token,state) VALUES(?,?,'recheck')",
                            (stored_path(path), token))
                 root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
+                # A mount may cover photos already listed by a parent. Retire
+                # only that exact pathname and its descendants, in the same
+                # transaction. Byte comparison handles both TEXT and BLOB names.
+                for parent, rel in covered.items():
+                    check(cancel)
+                    retired = db.execute("""UPDATE pictures SET present=0 WHERE folder=? AND present=1 AND
+                                         (CAST(rel AS BLOB)=? OR substr(CAST(rel AS BLOB),1,?)=?)""",
+                                         (parent, rel, len(rel)+1, rel+b"/"))
+                    if retired.rowcount:
+                        db.execute("UPDATE roots SET generation=generation+1 WHERE id=?", (parent,))
             changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?,token=?
                                     WHERE id=? AND generation=? AND token=?""",
                                  (int(recursive), int(videos), token, root["id"], root["generation"], root["token"]))

@@ -476,6 +476,64 @@ os._exit(77)
         self.assertEqual(self.scan(recursive=True).indexed, 1)
         self.assertEqual([row.path for row in self.catalog.query()], [self.path])
 
+    def test_registering_volume_over_local_photos_retires_only_the_covered_parent_entries(self):
+        child = self.root/"照片%_"
+        sibling = self.root/"照片%_旧"
+        child.mkdir()
+        sibling.mkdir()
+        original = child/"首张.png"
+        special = child/os.fsdecode(b"other-\xff.png")
+        untouched = sibling/"未遮挡.png"
+        for i, p in enumerate((original, special, untouched)):
+            photo(p, shade=i)
+        self.scan(recursive=True)
+        old = {v.path: v.id for v in self.catalog.query()}
+        self.catalog.mark(old[original], favorite=True, rating=4)
+        child.rename(self.base/"covered")
+        child.mkdir()
+        photo(original)
+        with patch("gallery.catalog.require_separate_root"):
+            result = self.catalog.scan(child, choices(1))
+        self.assertEqual(result.indexed, 1)
+        current = self.catalog.query()
+        self.assertCountEqual([r.path for r in current], [original, self.path, untouched])
+        replacement, = [r for r in current if r.path == original]
+        self.assertNotEqual(replacement.id, old[original])
+        self.assertFalse(replacement.favorite)
+        retained = {v.id: v for v in self.catalog.query(include_offline=True)}
+        self.assertFalse(retained[old[original]].available)
+        self.assertFalse(retained[old[special]].available)
+        self.assertTrue(retained[old[untouched]].available)
+        self.assertEqual((retained[old[original]].favorite, retained[old[original]].rating), (True, 4))
+
+    def test_failed_child_registration_restores_parent_index_and_generation(self):
+        child = self.root/"child"
+        child.mkdir()
+        photo(child/"sample.png")
+        self.scan(recursive=True)
+        before = self.catalog.roots(), self.catalog.query()
+        with self.catalog.connect() as db:
+            db.execute("""CREATE TRIGGER reject_child BEFORE INSERT ON pictures WHEN NEW.folder=2
+                          BEGIN SELECT RAISE(ABORT,'test'); END""")
+        with patch("gallery.catalog.require_separate_root"), self.assertRaisesRegex(CatalogError, "LIB-DATABASE"):
+            self.catalog.scan(child, choices(1))
+        self.assertEqual((self.catalog.roots(), self.catalog.query()), before)
+
+    def test_direct_photo_replaced_by_subdirectory_cannot_belong_to_both_scopes(self):
+        self.scan()
+        old, = self.catalog.query()
+        self.path.rename(self.base/"prior")
+        self.path.mkdir()
+        photo(self.path/"nested.png")
+        self.catalog.scan(self.path, choices(1))
+        self.assertEqual([r.path for r in self.catalog.query()], [self.path/"nested.png"])
+        self.path.rename(self.base/"moved")
+        photo(self.path)
+        self.catalog.probe()
+        self.assertEqual(self.scan().indexed, 0)
+        self.assertFalse(self.catalog.query())
+        self.assertIn(old.id, [r.id for r in self.catalog.query(include_offline=True)])
+
     def test_replaced_first_root_reports_volume_change_with_multiple_roots(self):
         self.scan()
         second = self.base/"另一个目录"
