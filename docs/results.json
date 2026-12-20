@@ -36,638 +36,638 @@
     "待同批连续八小时、Harbor、Mirror 与 Sky Linux 必测齐备后重审，禁止稳定版放行"
   ],
   "F0-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "安装说明列出核心 11 项依赖、首次看图步骤、授权要求和 12 个可复制的组件包名 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "安装说明列出核心 11 项依赖、首次看图步骤、授权要求和 12 个可复制的组件包名 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "空格式警告可关闭，保留原选择 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "空格式警告可关闭，保留原选择 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "逐次切换并核对五级集合 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "逐次切换并核对五级集合 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "按名称搜索多页 TIFF，仅显示多页项 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "按名称搜索多页 TIFF，仅显示多页项 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "输入 .jp2 仅显示相应格式 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "输入 .jp2 仅显示相应格式 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "保存常规等级后再次探测，12 个已装组件和版本不变 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "保存常规等级后再次探测，12 个已装组件和版本不变 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "仅 PNG 与 PNG 加 JPEG 共用同一常规组件，系统计划仅计一次 266 字节 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "仅 PNG 与 PNG 加 JPEG 共用同一常规组件，系统计划仅计一次 266 字节 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "停用 JPEG 出现提示，重新打开 PNG 并核对中心色 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "停用 JPEG 出现提示，重新打开 PNG 并核对中心色 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "关闭四个功能再选全部，四项均保持关闭 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "关闭四个功能再选全部，四项均保持关闭 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "逐一切换专业信息、图库、编辑及视频，核对其他功能与格式未变 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "逐一切换专业信息、图库、编辑及视频，核对其他功能与格式未变 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-01-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · JPEG，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · JPEG，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-01-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-01-2-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · JPEG，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-01-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · JPEG，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-01-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-01-2-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-01-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-01-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-02-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · PNG，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · PNG，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-02-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-03-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · BMP，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · BMP，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-03-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-04-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · GIF，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · GIF，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-04-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-05-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · GIF，像素、方向与透明度符合清单，100/200/300 ms，播放 3 次 · matrix-real-34a/results.json#F1-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · GIF，像素、方向与透明度符合清单，100/200/300 ms，播放 3 次 · matrix-real-35a/results.json#F1-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-05-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-06-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · WEBP，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · WEBP，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-06-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-07-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "32×32，Pillow · ICO，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "32×32，Pillow · ICO，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-07-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-08-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · TIFF，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-08-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · TIFF，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-08-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-08-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-08-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-08-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-08-2-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · TIFF，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F1-08-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · TIFF，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F1-08-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F1-08-2-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F1-08-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F1-08-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-01-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · AVIF，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F2-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · AVIF，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F2-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-01-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-02-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，libheif，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F2-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，libheif，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F2-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-02-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-03-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，libheif，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F2-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，libheif，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F2-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-03-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-04-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，libjxl，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F2-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，libjxl，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F2-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-04-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-05-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · PNG，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-34a/results.json#F2-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · PNG，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-35a/results.json#F2-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-05-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-05-2-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · PNG，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-34a/results.json#F2-05-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · PNG，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-35a/results.json#F2-05-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-05-2-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-05-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-05-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-06-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · WEBP，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-34a/results.json#F2-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · WEBP，像素、方向与透明度符合清单，100/200/300 ms，播放 2 次 · matrix-real-35a/results.json#F2-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-06-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-07-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · AVIF，像素、方向与透明度符合清单，100/200/300 ms，播放 3 次 · matrix-real-34a/results.json#F2-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · AVIF，像素、方向与透明度符合清单，100/200/300 ms，播放 3 次 · matrix-real-35a/results.json#F2-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F2-07-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F2-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F2-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-01-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "3474×2314，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.980、1.000 · matrix-real-34a/results.json#F3-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "3474×2314，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.980、1.000 · matrix-real-35a/results.json#F3-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-01-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-02-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "3407×2271，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.994、1.000 · matrix-real-34a/results.json#F3-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "3407×2271，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.994、1.000 · matrix-real-35a/results.json#F3-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-02-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-03-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "2482×1648，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.997、1.000 · matrix-real-34a/results.json#F3-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "2482×1648，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.997、1.000 · matrix-real-35a/results.json#F3-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-03-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-04-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "2784×1872，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.992、1.000 · matrix-real-34a/results.json#F3-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "2784×1872，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.992、1.000 · matrix-real-35a/results.json#F3-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-04-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-05-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "4952×3288，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.975、1.000 · matrix-real-34a/results.json#F3-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "4952×3288，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.975、1.000 · matrix-real-35a/results.json#F3-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-05-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-06-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "2088×1552，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.960、1.000 · matrix-real-34a/results.json#F3-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "2088×1552，LibRaw 实际显影，像素、方向与透明度符合清单，实解与内嵌预览相关系数 0.960、1.000 · matrix-real-35a/results.json#F3-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-06-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-07-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，文档合成图，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-34a/results.json#F3-07-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，文档合成图，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-35a/results.json#F3-07-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-07-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-08-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，文档合成图，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-34a/results.json#F3-08-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，文档合成图，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-35a/results.json#F3-08-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-08-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-08-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-08-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-09-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，XCF 图层合成，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-34a/results.json#F3-09-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，XCF 图层合成，像素、方向与透明度符合清单，缺少可渲染内容时 SG-DECODE，下一张可读 · matrix-real-35a/results.json#F3-09-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-09-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-09-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-09-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-10-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，KRA 合成预览，像素、方向与透明度符合清单，缺少可渲染内容时 SG-PREVIEW，下一张可读 · matrix-real-34a/results.json#F3-10-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，KRA 合成预览，像素、方向与透明度符合清单，缺少可渲染内容时 SG-PREVIEW，下一张可读 · matrix-real-35a/results.json#F3-10-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-10-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-10-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-10-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-11-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，librsvg，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F3-11-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，librsvg，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F3-11-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-11-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-EXTERNAL，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-11-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-EXTERNAL，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-11-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-12-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，librsvg，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F3-12-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，librsvg，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F3-12-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-12-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-12-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-12-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-13-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Ghostscript · EPS，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F3-13-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Ghostscript · EPS，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F3-13-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-13-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-13-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-13-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-14-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，SDR 映射 · arctan，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F3-14-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，SDR 映射 · arctan，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F3-14-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-14-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-14-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-14-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-15-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，SDR 映射 · arctan，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F3-15-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，SDR 映射 · arctan，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F3-15-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F3-15-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F3-15-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-MISMATCH，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F3-15-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-01-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · DDS，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · DDS，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-01-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-02-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · TGA，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · TGA，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-02-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-03-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · QOI，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · QOI，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-03-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-LIMIT，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-LIMIT，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-04-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · PCX，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · PCX，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-04-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-05-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · JPEG2000，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · JPEG2000，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-05-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-06-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Poppler · 72 dpi，像素、方向与透明度符合清单 · matrix-real-34a/results.json#F4-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Poppler · 72 dpi，像素、方向与透明度符合清单 · matrix-real-35a/results.json#F4-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-06-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-06-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-06-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-07-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · TIFF，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-34a/results.json#F4-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · TIFF，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-35a/results.json#F4-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-07-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-07-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-07-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-07-2-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Pillow · TIFF，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-34a/results.json#F4-07-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Pillow · TIFF，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-35a/results.json#F4-07-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-07-2-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-07-2",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-07-2",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-08-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，Poppler · 72 dpi，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-34a/results.json#F4-08-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，Poppler · 72 dpi，像素、方向与透明度符合清单，首中末页顺序正确 · matrix-real-35a/results.json#F4-08-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F4-08-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F4-08-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F4-08-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-01-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-34a/results.json#F5-01-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-35a/results.json#F5-01-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-01-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F5-01-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F5-01-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-02-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-34a/results.json#F5-02-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-35a/results.json#F5-02-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-02-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F5-02-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F5-02-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-03-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-34a/results.json#F5-03-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-35a/results.json#F5-03-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-03-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F5-03-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F5-03-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-04-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-34a/results.json#F5-04-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-35a/results.json#F5-04-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-04-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F5-04-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F5-04-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-05-1-V": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-34a/results.json#F5-05-1、edges-real-34a/edges.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "96×64，归档只读条目，像素、方向与透明度符合清单，三项往返，目录无写入 · matrix-real-35a/results.json#F5-05-1、edges-real-35a/edges.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F5-05-1-X": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-34a/results.json#F5-05-1",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SG-DECODE，随后 PNG 中心 RGBA 41/134/211/255，输入摘要不变 · matrix-real-35a/results.json#F5-05-1",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -828,8 +828,8 @@
     "独立 KMS，分别核对合成器和客户端的退出状态，详见报告"
   ],
   "I3-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "无 Mirror 的独立 Sway 桌面正常打开、显示并切换窗口 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "无 Mirror 的独立 Sway 桌面正常打开、显示并切换窗口 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -888,38 +888,38 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "M1-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "本地普通用户通过 Polkit 执行卸装 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "本地普通用户通过 Polkit 执行卸装 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实装助手十次拒绝无效 ID、动作或参数，均返回 M-INPUT，助手和包清单未变 · external-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实装助手十次拒绝无效 ID、动作或参数，均返回 M-INPUT，助手和包清单未变 · external-real-35a/journey/events.json",
     "通过",
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
   "M1-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "签名仓下载、安装和功能验证，两样本可读 · tx-34a/M3-03/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "签名仓下载、安装和功能验证，两样本可读 · tx-35a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-34.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-35.log",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "外部移除再装回 extra，面板从未安装恢复启用，保留格式选择，两个模块验图通过 · external-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "外部移除再装回 extra，面板从未安装恢复启用，保留格式选择，两个模块验图通过 · external-real-35a/journey/events.json",
     "通过",
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
@@ -930,68 +930,68 @@
     "缺少 Sky Linux 候选及发行版核准矩阵，未验发行版事务"
   ],
   "M2-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "仅核心且用户配置为空，实际首次探测常规图像为未安装并显示安装按钮 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "仅核心且用户配置为空，实际首次探测常规图像为未安装并显示安装按钮 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "M2-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "下载中显示进度，HTTP 503 在连接阶段标为下载中 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "下载中显示进度，HTTP 503 在连接阶段标为下载中 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "已观察到下载后和系统提交前的两次校验 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "已观察到下载后和系统提交前的两次校验 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "安装中取消按钮隐藏，显示安全停止点 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "安装中取消按钮隐藏，显示安全停止点 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-34a/M4-18/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-35a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "核心被替换时显示需重启，禁止继续变更组件 · system-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "核心被替换时显示需重启，禁止继续变更组件 · system-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "安装请求复用同一任务，取消后未安装 · system-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "安装请求复用同一任务，取消后未安装 · system-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1002,8 +1002,8 @@
     "核对三个不同的启动标识和中断阶段"
   ],
   "M2-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-34a/system.txt",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-35a/system.txt",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1020,170 +1020,170 @@
     "常规图像单独移除再恢复，未安装时有明确提示"
   ],
   "M3-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际传输时显示当前量、总量、速度与剩余量，两次暂停后进度稳定 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际传输时显示当前量、总量、速度与剩余量，两次暂停后进度稳定 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-34a/M3-03/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-35a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-34a/M3-04/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-35a/M3-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "暂停后取消，M-CANCEL 读回，旧包未变，重新下载和验证通过 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "暂停后取消，M-CANCEL 读回，旧包未变，重新下载和验证通过 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "进入提交后取消无效，控件隐藏且明确说明安全停止点 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "进入提交后取消无效，控件隐藏且明确说明安全停止点 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "校验、授权、签名安装及两张图验证完成后报告成功，安装一次 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "校验、授权、签名安装及两张图验证完成后报告成功，安装一次 · transfer-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "首次安装验图失败，回退时取消授权，保留故障记录并说明残留，手动重试移除和重装通过 · rollback-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "首次安装验图失败，回退时取消授权，保留故障记录并说明残留，手动重试移除和重装通过 · rollback-real-35a/journey/events.json",
     "通过",
-    "仅在私有挂载中令探测失败，两次另行确认授权，未自动卸载依赖。另核 验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-34a/M4-18/result.json"
+    "仅在私有挂载中令探测失败，两次另行确认授权，未自动卸载依赖。另核 验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-35a/M4-18/result.json"
   ],
   "M4-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-01/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-01/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-02/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-02/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "下载中 M-SERVER HTTP 503 可复制，旧包可用，手动重试及最终两样本通过 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "下载中 M-SERVER HTTP 503 可复制，旧包可用，手动重试及最终两样本通过 · transfer-real-35a/journey/events.json",
     "通过",
-    "开发实装，最终候选重跑。另核 extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-03/result.json"
+    "开发实装，最终候选重跑。另核 extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-03/result.json"
   ],
   "M4-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 检查 M-SPACE，需 6027 B，可用 4096 B，差 1931 B，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-04/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 检查 M-SPACE，需 6028 B，可用 4096 B，差 1932 B，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 检查 M-CACHE，需 6027 B，可用 4096 B，差 1931 B，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-05/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 检查 M-CACHE，需 6028 B，可用 4096 B，差 1932 B，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-05/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-07/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-07/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-08/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-08/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-09/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-09/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-10/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-10/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-11/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-11/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-12/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-12/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "已暂停 M-CANCEL 可复制，原包未替换，续传和两样本验证通过 · transfer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "已暂停 M-CANCEL 可复制，原包未替换，续传和两样本验证通过 · transfer-real-35a/journey/events.json",
     "通过",
-    "开发实装，最终候选重跑。另核 extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-13/result.json"
+    "开发实装，最终候选重跑。另核 extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-13/result.json"
   ],
   "M4-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-14/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-14/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "客户端在安装中退出，系统正常完成一次提交，重启后核验成功，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-34a-15-desktop/journey/events.json",
-    "通过",
-    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-34a/M4-15/result.json"
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-35a/M4-15/result.json",
+    "未测",
+    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "下载中重启，未自动安装，手动续传偏移 2048，只安装一次，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-34a-16-desktop/journey/events.json",
-    "通过",
-    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-34a/M4-16/result.json"
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-35a/M4-16/result.json",
+    "未测",
+    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "系统提交后、程序验证前重启，重新核验成功，未重复安装，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-34a-17-desktop/journey/events.json",
-    "通过",
-    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-34a/M4-17/result.json"
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-35a/M4-17/result.json",
+    "未测",
+    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-18/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-19/result.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-35a/M4-19/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1266,16 +1266,16 @@
     "私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS"
   ],
   "PKG-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "独立 Arch 无已装 Gallery 或联动程序，2 项 Rust、549 项 Python 通过，核心源码和执行文件复核通过 · rebuild-real-34c/makepkg.log",
-    "通过",
-    "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选。另核 核心审核及 SHA-256 复核通过 · logs/pkg-audit-34.log"
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "核心审核及 SHA-256 复核通过 · logs/pkg-audit-35.log",
+    "未测",
+    "尚缺 rebuild 组 · 开发实装，最终候选重跑"
   ],
   "PKG-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "重新编译全部选装包，逐一核对组件清单与探测文件 · rebuild-real-34c/rebuild-audit.json",
-    "通过",
-    "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选。另核 12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-34.log"
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-35.log",
+    "未测",
+    "尚缺 rebuild 组 · 开发实装，最终候选重跑"
   ],
   "PKG-03": [
     "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
@@ -1284,10 +1284,10 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "PKG-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "空配置选择 JPEG、PNG 和图库，收藏及三星在独立进程保留 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "空配置选择 JPEG、PNG 和图库，收藏及三星在独立进程保留 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "PKG-05": [
     "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
@@ -1296,26 +1296,26 @@
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "PKG-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "整批升级 13 包，设置、数据库和两张原图摘要未变 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "整批升级 13 包，设置、数据库和两张原图摘要未变 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "PKG-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "整批回退 13 包，独立进程实图、收藏和三星正确 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "整批回退 13 包，独立进程实图、收藏和三星正确 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "PKG-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "移除后仅核心、补常规组件再重装全套，其他包版本及个人数据未变 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "移除后仅核心、补常规组件再重装全套，其他包版本及个人数据未变 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "PKG-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1350,32 +1350,32 @@
     "无互斥特性组合，如新增特性需重新审查"
   ],
   "SAFE-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "预览识别重名，执行时新冲突失败，另一项成功并复开，逐项核对 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "预览识别重名，执行时新冲突失败，另一项成功并复开，逐项核对 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1386,278 +1386,278 @@
     "来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设"
   ],
   "SAFE-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "核对独立桌面回收站中的原路径、删除日期、恢复信息和文件摘要 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "核对独立桌面回收站中的原路径、删除日期、恢复信息和文件摘要 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "回收站路径被占用，停止操作，原件及占位文件均未变 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "回收站路径被占用，停止操作，原件及占位文件均未变 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "输入和输出链接均被拒绝，无关图片未变 · store-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "输入和输出链接均被拒绝，无关图片未变 · store-real-35a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "1025 帧 GIF 被拒绝 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "1025 帧 GIF 被拒绝 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实装看门计时 22.022 秒，4 个进程全部退出，正常解码恢复 · boundary-real-34a/boundary.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实装看门计时 22.053 秒，4 个进程全部退出，正常解码恢复 · boundary-real-35a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-34a/boundary.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-35a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-21": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-34a/boundary.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-35a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-22": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际加密 ZIP 明确提示加密限制 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际加密 ZIP 明确提示加密限制 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-23": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-24": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "非 UTF-8 条目显示名称编码限制 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "非 UTF-8 条目显示名称编码限制 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-25": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-35a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-26": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "独立进程通过已开句柄写回，检出变化并交换回外部修改后的文件 · writer-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "独立进程通过已开句柄写回，检出变化并交换回外部修改后的文件 · writer-real-35a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-34a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-35a/journey/events.json"
   ],
   "SAFE-27": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "暂存名称被其他进程替换，原件、外部写入和旋转副本三份内容完整 · writer-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "暂存名称被其他进程替换，原件、外部写入和旋转副本三份内容完整 · writer-real-35a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-34a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-35a/journey/events.json"
   ],
   "SAFE-28": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "目标在复核期间被改写，冲突提示对应外部新图和完好的隐藏原件 · writer-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "目标在复核期间被改写，冲突提示对应外部新图和完好的隐藏原件 · writer-real-35a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-34a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-35a/journey/events.json"
   ],
   "SAFE-29": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "副本发布后同长度改写并恢复修改时间，拒绝报告成功，两份内容均已核对 · writer-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "副本发布后同长度改写并恢复修改时间，拒绝报告成功，两份内容均已核对 · writer-real-35a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-34a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-35a/journey/events.json"
   ],
   "SAFE-30": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "改名前换入的文件回到原名，冲突时保留占位者和两份图片，均拒绝成功 · move-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "改名前换入的文件回到原名，冲突时保留占位者和两份图片，均拒绝成功 · move-real-35a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-31": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "替换输出名、同步时写入、交换父目录均被检出，重新逐项核对字节及位置 · move-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "替换输出名、同步时写入、交换父目录均被检出，重新逐项核对字节及位置 · move-real-35a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-32": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "回收时换入的图像被退回，后来者占位时保留图像和完整回收记录，提示冲突 · move-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "回收时换入的图像被退回，后来者占位时保留图像和完整回收记录，提示冲突 · move-real-35a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-33": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "后台首次编辑保留未保存标记，拒绝退出、旧确认、回收、批处理和覆盖 · draft-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "后台首次编辑保留未保存标记，拒绝退出、旧确认、回收、批处理和覆盖 · draft-real-35a/journey/events.json",
     "通过",
     "两份原图摘要一致，另存后按顺时针旋转独立核对全部像素"
   ],
   "SAFE-34": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "切回标签，渲染完成后放行旧读取，预览和另存画面均为 640 × 960 · draft-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "切回标签，渲染完成后放行旧读取，预览和另存画面均为 640 × 960 · draft-real-35a/journey/events.json",
     "通过",
     "用同步点控制真实解码返回时机，独立复开核对旋转像素和原件摘要"
   ],
   "SAFE-35": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "新文件未继承原图没有的读取授权，普通文件和默认 ACL 目录均核对身份及像素 · access-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "新文件未继承原图没有的读取授权，普通文件和默认 ACL 目录均核对身份及像素 · access-real-35a/events.json",
     "通过",
     "独立 getfacl 复读，所有者、所属组、权限位及访问表保持一致"
   ],
   "SAFE-36": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "目录默认授权与原图明确拒绝冲突时保留拒绝，特殊权限停止覆盖且原图完整 · access-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "目录默认授权与原图明确拒绝冲突时保留拒绝，特殊权限停止覆盖且原图完整 · access-real-35a/events.json",
     "通过",
     "另核对无默认 ACL 时的拒绝规则。只覆盖 Linux 本地 POSIX ACL"
   ],
   "SAFE-37": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "链接指向处两份记录的字节和文件编号未变，空值与相对路径回退到个人目录 · profiles-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "链接指向处两份记录的字节和文件编号未变，空值与相对路径回退到个人目录 · profiles-real-35a/journey/events.json",
     "通过",
     "核对五个配置位置和实装启动"
   ],
   "SAFE-38": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两个命名管道均保留，实际出图、切换和退出成功 · profiles-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两个命名管道均保留，实际出图、切换和退出成功 · profiles-real-35a/journey/events.json",
     "通过",
     "两种异常配置共四幅画面，独立核对中心像素"
   ],
   "SAFE-39": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三个独立写入进程调换记录或锁，外部记录完整，锁被调换后未准入第二个任务 · profiles-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三个独立写入进程调换记录或锁，外部记录完整，锁被调换后未准入第二个任务 · profiles-real-35a/journey/events.json",
     "通过",
     "检查实际替换与清除，定序仅控制时机"
   ],
   "SAFE-40": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "拒绝经数据目录链接建库，目标目录为空 · profiles-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "拒绝经数据目录链接建库，目标目录为空 · profiles-real-35a/journey/events.json",
     "通过",
     "另用正常个人目录建立两个样本的图库"
   ],
   "SAFE-41": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三类辅助文件的六种链接均被拒绝，记录和原件保留 · profiles-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三类辅助文件的六种链接均被拒绝，记录和原件保留 · profiles-real-35a/journey/events.json",
     "通过",
     "独立读回数据库及两次中断的日志，核查收藏、评分与完整性"
   ],
   "SAFE-42": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "本机收到请求后调换缓存目录、分段和续传标记，三次拒绝且文件身份未变 · cache-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "本机收到请求后调换缓存目录、分段和续传标记，三次拒绝且文件身份未变 · cache-real-35a/events.json",
     "通过",
     "传输同批真实组件包，正常下载对照逐字节相符"
   ],
   "SAFE-43": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "校验时调换三类缓存文件，另在交换前调换占位文件，四次冲突均保留外部文件 · cache-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "校验时调换三类缓存文件，另在交换前调换占位文件，四次冲突均保留外部文件 · cache-real-35a/events.json",
     "通过",
     "同内容的换入分段也按文件身份识别"
   ],
   "SAFE-44": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "送入授权管道前调换包与锁，前两次未启动接收端，最后一次收到零字节 · cache-real-34a/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "送入授权管道前调换包与锁，前两次未启动接收端，最后一次收到零字节 · cache-real-35a/events.json",
     "通过",
     "无特权管道接收端只验传递边界。真实安装及授权另验"
   ],
   "SAFE-45": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "另两个进程在保存和清除确认时更新记录，原操作均停止，换入文件身份及内容相符 · resume-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "另两个进程在保存和清除确认时更新记录，原操作均停止，换入文件身份及内容相符 · resume-real-35a/journey/events.json",
     "通过",
     "取消保存不创建记录。主动清除后两张原图摘要保持不变"
   ],
   "SAFE-46": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "继续浏览时换入记录，未开新窗口并要求重新确认。离线和同名替换项均未显示 · resume-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "继续浏览时换入记录，未开新窗口并要求重新确认。离线和同名替换项均未显示 · resume-real-35a/journey/events.json",
     "通过",
     "重新确认后恢复两页内容及各自倍率，原窗口保留"
   ],
   "SAFE-47": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三张 16 位原图未显示覆盖按钮，写入层拒绝覆盖，旋转后另存为 8 位副本逐像素正确 · precision-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三张 16 位原图未显示覆盖按钮，写入层拒绝覆盖，旋转后另存为 8 位副本逐像素正确 · precision-real-35a/journey/events.json",
     "通过",
     "原件逐一检查样本值和摘要"
   ],
   "SAFE-48": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "取消删除后恢复原列表并旋转另存，副本复开逐像素正确，六份原件未变化 · filenames-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "取消删除后恢复原列表并旋转另存，副本复开逐像素正确，六份原件未变化 · filenames-real-35a/journey/events.json",
     "通过",
     "原始字节、字面反斜杠和替代符指向三个不同原件"
   ],
   "SAFE-49": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Ctrl+B 预览并确认两张改名，复开像素和摘要不变，未选图、视频与文档的名称和内容保留 · selection-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Ctrl+B 预览并确认两张改名，复开像素和摘要不变，未选图、视频与文档的名称和内容保留 · selection-real-35a/journey/events.json",
     "通过",
     "核对改名前后五份文件、预览、确认和逐项结果"
   ],
   "SAFE-50": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-34a/journey/events.json、scope-favorite-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-35a/journey/events.json、scope-favorite-real-35a/journey/events.json",
     "通过",
     "逐库核对唯一目录和两张原图，未选图无记录，仅收藏入口标记首图"
   ],
   "SAFE-51": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-35a/journey/events.json",
     "通过",
     "核对渐进单图对照、动态照片偏移及 MP4 解码摘要"
   ],
   "SAFE-52": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-35a/journey/events.json",
     "通过",
     "普通 TIFF 取消覆盖，原件与附属样本逐一核对"
   ],
@@ -1710,10 +1710,10 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "U1-10": [
     "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
@@ -1722,74 +1722,74 @@
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "U1-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "七个阶段默认图像程序仍为 imv，目录默认程序未变 · lifecycle-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "七个阶段默认图像程序仍为 imv，目录默认程序未变 · lifecycle-real-35a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-33（26441da57d），无历史正式版"
+    "开发构建 0.1.0-34（bcc9e2ae04），无历史正式版"
   ],
   "U1-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页 · modules-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页 · modules-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U1-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "六种文件名双向遍历和恢复后共核对十四幅完整像素、标题及路径字节 · filenames-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "六种文件名双向遍历和恢复后共核对十四幅完整像素、标题及路径字节 · filenames-real-35a/journey/events.json",
     "通过",
     "另核对缩略图和属性，不把转义文字当成路径"
   ],
   "U1-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "混合多选保留两张图片的给定顺序，双向翻图及重开正确，筛至一张后两端均不越界 · selection-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "混合多选保留两张图片的给定顺序，双向翻图及重开正确，筛至一张后两端均不越界 · selection-real-35a/journey/events.json",
     "通过",
     "八次完整屏幕像素与独立加载记录逐一核对，没有额外扫描"
   ],
   "U2-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两次交换打开顺序，首次配置下单窗单页 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两次交换打开顺序，首次配置下单窗单页 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "第二进程读到独立窗口选项，两个窗口保持不同图片 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "第二进程读到独立窗口选项，两个窗口保持不同图片 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "第五进程重新读到替换选项，反向打开后单窗单页 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "第五进程重新读到替换选项，反向打开后单窗单页 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "第三进程按标签偏好打开，两页分别保留 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "第三进程按标签偏好打开，两页分别保留 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "旋转后打开外部列表自动保留草稿页，返回后像素和撤销正常 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "旋转后打开外部列表自动保留草稿页，返回后像素和撤销正常 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两组反序列表用 Ctrl+PageUp、Ctrl+Tab 切换，索引及像素正确 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两组反序列表用 Ctrl+PageUp、Ctrl+Tab 切换，索引及像素正确 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "各标签保持独立倍率和偏移，回切逐一相等 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "各标签保持独立倍率和偏移，回切逐一相等 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U2-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "切页取消已有预取，隐藏页完成目录枚举后无新增解码，切回才重启预取 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "切页取消已有预取，隐藏页完成目录枚举后无新增解码，切回才重启预取 · controls-real-35a/journey/events.json",
     "通过",
     "限测试环境内观测预取的取消信号及重新加载"
   ],
@@ -1800,14 +1800,14 @@
     "同一 Btrfs 子卷与私有资料，保存的双图列表和身份记录全程未改写"
   ],
   "U3-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "前进后第二张中心色和文件均正确 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "前进后第二张中心色和文件均正确 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "后退返回第一张，中心色和文件均正确 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "后退返回第一张，中心色和文件均正确 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1818,248 +1818,248 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U3-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两种浮窗大小均保持宽高比，抽检四边及中心屏幕颜色 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两种浮窗大小均保持宽高比，抽检四边及中心屏幕颜色 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "按 1 恢复原大，屏幕 448 × 368 区域与 PNG 原像素逐点一致 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "按 1 恢复原大，屏幕 448 × 368 区域与 PNG 原像素逐点一致 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "偏离中心超过 100 像素，向上滚动一格，缩放前后原图位置相同 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "偏离中心超过 100 像素，向上滚动一格，缩放前后原图位置相同 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "中键按住从 120% 到 240%，锚点未变，释放后倍率和偏移完全恢复 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "中键按住从 120% 到 240%，锚点未变，释放后倍率和偏移完全恢复 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "按住左键分五次拖动，画布跟随共 90 × 50 像素，原图锚点保持 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "按住左键分五次拖动，画布跟随共 90 × 50 像素，原图锚点保持 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "双指从原大连续放大到 221%、缩小至 93%，锚点一致，按 0 恢复适应 · pinch-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "双指从原大连续放大到 221%、缩小至 93%，锚点一致，按 0 恢复适应 · pinch-real-35a/journey/events.json",
     "通过",
     "来宾内核虚拟双触点设备，经 libinput、Wayland、GTK，未测物理触摸板"
   ],
   "U3-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "430×400 浮窗全屏后按 Esc 恢复宽度 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "430×400 浮窗全屏后按 Esc 恢复宽度 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "F5 按一秒间隔到第二张，在边界自动停止 · media-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "F5 按一秒间隔到第二张，在边界自动停止 · media-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四种动画播放、暂停后观察 400 毫秒，帧未前进 · media-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四种动画播放、暂停后观察 400 毫秒，帧未前进 · media-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "逐页前后核对并恢复动画，帧序、循环与最小间隔通过 · media-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "逐页前后核对并恢复动画，帧序、循环与最小间隔通过 · media-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "并排画布左右图像中心色分别与两张参考图相符 · media-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "并排画布左右图像中心色分别与两张参考图相符 · media-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "从适应窗口直接拖动两边一致，左右分别滚动到 120% 和 144%，两图倍率、检查区域与像素正确 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "从适应窗口直接拖动两边一致，左右分别滚动到 120% 和 144%，两图倍率、检查区域与像素正确 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "同尺寸连拍切换后倍率 2 与偏移 48、−12 保持 · media-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "同尺寸连拍切换后倍率 2 与偏移 48、−12 保持 · media-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "初始配置滚轮使倍率从 100% 到 120%，未改变图片 · view-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "初始配置滚轮使倍率从 100% 到 120%，未改变图片 · view-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U3-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "改翻图后第二进程在画布内外滚动切换文件 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "改翻图后第二进程在画布内外滚动切换文件 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "在角落和画布中心反向滚动，均执行翻图 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "在角落和画布中心反向滚动，均执行翻图 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "点击顶部前后按钮，文件及中心色往返正确 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "点击顶部前后按钮，文件及中心色往返正确 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "工具栏放大后适应窗口，恢复原倍率 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "工具栏放大后适应窗口，恢复原倍率 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "顶部旋转形成预览，保护草稿并撤销回原图 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "顶部旋转形成预览，保护草稿并撤销回原图 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "指针点击顶部全屏，Esc 返回原窗口 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "指针点击顶部全屏，Esc 返回原窗口 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "点击顶部编辑，在面板中核对旋转后的 640 × 960 画面并撤销 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "点击顶部编辑，在面板中核对旋转后的 640 × 960 画面并撤销 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "顶部信息显示当前文件，翻图后更新到第二张，核对文件名和 768 个直方图计数 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "顶部信息显示当前文件，翻图后更新到第二张，核对文件名和 768 个直方图计数 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "顶部收藏经确认后生效，独立进程重开保留 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "顶部收藏经确认后生效，独立进程重开保留 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "首次返回保留文件，第二次确认后在私有回收站核实副本摘要和原路径，其他两图无变化 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "首次返回保留文件，第二次确认后在私有回收站核实副本摘要和原路径，其他两图无变化 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "顶部更多弹出搜索、39 个命令和两个设置入口 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "顶部更多弹出搜索、39 个命令和两个设置入口 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "430 × 400 时七项收起的工具可逐项搜索，均有唯一可点击的目标 · controls-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "430 × 400 时七项收起的工具可逐项搜索，均有唯一可点击的目标 · controls-real-35a/journey/events.json",
     "通过",
     "专用 Wayland 席位"
   ],
   "U4-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "左栏调整为 325，重开保持，窄屏隐藏后恢复 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "左栏调整为 325，重开保持，窄屏隐藏后恢复 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "分别切换相册和标签，均只显示正确成员，取消后恢复六项 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "分别切换相册和标签，均只显示正确成员，取消后恢复六项 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "右栏调整为 348，重启与宽窄切换后保持 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "右栏调整为 348，重启与宽窄切换后保持 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "单独收起直方图后图表隐藏，再次调用显示命令展开 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "单独收起直方图后图表隐藏，再次调用显示命令展开 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "底栏 152，重启和窗口变化后保持 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "底栏 152，重启和窗口变化后保持 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "状态栏关闭后跨进程保留，重置后显示 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "状态栏关闭后跨进程保留，重置后显示 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "把上一张移到打开之前，跨进程顺序一致 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "把上一张移到打开之前，跨进程顺序一致 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "紧凑样式与工具顺序在重开后仍生效 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "紧凑样式与工具顺序在重开后仍生效 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "恢复默认工具栏和面板，第五进程确认 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "恢复默认工具栏和面板，第五进程确认 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "搜索裁剪，唯一命中并打开对应工具 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "搜索裁剪，唯一命中并打开对应工具 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-21": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "搜索压缩，唯一命中并打开另存与压缩对话框 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "搜索压缩，唯一命中并打开另存与压缩对话框 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U4-22": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "搜索直方图，唯一命中并展开图表 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "搜索直方图，唯一命中并展开图表 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "人工检查浅色标题、图标和属性面板对比度 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "人工检查浅色标题、图标和属性面板对比度 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "人工检查深色标题、状态栏、搜索和工具栏 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "人工检查深色标题、状态栏、搜索和工具栏 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2070,8 +2070,8 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U5-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Tab 从画布移动至打开按钮，实际画面有可见蓝色焦点框 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Tab 从画布移动至打开按钮，实际画面有可见蓝色焦点框 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2088,56 +2088,56 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U5-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "125% 和 150% 合成输出核对标题、工具和图像，未见裁切错位 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "125% 和 150% 合成输出核对标题、工具和图像，未见裁切错位 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "430×400 进入三个搜索结果，属性区可见且画布保留至少 140 像素 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "430×400 进入三个搜索结果，属性区可见且画布保留至少 140 像素 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "3840 × 2160 双倍缩放，12 个图标、四个原图坐标和颜色、完整图像与切图复位正确 · hidpi-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "3840 × 2160 双倍缩放，12 个图标、四个原图坐标和颜色、完整图像与切图复位正确 · hidpi-real-35a/journey/events.json",
     "通过",
     "Wayland 软件渲染，逐点比较 1920 × 1280 可见图像"
   ],
   "U5-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际 F11 进入后 Esc 返回原浮窗 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际 F11 进入后 Esc 返回原浮窗 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "检索框输入 r、i 和方向键未改变图片、编辑或侧栏 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "检索框输入 r、i 和方向键未改变图片、编辑或侧栏 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "五次进程依次验证窗口行为、面板、主题和重置 · layout-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "五次进程依次验证窗口行为、面板、主题和重置 · layout-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "含 AVI 的目录正常枚举，图片列表和缩略图排除视频 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "含 AVI 的目录正常枚举，图片列表和缩略图排除视频 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "选中视频选项后出现缩略图，未启动播放器 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "选中视频选项后出现缩略图，未启动播放器 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U5-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "点击前无播放窗口，点击后出现隔离 MIME 关联的 FFplay，重开未自动播放 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "点击前无播放窗口，点击后出现隔离 MIME 关联的 FFplay，重开未自动播放 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2148,104 +2148,104 @@
     "核对最小安装的一项验证与十一项安装操作"
   ],
   "U6-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "浏览、打开侧栏、拒绝索引，均未创建图库 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "浏览、打开侧栏、拒绝索引，均未创建图库 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "明确批准后只登记一个目录，五张图，选装视频后共六项 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "明确批准后只登记一个目录，五张图，选装视频后共六项 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "建立相册、移出再加入，复开成员正确且源摘要不变 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "建立相册、移出再加入，复开成员正确且源摘要不变 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "命名标签、颜色 #397acc 和成员跨进程保留 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "命名标签、颜色 #397acc 和成员跨进程保留 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "第二进程加载原图和同一图库，收藏仍在 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "第二进程加载原图和同一图库，收藏仍在 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "重开时记录和评分控件均为四星 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "重开时记录和评分控件均为四星 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "组合相册、标签、最低四星与收藏，仅返回目标项 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "组合相册、标签、最低四星与收藏，仅返回目标项 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "中文名称搜索只返回预期原件 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "中文名称搜索只返回预期原件 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "拍摄日期筛选仅返回带目标 EXIF 日期的样本 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "拍摄日期筛选仅返回带目标 EXIF 日期的样本 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两个独立文件系统，三张等长 BMP 仅前两张内容相同，排除末字节不同的第三张 · logs/mount-guard-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两个独立文件系统，三张等长 BMP 仅前两张内容相同，排除末字节不同的第三张 · logs/mount-guard-real-35a.log",
     "通过",
     "只在临时索引制造摘要相同的候选，三份原件摘要不变"
   ],
   "U6-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "一组相同和一对相似分别呈现，八项输入摘要均未改变 · library-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "一组相同和一对相似分别呈现，八项输入摘要均未改变 · library-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U6-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "卸载后四星和收藏保留，离线项默认隐藏 · logs/mount-guard-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "卸载后四星和收藏保留，离线项默认隐藏 · logs/mount-guard-real-35a.log",
     "通过",
     "两个独立临时卷，USB 和网络目录另验"
   ],
   "U6-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "同路径另一卷被拒绝，重挂原卷并重扫后恢复四星和收藏 · logs/mount-guard-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "同路径另一卷被拒绝，重挂原卷并重扫后恢复四星和收藏 · logs/mount-guard-real-35a.log",
     "通过",
     "两个独立临时卷，USB 和网络目录另验"
   ],
   "U6-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "同路径换图后分配新身份，原相册、标签、收藏及五星仅留在旧记录 · logs/mount-guard-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "同路径换图后分配新身份，原相册、标签、收藏及五星仅留在旧记录 · logs/mount-guard-real-35a.log",
     "通过",
     "只在临时索引制造摘要相同的候选，三份原件摘要不变"
   ],
   "U6-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "授权入库和重新扫描后，六个标识保持，逐名搜索命中，只有目标图被收藏 · filenames-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "授权入库和重新扫描后，六个标识保持，逐名搜索命中，只有目标图被收藏 · filenames-real-35a/journey/events.json",
     "通过",
     "真实 SQLite 临时图库"
   ],
   "U6-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-35a/journey/events.json",
     "通过",
     "核对两份原件、图库记录和两次写入失败后的版本号"
   ],
   "U6-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-35a/journey/events.json",
     "通过",
     "冲突保留输入，最终首图仍为四星和收藏，次图无标记"
   ],
@@ -2280,266 +2280,266 @@
     "记录 LIB-VOLUME，未按路径或相同内容认领旧身份"
   ],
   "U7-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "JPEG 与 PNG 互换后缀仍显示真实格式，损坏图报错后再次打开正常 · properties-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "JPEG 与 PNG 互换后缀仍显示真实格式，损坏图报错后再次打开正常 · properties-real-35a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "JPEG 7,672 字节，PNG 1,687 字节，五次属性显示与实物一致 · properties-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "JPEG 7,672 字节，PNG 1,687 字节，五次属性显示与实物一致 · properties-real-35a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "与 ExifTool 写入的 1/200 秒、ƒ/4、ISO 200、50 mm 逐项匹配 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "与 ExifTool 写入的 1/200 秒、ƒ/4、ISO 200、50 mm 逐项匹配 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "方向 6 标明 90°，输出尺寸已交换 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "方向 6 标明 90°，输出尺寸已交换 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "EXIF 至少七项，逐项核对型号、拍摄时间及曝光参数 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "EXIF 至少七项，逐项核对型号、拍摄时间及曝光参数 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "IPTC 关键词与样本一致 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "IPTC 关键词与样本一致 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "XMP 标题与样本一致 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "XMP 标题与样本一致 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "有配置时界面标明 ICC 转为 sRGB，停用后标明未转换 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "有配置时界面标明 ICC 转为 sRGB，停用后标明未转换 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "合成南纬及西经符号正确，定位区默认折叠 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "合成南纬及西经符号正确，定位区默认折叠 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "无标签图未显示虚构的 EXIF、IPTC、XMP 或 GPS · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "无标签图未显示虚构的 EXIF、IPTC、XMP 或 GPS · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "默认日志为空，配置仅含预设选项，16 项合成内容、定位和路径标记未泄漏 · properties-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "默认日志为空，配置仅含预设选项，16 项合成内容、定位和路径标记未泄漏 · properties-real-35a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "白底与黑底切换状态和屏幕均变化 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "白底与黑底切换状态和屏幕均变化 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "取样 12,16，坐标与十六进制 RGBA 一致 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "取样 12,16，坐标与十六进制 RGBA 一致 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "独立统计 RGB 各 256 个区间，768 项全部相同 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "独立统计 RGB 各 256 个区间，768 项全部相同 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "A98 转 sRGB 对照 288000 像素，最大通道误差 0，透明度逐字节一致 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "A98 转 sRGB 对照 288000 像素，最大通道误差 0，透明度逐字节一致 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "切到内嵌预览 3456×2304，明确标注来源 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "切到内嵌预览 3456×2304，明确标注来源 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "切回实际显影 3474×2314，明确区分预览 · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "切回实际显影 3474×2314，明确区分预览 · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "EXR 和 HDR 都显示 SDR 映射，不推断硬件 HDR · inspect-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "EXR 和 HDR 都显示 SDR 映射，不推断硬件 HDR · inspect-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四种输入的 256 级灰阶和三个通道直方图相同，原大画面逐行核实 · precision-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四种输入的 256 级灰阶和三个通道直方图相同，原大画面逐行核实 · precision-real-35a/journey/events.json",
     "通过",
     "显示取高 8 位，不代表 16 位屏幕输出"
   ],
   "U8-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "从 (37,19) 精确裁出 198×147，复开逐像素一致 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "从 (37,19) 精确裁出 198×147，复开逐像素一致 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "顺时针旋转 90°，落盘后 256×384 像素映射一致 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "顺时针旋转 90°，落盘后 256×384 像素映射一致 · edits-real-35a/journey/events.json",
     "通过",
-    "开发实装，最终候选重跑。另核 实装另存后重新读取，640×960 的全部 RGBA 与独立旋转结果一致 · edit-real-34a/journey/events.json"
+    "开发实装，最终候选重跑。另核 实装另存后重新读取，640×960 的全部 RGBA 与独立旋转结果一致 · edit-real-35a/journey/events.json"
   ],
   "U8-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "水平、垂直各导出一张，逐像素核对 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "水平、垂直各导出一张，逐像素核对 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "锁定比例宽 243 自动得高 162，复开尺寸与像素正确 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "锁定比例宽 243 自动得高 162，复开尺寸与像素正确 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "JPEG 质量 18 和 96 分别 8835、64324 字节，平均绝对误差 6.56 和 1.07 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "JPEG 质量 18 和 96 分别 8835、64324 字节，平均绝对误差 6.56 和 1.07 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "PNG、JPEG、WebP、TIFF 文件头、复开像素及损失范围正确 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "PNG、JPEG、WebP、TIFF 文件头、复开像素及损失范围正确 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际点选写入中英文字，复开检查墨色面积及范围 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际点选写入中英文字，复开检查墨色面积及范围 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "实际拖出箭头，复查起点、线段、两侧箭翼和尖端 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "实际拖出箭头，复查起点、线段、两侧箭翼和尖端 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四点折线，复开核对拐点、线段和两端 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四点折线，复开核对拐点、线段和两端 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-10": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "168×136 选区形成色块，外部像素未变 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "168×136 选区形成色块，外部像素未变 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "亮度 50%，逐通道核对全部源像素减半 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "亮度 50%，逐通道核对全部源像素减半 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "十张改名，复开像素与原始 SHA-256 均匹配 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "十张改名，复开像素与原始 SHA-256 均匹配 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "批量预览无冲突，两项成功并分别复开，全部 RGBA 对照通过 · edit-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "批量预览无冲突，两项成功并分别复开，全部 RGBA 对照通过 · edit-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "连续撤销三次，每步与独立参考一致，最后恢复初始像素 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "连续撤销三次，每步与独立参考一致，最后恢复初始像素 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-15": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "连续重做三次，各步像素摘要及最终文件一致 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "连续重做三次，各步像素摘要及最终文件一致 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-16": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "带草稿关闭标签出现保护提示，取消后编辑仍在 · edit-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "带草稿关闭标签出现保护提示，取消后编辑仍在 · edit-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-17": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "默认另存对话框生成独立副本，原件 SHA-256 保持 · edit-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "默认另存对话框生成独立副本，原件 SHA-256 保持 · edit-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "JPEG 确认前提示铺白，复开核对透明区、其余颜色及原件 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "JPEG 确认前提示铺白，复开核对透明区、其余颜色及原件 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两帧动画导出前提示仅当前帧，复开与所选帧相同 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两帧动画导出前提示仅当前帧，复开与所选帧相同 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "导出前提示原 ICC 不写入，核实源有配置且副本不含配置 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "导出前提示原 ICC 不写入，核实源有配置且副本不含配置 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-21": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "导出前提示不复制 EXIF，核实原件保留描述、副本未携带 · edits-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "导出前提示不复制 EXIF，核实原件保留描述、副本未携带 · edits-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-22": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "覆盖前显示二次确认，返回时未写入且草稿仍在 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "覆盖前显示二次确认，返回时未写入且草稿仍在 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-23": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-35a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-24": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三种文字说明均在导出前提示会丢失，原图完整，三个 PNG 副本复开像素相符 · precision-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三种文字说明均在导出前提示会丢失，原图完整，三个 PNG 副本复开像素相符 · precision-real-35a/journey/events.json",
     "通过",
     "副本无原图说明"
   ]
