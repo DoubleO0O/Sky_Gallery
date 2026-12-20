@@ -25,6 +25,20 @@ from .playback import Playback, Comparison
 from . import settings, metrics
 
 APP_ID = "io.github.DoubleO0O.SkyGallery"
+IMAGE_EXTENSIONS = frozenset(extensions(FORMATS))
+LOCAL_FILES_ONLY = "请选择本地文件，未打开含有远程地址的列表"
+
+
+def open_files(paths):
+    """Filter explicit selections without touching the filesystem or testing installed codecs."""
+    if len(paths) < 2:
+        # Let the format gate explain a single unsupported file or archive volume.
+        return list(paths), ""
+    files = list(dict.fromkeys(p for p in paths if p.suffix[1:].lower() in IMAGE_EXTENSIONS))
+    if not files:
+        return [], "列表中没有可识别的图片"
+    skipped = len(paths) - len(files)
+    return files, f"已跳过 {skipped} 个重复项或非图片" if skipped else ""
 
 
 class Gallery(Gtk.Application):
@@ -165,14 +179,21 @@ class Gallery(Gtk.Application):
         # Only the authenticated Open1 interface accepts subsequent files.
         if argv[1:2] in (["--help"], ["-h"], ["--help-all"]):
             return self.run(argv)
-        files = (Gio.File.new_for_commandline_arg(arg) for arg in argv[1:])
-        self.initial_paths = [Path(path) for f in files if (path := f.get_path())]
+        operands = argv[2:] if argv[1:2] == ["--"] else argv[1:]
+        files = (Gio.File.new_for_commandline_arg(arg) for arg in operands)
+        self.initial_paths = [f.get_path() for f in files]
         return self.run(argv[:1])
 
     def do_activate(self):
         if self.initial_paths is not None:
             paths, self.initial_paths = self.initial_paths, None
-            self.instance.route(paths)
+            if all(paths):
+                self.instance.route([Path(p) for p in paths])
+            else:
+                # Never turn a mixed request into a single-file directory scan.
+                window = Window(self)
+                window.present()
+                window.notify_user(LOCAL_FILES_ONLY)
 
     def open_paths(self, paths):
         window = self.get_active_window()
@@ -189,10 +210,11 @@ class Window(Gtk.ApplicationWindow):
         self.app = app
         self.settings = app.prefs
         self.loader = Loader(app.cache)
-        self.view = View(list(initial)) if initial else None
+        files, notice = open_files(initial)
+        self.view = View(files) if files else None
         self.tabs = [self.view] if self.view else []
         self.alive = True
-        self.pending = bool(initial)
+        self.pending = bool(self.view)
         self.render_hit = False
         self.drawn_frame = None
         self.load_number = 0
@@ -337,8 +359,10 @@ class Window(Gtk.ApplicationWindow):
             if self.first_result:
                 result, self.first_result = self.first_result, None
                 self.loaded(*result)
-            if len(initial) == 1:
+            if len(initial) == 1 and identify(self.view.current):
                 self.scan(self.view)
+        if notice:
+            self.notify_user(notice)
 
     def get_library(self):
         if self.library is None:
@@ -552,8 +576,11 @@ class Window(Gtk.ApplicationWindow):
 
         def response(d, result):
             if result == Gtk.ResponseType.ACCEPT:
-                paths = [Path(f.get_path()) for f in d.get_files() if f.get_path()]
-                if paths:
+                names = [f.get_path() for f in d.get_files()]
+                if not all(names):
+                    self.notify_user(LOCAL_FILES_ONLY)
+                elif names:
+                    paths = [Path(name) for name in names]
                     if force_tab:
                         self.accept(paths, force_tab=True)
                     else:
@@ -588,14 +615,23 @@ class Window(Gtk.ApplicationWindow):
         return self
 
     def accept(self, paths, *, force_tab=False, exact=False, index=0, stamps=None, selection=None):
-        tab = selection.view() if selection else View(list(paths), index=index, stamps=stamps or {})
+        # Library and desktop selections already bind an exact order, index and file identities.
+        if selection:
+            tab = selection.view()
+        else:
+            files, notice = (list(paths), "") if exact else open_files(paths)
+            if notice:
+                self.notify_user(notice)
+            if not files:
+                return
+            tab = View(files, index=index, stamps=stamps or {})
         if (self.view and not self.view.edits and not self.editor.busy and not self.saving
                 and not force_tab and self.settings.get("mode") != "tab"):
             self.tabs[self.tabs.index(self.view)] = tab
         else:
             self.tabs.append(tab)
         self.activate_tab(tab)
-        if len(paths) == 1 and not exact:
+        if len(paths) == 1 and not exact and not selection and identify(tab.current):
             self.scan(tab)
 
     def scan(self, tab):

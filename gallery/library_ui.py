@@ -230,7 +230,7 @@ class Library:
         chooser.connect("response", chosen)
         chooser.show()
 
-    def confirm_directory(self, folder, *, favorite=False):
+    def confirm_directory(self, folder, *, favorite=None):
         if self.busy:
             self.host.notify_user("请等待当前图库任务完成")
             return
@@ -255,6 +255,9 @@ class Library:
             include = videos.get_active()
             recurse = recursive.get_active()
             dialog.destroy()
+            if favorite and self.selection_identity() != favorite:
+                self.host.notify_user("当前图片已变化，请重新确认要收藏的图片")
+                return
             if include:
                 self.video.set_active(True)
             self.scan([(folder, recurse, include)], favorite=favorite)
@@ -291,7 +294,7 @@ class Library:
                 self.scan(pending)
         self.run("changed", self.catalog.roots, apply)
 
-    def scan(self, folders, *, favorite=False):
+    def scan(self, folders, *, favorite=None):
         if self.busy:
             return
         self.set_busy(True)
@@ -299,7 +302,6 @@ class Library:
         token = self.cancel
         formats = self.host.app.registry.active_formats
         allow_video = self.host.app.registry.enabled("video")
-        selection = self.selection_identity() if favorite else None
 
         def update(indexed, errors):
             if not self.disposed and token is self.cancel:
@@ -317,8 +319,8 @@ class Library:
                     if str(error) == "LIB-CANCEL" or len(folders) == 1:
                         raise
                     errors.append(str(error))
-            if selection:
-                item = self.catalog.find(*selection)
+            if favorite:
+                item = self.catalog.find(*favorite)
                 if item:
                     self.catalog.mark(item.id, favorite=True, expected=item.revision)
                 else:
@@ -448,8 +450,14 @@ class Library:
             self.host.notify_user("此项已离线或被替换，请重新扫描")
             return
         entries = list(self.results if group is None else group)
+        origin, request = self.host.view, self.host.load_number
+
+        def current():
+            return self.host.alive and self.host.view is origin and self.host.load_number == request
 
         def checked(ok):
+            if not current():
+                return
             if not ok:
                 self.host.notify_user("文件已更改或设备已离线，请重新扫描")
                 self.refresh(probe=True)
@@ -464,7 +472,12 @@ class Library:
             self.host.open_here([x.path for x in images], exact=True, index=images.index(item),
                                 stamps={x.path: x.stamp for x in images})
             self.host.canvas.grab_focus()
-        self.run("activate", lambda: self.catalog.current(item), checked)
+
+        def failed(error):
+            if current():
+                self.report_error(error)
+
+        self.run("activate", lambda: self.catalog.current(item), checked, failed)
 
     def play_video(self, item):
         def finished(_source, response):
@@ -545,7 +558,7 @@ class Library:
                     item.id, favorite=not item.favorite, expected=item.revision))
             else:
                 self.host.show_library()
-                self.confirm_directory(selected[0].parent, favorite=True)
+                self.confirm_directory(selected[0].parent, favorite=selected)
         self.run("favorite", lambda: self.catalog.find(*selected), done)
 
     def organizer(self):
