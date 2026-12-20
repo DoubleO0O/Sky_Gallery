@@ -870,8 +870,8 @@
     "仅实装本机契约，外部服务待联调"
   ],
   "M1-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -882,8 +882,8 @@
     "开发实装，最终候选重跑"
   ],
   "M1-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "实装助手十次拒绝无效 ID、动作或参数，均返回 M-INPUT，助手和包清单未变 · external-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "实装助手十次拒绝无效 ID、动作或参数，均返回 M-INPUT，助手和包清单未变 · external-real-32a/journey/events.json",
     "通过",
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
@@ -906,8 +906,8 @@
     "开发实装，最终候选重跑"
   ],
   "M1-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "外部移除再装回 extra，面板从未安装恢复启用，保留格式选择，两个模块验图通过 · external-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "外部移除再装回 extra，面板从未安装恢复启用，保留格式选择，两个模块验图通过 · external-real-32a/journey/events.json",
     "通过",
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
@@ -918,10 +918,10 @@
     "缺少 Sky Linux 候选及发行版核准矩阵，未验发行版事务"
   ],
   "M2-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "仅核心且用户配置为空，实际首次探测常规图像为未安装并显示安装按钮 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "仅核心且用户配置为空，实际首次探测常规图像为未安装并显示安装按钮 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "M2-02": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
@@ -1057,9 +1057,9 @@
   ],
   "M3-09": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
-    "验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-32a/M4-18/result.json",
-    "未测",
-    "尚缺 devices 组 · 已测不自动回退，未注入实际回退失败"
+    "首次安装验图失败，回退时取消授权，保留故障记录并说明残留，手动重试移除和重装通过 · rollback-real-32a/journey/events.json",
+    "通过",
+    "仅在私有挂载中令探测失败，两次另行确认授权，未自动卸载依赖。另核 验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-32a/M4-18/result.json"
   ],
   "M4-01": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
@@ -1266,16 +1266,16 @@
     "尚缺 rebuild 组 · 开发实装，最终候选重跑"
   ],
   "PKG-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "PKG-04": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "空配置选择 JPEG、PNG 和图库，收藏及三星在独立进程保留 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "空配置选择 JPEG、PNG 和图库，收藏及三星在独立进程保留 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-05": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
@@ -1284,22 +1284,22 @@
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "PKG-06": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "整批升级 13 包，设置、数据库和两张原图摘要未变 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "整批升级 13 包，设置、数据库和两张原图摘要未变 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "整批回退 13 包，独立进程实图、收藏和三星正确 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "整批回退 13 包，独立进程实图、收藏和三星正确 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-08": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "移除后仅核心、补常规组件再重装全套，其他包版本及个人数据未变 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "移除后仅核心、补常规组件再重装全套，其他包版本及个人数据未变 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-09": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
@@ -1338,32 +1338,32 @@
     "无互斥特性组合，如新增特性需重新审查"
   ],
   "SAFE-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "截断同目录临时文件后由实际解码器拒绝，未发布，原件完整 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-02": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "预览识别重名，执行时新冲突失败，另一项成功并复开，逐项核对 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "预览识别重名，执行时新冲突失败，另一项成功并复开，逐项核对 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-04": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1374,182 +1374,182 @@
     "来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设"
   ],
   "SAFE-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-08": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-09": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-10": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "核对独立桌面回收站中的原路径、删除日期、恢复信息和文件摘要 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "核对独立桌面回收站中的原路径、删除日期、恢复信息和文件摘要 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-11": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "回收站路径被占用，停止操作，原件及占位文件均未变 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "回收站路径被占用，停止操作，原件及占位文件均未变 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "输入和输出链接均被拒绝，无关图片未变 · store-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "输入和输出链接均被拒绝，无关图片未变 · store-real-32a/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "SAFE-13": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "含父级路径的 ZIP 被拒绝，未生成外部文件 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "单项解压后 97 MiB，超过 96 MiB 上限，拒绝读取 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-15": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "16001×10000 单色 PNG 被像素上限拒绝 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-16": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "1025 帧 GIF 被拒绝 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "1025 帧 GIF 被拒绝 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-17": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "图片与嵌套 ZIP 并存时拒绝整个归档 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-18": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "实装看门计时 22.031 秒，4 个进程全部退出，正常解码恢复 · boundary-real-31a/boundary.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "实装看门计时 22.008 秒，4 个进程全部退出，正常解码恢复 · boundary-real-32a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-19": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "SVG 引用了同目录测试 PNG，显示拒绝外部资源 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-20": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-31a/boundary.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "父进程可连回环，独立网络命名空间的解码进程连接失败，监听端未接到请求 · boundary-real-32a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-21": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-31a/boundary.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "父进程可写，解码进程不能写入该目录，私有临时卷可用 · boundary-real-32a/boundary.json",
     "通过",
     "仅临时服务内替换工作负载，核对实装隔离和进程回收"
   ],
   "SAFE-22": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "实际加密 ZIP 明确提示加密限制 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "实际加密 ZIP 明确提示加密限制 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-23": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "三卷重组后与原 PNG 一致，打开首段提示需要完整归档 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-24": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "非 UTF-8 条目显示名称编码限制 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "非 UTF-8 条目显示名称编码限制 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-25": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "含可执行权限的惰性文本条目被忽略，只读到一张正确 PNG，目录无新文件 · limits-real-32a/journey/events.json",
     "通过",
     "每次复开对照 PNG，原件摘要不变"
   ],
   "SAFE-26": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "独立进程通过已开句柄写回，检出变化并交换回外部修改后的文件 · writer-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "独立进程通过已开句柄写回，检出变化并交换回外部修改后的文件 · writer-real-32a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-31a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-32a/journey/events.json"
   ],
   "SAFE-27": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "暂存名称被其他进程替换，原件、外部写入和旋转副本三份内容完整 · writer-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "暂存名称被其他进程替换，原件、外部写入和旋转副本三份内容完整 · writer-real-32a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-31a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-32a/journey/events.json"
   ],
   "SAFE-28": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "目标在复核期间被改写，冲突提示对应外部新图和完好的隐藏原件 · writer-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "目标在复核期间被改写，冲突提示对应外部新图和完好的隐藏原件 · writer-real-32a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-31a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-32a/journey/events.json"
   ],
   "SAFE-29": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "副本发布后同长度改写并恢复修改时间，拒绝报告成功，两份内容均已核对 · writer-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "副本发布后同长度改写并恢复修改时间，拒绝报告成功，两份内容均已核对 · writer-real-32a/events.json",
     "通过",
-    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-31a/journey/events.json"
+    "独立进程实写，校验及交换时设同步点。另测单图被替换和移走后草稿恢复 · draft-real-32a/journey/events.json"
   ],
   "SAFE-30": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "改名前换入的文件回到原名，冲突时保留占位者和两份图片，均拒绝成功 · move-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "改名前换入的文件回到原名，冲突时保留占位者和两份图片，均拒绝成功 · move-real-32a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-31": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "替换输出名、同步时写入、交换父目录均被检出，重新逐项核对字节及位置 · move-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "替换输出名、同步时写入、交换父目录均被检出，重新逐项核对字节及位置 · move-real-32a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-32": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "回收时换入的图像被退回，后来者占位时保留图像和完整回收记录，提示冲突 · move-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "回收时换入的图像被退回，后来者占位时保留图像和完整回收记录，提示冲突 · move-real-32a/events.json",
     "通过",
     "九次独立进程操作，均为生成样图，另核对普通回收站与不可用路径"
   ],
   "SAFE-33": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "后台首次编辑保留未保存标记，拒绝退出、旧确认、回收、批处理和覆盖 · draft-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "后台首次编辑保留未保存标记，拒绝退出、旧确认、回收、批处理和覆盖 · draft-real-32a/journey/events.json",
     "通过",
     "两份原图摘要一致，另存后按顺时针旋转独立核对全部像素"
   ],
   "SAFE-34": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "切回标签，渲染完成后放行旧读取，预览和另存画面均为 640 × 960 · draft-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "切回标签，渲染完成后放行旧读取，预览和另存画面均为 640 × 960 · draft-real-32a/journey/events.json",
     "通过",
     "用同步点控制真实解码返回时机，独立复开核对旋转像素和原件摘要"
   ],
   "SAFE-35": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "新文件未继承原图没有的读取授权，普通文件和默认 ACL 目录均核对身份及像素 · access-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "新文件未继承原图没有的读取授权，普通文件和默认 ACL 目录均核对身份及像素 · access-real-32a/events.json",
     "通过",
     "独立 getfacl 复读，所有者、所属组、权限位及访问表保持一致"
   ],
   "SAFE-36": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "目录默认授权与原图明确拒绝冲突时保留拒绝，特殊权限停止覆盖且原图完整 · access-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "目录默认授权与原图明确拒绝冲突时保留拒绝，特殊权限停止覆盖且原图完整 · access-real-32a/events.json",
     "通过",
     "另核对无默认 ACL 时的拒绝规则。只覆盖 Linux 本地 POSIX ACL"
   ],
@@ -1584,20 +1584,20 @@
     "独立读回数据库及两次中断的日志，核查收藏、评分与完整性"
   ],
   "SAFE-42": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "本机收到请求后调换缓存目录、分段和续传标记，三次拒绝且文件身份未变 · cache-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "本机收到请求后调换缓存目录、分段和续传标记，三次拒绝且文件身份未变 · cache-real-32a/events.json",
     "通过",
     "传输同批真实组件包，正常下载对照逐字节相符"
   ],
   "SAFE-43": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "校验时调换三类缓存文件，另在交换前调换占位文件，四次冲突均保留外部文件 · cache-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "校验时调换三类缓存文件，另在交换前调换占位文件，四次冲突均保留外部文件 · cache-real-32a/events.json",
     "通过",
     "同内容的换入分段也按文件身份识别"
   ],
   "SAFE-44": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "送入授权管道前调换包与锁，前两次未启动接收端，最后一次收到零字节 · cache-real-31a/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "送入授权管道前调换包与锁，前两次未启动接收端，最后一次收到零字节 · cache-real-32a/events.json",
     "通过",
     "无特权管道接收端只验传递边界。真实安装及授权另验"
   ],
@@ -1650,58 +1650,58 @@
     "普通 TIFF 取消覆盖，原件与附属样本逐一核对"
   ],
   "U1-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-32a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-02": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "传入第一、三、二张，双向遍历不混入第四张 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "传入第一、三、二张，双向遍历不混入第四张 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-04": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-32a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-06": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-08": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-09": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "仅核心时用 PNG 核对缺失组件、安装入口和未安装状态 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "U1-10": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
@@ -1710,10 +1710,10 @@
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
   "U1-11": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "七个阶段默认图像程序仍为 imv，目录默认程序未变 · lifecycle-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "七个阶段默认图像程序仍为 imv，目录默认程序未变 · lifecycle-real-32a/journey/events.json",
     "通过",
-    "开发构建 0.1.0-30（a1e467731f），无历史正式版"
+    "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "U1-12": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
@@ -1794,8 +1794,8 @@
     "开发实装，最终候选重跑"
   ],
   "U3-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1830,8 +1830,8 @@
     "专用 Wayland 席位"
   ],
   "U3-09": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "双指从原大连续放大到 221%、缩小至 93%，锚点一致，按 0 恢复适应 · pinch-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "双指从原大连续放大到 221%、缩小至 93%，锚点一致，按 0 恢复适应 · pinch-real-32a/journey/events.json",
     "通过",
     "来宾内核虚拟双触点设备，经 libinput、Wayland、GTK，未测物理触摸板"
   ],
@@ -1842,26 +1842,26 @@
     "开发实装，最终候选重跑"
   ],
   "U3-11": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "F5 按一秒间隔到第二张，在边界自动停止 · media-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "F5 按一秒间隔到第二张，在边界自动停止 · media-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "四种动画播放、暂停后观察 400 毫秒，帧未前进 · media-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "四种动画播放、暂停后观察 400 毫秒，帧未前进 · media-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-13": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "逐页前后核对并恢复动画，帧序、循环与最小间隔通过 · media-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "逐页前后核对并恢复动画，帧序、循环与最小间隔通过 · media-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U3-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "并排画布左右图像中心色分别与两张参考图相符 · media-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "并排画布左右图像中心色分别与两张参考图相符 · media-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1872,8 +1872,8 @@
     "专用 Wayland 席位"
   ],
   "U3-16": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "同尺寸连拍切换后倍率 2 与偏移 48、−12 保持 · media-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "同尺寸连拍切换后倍率 2 与偏移 48、−12 保持 · media-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1980,8 +1980,8 @@
     "开发实装，最终候选重跑"
   ],
   "U4-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "单独收起直方图后图表隐藏，再次调用显示命令展开 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "单独收起直方图后图表隐藏，再次调用显示命令展开 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2046,8 +2046,8 @@
     "开发实装，最终候选重跑"
   ],
   "U5-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -2058,14 +2058,14 @@
     "开发实装，最终候选重跑"
   ],
   "U5-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U5-06": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-32a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -2082,8 +2082,8 @@
     "开发实装，最终候选重跑"
   ],
   "U5-09": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "3840 × 2160 双倍缩放，12 个图标、四个原图坐标和颜色、完整图像与切图复位正确 · hidpi-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "3840 × 2160 双倍缩放，12 个图标、四个原图坐标和颜色、完整图像与切图复位正确 · hidpi-real-32a/journey/events.json",
     "通过",
     "Wayland 软件渲染，逐点比较 1920 × 1280 可见图像"
   ],
@@ -2184,8 +2184,8 @@
     "开发实装，最终候选重跑"
   ],
   "U6-10": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "两个独立文件系统，三张等长 BMP 仅前两张内容相同，排除末字节不同的第三张 · logs/mount-guard-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "两个独立文件系统，三张等长 BMP 仅前两张内容相同，排除末字节不同的第三张 · logs/mount-guard-real-32a.log",
     "通过",
     "只在临时索引制造摘要相同的候选，三份原件摘要不变"
   ],
@@ -2196,20 +2196,20 @@
     "开发实装，最终候选重跑"
   ],
   "U6-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "卸载后四星和收藏保留，离线项默认隐藏 · logs/mount-guard-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "卸载后四星和收藏保留，离线项默认隐藏 · logs/mount-guard-real-32a.log",
     "通过",
     "两个独立临时卷，USB 和网络目录另验"
   ],
   "U6-13": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "同路径另一卷被拒绝，重挂原卷并重扫后恢复四星和收藏 · logs/mount-guard-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "同路径另一卷被拒绝，重挂原卷并重扫后恢复四星和收藏 · logs/mount-guard-real-32a.log",
     "通过",
     "两个独立临时卷，USB 和网络目录另验"
   ],
   "U6-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "同路径换图后分配新身份，原相册、标签、收藏及五星仅留在旧记录 · logs/mount-guard-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "同路径换图后分配新身份，原相册、标签、收藏及五星仅留在旧记录 · logs/mount-guard-real-32a.log",
     "通过",
     "只在临时索引制造摘要相同的候选，三份原件摘要不变"
   ],
@@ -2232,116 +2232,116 @@
     "冲突保留输入，最终首图仍为四星和收藏，次图无标记"
   ],
   "U7-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-02": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "JPEG 与 PNG 互换后缀仍显示真实格式，损坏图报错后再次打开正常 · properties-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "JPEG 与 PNG 互换后缀仍显示真实格式，损坏图报错后再次打开正常 · properties-real-32a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "JPEG 7,672 字节，PNG 1,687 字节，五次属性显示与实物一致 · properties-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "JPEG 7,672 字节，PNG 1,687 字节，五次属性显示与实物一致 · properties-real-32a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-04": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "与 ExifTool 写入的 1/200 秒、ƒ/4、ISO 200、50 mm 逐项匹配 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "与 ExifTool 写入的 1/200 秒、ƒ/4、ISO 200、50 mm 逐项匹配 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "方向 6 标明 90°，输出尺寸已交换 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "方向 6 标明 90°，输出尺寸已交换 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-06": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "EXIF 至少七项，逐项核对型号、拍摄时间及曝光参数 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "EXIF 至少七项，逐项核对型号、拍摄时间及曝光参数 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "IPTC 关键词与样本一致 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "IPTC 关键词与样本一致 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-08": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "XMP 标题与样本一致 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "XMP 标题与样本一致 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-09": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "有配置时界面标明 ICC 转为 sRGB，停用后标明未转换 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "有配置时界面标明 ICC 转为 sRGB，停用后标明未转换 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-10": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "合成南纬及西经符号正确，定位区默认折叠 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "合成南纬及西经符号正确，定位区默认折叠 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-11": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "无标签图未显示虚构的 EXIF、IPTC、XMP 或 GPS · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "无标签图未显示虚构的 EXIF、IPTC、XMP 或 GPS · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "默认日志为空，配置仅含预设选项，16 项合成内容、定位和路径标记未泄漏 · properties-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "默认日志为空，配置仅含预设选项，16 项合成内容、定位和路径标记未泄漏 · properties-real-32a/journey/events.json",
     "通过",
     "独立进程读取中文属性控件，原件摘要保持"
   ],
   "U7-13": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "白底与黑底切换状态和屏幕均变化 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "白底与黑底切换状态和屏幕均变化 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "取样 12,16，坐标与十六进制 RGBA 一致 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "取样 12,16，坐标与十六进制 RGBA 一致 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-15": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "独立统计 RGB 各 256 个区间，768 项全部相同 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "独立统计 RGB 各 256 个区间，768 项全部相同 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-16": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "A98 转 sRGB 对照 288000 像素，最大通道误差 0，透明度逐字节一致 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "A98 转 sRGB 对照 288000 像素，最大通道误差 0，透明度逐字节一致 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-17": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "切到内嵌预览 3456×2304，明确标注来源 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "切到内嵌预览 3456×2304，明确标注来源 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-18": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "切回实际显影 3474×2314，明确区分预览 · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "切回实际显影 3474×2314，明确区分预览 · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U7-19": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "EXR 和 HDR 都显示 SDR 映射，不推断硬件 HDR · inspect-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "EXR 和 HDR 都显示 SDR 映射，不推断硬件 HDR · inspect-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2418,8 +2418,8 @@
     "开发实装，最终候选重跑"
   ],
   "U8-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "十张改名，复开像素与原始 SHA-256 均匹配 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "十张改名，复开像素与原始 SHA-256 均匹配 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2478,14 +2478,14 @@
     "开发实装，最终候选重跑"
   ],
   "U8-22": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "覆盖前显示二次确认，返回时未写入且草稿仍在 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "覆盖前显示二次确认，返回时未写入且草稿仍在 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "U8-23": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "确认期间外部替换原件，阻止覆盖并保留外部内容与草稿 · destination-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
