@@ -1,6 +1,10 @@
 # 开发验证说明
 
-## 第 30 批验证入口
+## 第 31 批验证入口
+
+第 30 批在首次绘制时触发延迟加载断言，原始记录见 [实装验证记录](TEST_REPORT.md)。在新的专用 Arch 来宾中构建并安装包含 `147f148` 的完整批次。先用 `tools/photos.py` 生成 12 幅 4000×3000 的合成图，再在独立 Wayland 会话执行 `tools/load_journey.py "$run/journey" --installed --photos "$HOME/fixtures/photos01"`，确认首次绘制前未导入组件管理、早期格式提示可恢复、慢枚举不挡首图、连续切图不覆盖当前结果。仍须覆盖已有中断记录的正常恢复。
+
+## 第 30 批历史验证入口
 
 第 29 批已停用，保留失败记录。新批须包含 `f0c5f86` 的暂停修复、`cf3b0e0` 的宿主磁盘检查、`b0ecd5a` 的系统缓存读取与 `830a260` 的复合 JPEG 保护。先对照 [实装验证记录](TEST_REPORT.md) 检查计划、构建与实装摘要。保持 pacman 缓存原有权限，在独立的 Arch 账号中优先执行 `transfer_journey.py`、`arch_faults.py --desktop`、`system_journey.py`、`module_journey.py` 和 `compound_journey.py --installed`。末段暂停后在继续前不得发生安装，错误签名须显示 M-SIGN。核对单张 JPEG、复合 JPEG、静态副本三幅画面及原附件所有视频帧。
 
