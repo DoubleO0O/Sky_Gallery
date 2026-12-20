@@ -309,6 +309,8 @@ bash tools/arch_write_faults.sh store-real-17b --installed
 
 ## 同机性能复核
 
+第 32 批起，宿主须在首次启动前开始采样，并持续到最后一次延迟枚举的桌面会话正常结束后。保留 `scan-real-组名/journey/completed.json` 中的起止时间、启动号和事件文件摘要。确认宿主已有不早于结束时间的样本，再结束采集。若中断或缺失，保留原始记录并另开一组。历史批次的复读使用原有工具，禁止给旧记录补时间。
+
 按上文运行 30 次启动与 240 次翻图。Gallery、imv 和万图目录依次运行，每个会话使用新的独立目录 `bench-real-17a-gallery`、`bench-real-17a-imv`、`bench-real-17a-large`。保留最后一轮的 large 子目录。再用私有 Wayland 入口运行 `tools/slow_scan.py "$run/journey" --photos "$HOME/fixtures/photos01" --large "$HOME/runs/bench-real-17a-large/large"`，证据组名为 `scan-real-17a`。此处延迟只用于说明首图不依赖扫描完成。
 
 宿主的 `bench-real-17a` 目录保留启动配置 host.json、约五秒一次的处理器、可用内存、磁盘和虚拟机采样 host.csv，及来宾开始时的启动号、内核、磁盘、13 份 pacman 完整性结果和样本清单摘要 guest.txt。不要收录宿主名称、用户名、实际命令行或序列号。四组图形会话按上文取证，在宿主运行 `python3 -B tools/record_performance.py "$PRIVATE_ROOT" 17 17a`。输入要求见该脚本中的 host、viewer 和 directory 函数。复验更换构建号及全部目录。本组自始至终不得与同一来宾的其他测试、升级或重启并行。

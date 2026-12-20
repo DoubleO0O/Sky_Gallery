@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     from record_endurance import ROOT, TOOLS, digest, driver, host_samples
-    from record_performance import host
+    from record_performance import host, scan_finish
 
 
 class HostReceipts(unittest.TestCase):
@@ -83,6 +83,33 @@ class HostReceipts(unittest.TestCase):
             with self.subTest(soak=soak), self.assertRaises(ValueError):
                 self.write_samples(soak, gap=True)
                 self.review(soak)
+
+    def test_sampler_must_outlast_the_last_held_scan(self):
+        self.write_samples(False)
+        # The final reading is at 60s. Starting the directory test at 55s
+        # does not cover a later desktop run that ends at 63s.
+        self.assertEqual(host(self.folder, self.setup, 55*10**9)["n"], 13)
+        with self.assertRaisesRegex(ValueError, "host coverage"):
+            host(self.folder, self.setup, 63*10**9)
+
+    def test_completion_is_bound_to_the_scan_events_and_boot(self):
+        events = self.folder/"events.json"
+        events.write_text('[{"event":"finished","status":0}]')
+        path = self.folder/"completed.json"
+        valid = dict(boot="boot-id", events_sha256=digest(events), started_utc_ns=8, utc_ns=13)
+        with self.assertRaises(FileNotFoundError):
+            scan_finish(self.folder, "boot-id", 5)
+        path.write_text(json.dumps(valid))
+        self.assertEqual(scan_finish(self.folder, "boot-id", 5), 13)
+        for change in (dict(boot="another-boot"), dict(started_utc_ns=5), dict(utc_ns=7),
+                       dict(utc_ns=8), dict(utc_ns=13.0), dict(started_utc_ns=True)):
+            path.write_text(json.dumps(valid | change))
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "held scan completion"):
+                scan_finish(self.folder, "boot-id", 5)
+        path.write_text(json.dumps(valid))
+        events.write_text("[]")
+        with self.assertRaisesRegex(ValueError, "held scan completion"):
+            scan_finish(self.folder, "boot-id", 5)
 
     def test_rejects_incomplete_or_ambiguous_host_counters_in_both_runs(self):
         target = self.folder/"host.csv"

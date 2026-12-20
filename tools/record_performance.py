@@ -185,9 +185,18 @@ def host(path, env, finish):
             "guest and package inspection")
     package_checks(guest.splitlines())
     rows, _, times = read_host_samples(path)
-    require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 and times[-1]+10 >= finish/1e9
+    require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 < finish/1e9 <= times[-1]
             and all(0 < b-a <= 20 for a, b in zip(times, times[1:])), "host coverage")
     return stats(int(r["Load"]) for r in rows)
+
+
+def scan_finish(folder, boot, large_start):
+    receipt = read(folder/"completed.json")
+    begin, end = receipt["started_utc_ns"], receipt["utc_ns"]
+    require(receipt["boot"] == boot and receipt["events_sha256"] == digest(folder/"events.json")
+            and all(type(t) is int for t in (large_start, begin, end))
+            and 0 < large_start < begin < end, "held scan completion")
+    return end
 
 
 def directory(folder, scan, env, sample, stamp):
@@ -216,7 +225,8 @@ def directory(folder, scan, env, sample, stamp):
     for name in ("blocked", "complete"):
         with Image.open(scan/"journey"/(name+".png")) as img:
             require(matches(img.convert("RGB").getpixel((960, 540)), sample["rgb"]), "scan screen")
-    return row, identity["utc_ns"]
+    finish = scan_finish(scan/"journey", env["boot"], identity["utc_ns"])
+    return row, identity["utc_ns"], finish
 
 
 def review(root, build, run):
@@ -229,8 +239,8 @@ def review(root, build, run):
     other, finished, imv, reference = viewer(base/(name+"-imv"), "imv", stamp)
     require(samples == reference and end["utc_ns"] < other["utc_ns"]
             and all(v == other[k] for k, v in env.items() if k not in ("program", "utc_ns")), "unmatched reference")
-    large, last = directory(base/(name+"-large"), base/("scan-real-"+run), env, samples[0], stamp)
-    require(finished["utc_ns"] < last, "overlapping measurements")
+    large, large_start, last = directory(base/(name+"-large"), base/("scan-real-"+run), env, samples[0], stamp)
+    require(finished["utc_ns"] < large_start, "overlapping measurements")
     load = host(base/name, env, last)
 
     def pair(data, bucket):

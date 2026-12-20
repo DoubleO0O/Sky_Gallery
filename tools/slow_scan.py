@@ -1,8 +1,10 @@
 """Hold only enumeration, observe a full image, then finish the real 10,000-file scan."""
 import argparse
+import json
 import os
 from pathlib import Path
 import threading
+import time
 from unittest.mock import patch
 
 from PIL import Image
@@ -64,6 +66,12 @@ if __name__ == "__main__":
     parser.add_argument("--photos", type=Path, required=True)
     parser.add_argument("--large", type=Path, required=True)
     args = parser.parse_args()
+    started = time.time_ns()
     case = SlowScan(args.evidence, installed=True)
     case.large, case.photos = args.large, args.photos
     case.run()
+    # A successful GTK exit, including both captures, ends the measured run.
+    with (case.folder/"completed.json").open("x") as stream:
+        json.dump(dict(started_utc_ns=started, utc_ns=time.time_ns(),
+                       boot=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                       events_sha256=digest(case.folder/"events.json")), stream)
