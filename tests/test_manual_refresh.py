@@ -1,6 +1,8 @@
 """A manual module scan must end, without a stale callback or lost failure diagnostics."""
 from concurrent.futures import Future
 from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 import tempfile
 import unittest
@@ -22,6 +24,51 @@ def done(value=None, error=None):
     else:
         future.set_result(value)
     return future
+
+
+class StartupProbe(unittest.TestCase):
+    def test_empty_profile_does_not_load_transaction_code_even_after_background_probe(self):
+        # Other tests load the whole component manager. Start with an empty
+        # interpreter and wait for the real, single-worker startup queue.
+        code = """
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+from gallery.app import ModuleWatch, Registry
+from gallery.formats import Inventory
+
+base = Path(sys.argv[1])
+path = base/'state'/'transaction.json'
+watch = ModuleWatch(SimpleNamespace(registry=Registry({}, Inventory(base), journal=path)))
+try:
+    watch.pool.submit(lambda: None).result(timeout=8)
+    assert not path.parent.exists()
+    assert not (set(sys.modules) & {'gallery.recovery', 'gallery.transactions', 'gallery.module_ui'})
+finally:
+    watch.stop()
+"""
+        with tempfile.TemporaryDirectory() as root:
+            subprocess.run([sys.executable, "-B", "-c", code, root], check=True, timeout=20,
+                           cwd=Path(__file__).resolve().parents[1])
+
+    def test_deferred_probe_reports_pending_or_unsafe_state_without_reading_the_target(self):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root)
+            path = base/"transaction.json"
+            watch = SimpleNamespace(registry=Registry({}, Inventory(base), journal=path), request=Mock())
+            with patch("gallery.module_watch.GLib.idle_add") as schedule:
+                ModuleWatch.check_for_record(watch)
+                schedule.assert_not_called()
+                path.write_bytes(b"{}")
+                ModuleWatch.check_for_record(watch)
+                schedule.assert_called_once_with(watch.request)
+                schedule.reset_mock()
+                path.unlink()
+                path.symlink_to(base/"missing")
+                ModuleWatch.check_for_record(watch)
+                schedule.assert_called_once_with(watch.request)
+                self.assertTrue(path.is_symlink())
+                self.assertFalse((base/"missing").exists())
 
 
 class ManualRefresh(unittest.TestCase):

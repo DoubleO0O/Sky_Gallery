@@ -129,10 +129,7 @@ class Journal:
     def present(self):
         """Probe without following links or creating state on a first launch."""
         try:
-            with user_files.directory(self.path.parent) as folder:
-                return user_files.entry(folder, self.path.name) is not None
-        except FileNotFoundError:
-            return False
+            return user_files.present(self.path)
         except user_files.UnsafeEntry:
             raise Failure("M-STATE-ENTRY") from None
 

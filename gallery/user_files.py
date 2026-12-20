@@ -77,6 +77,15 @@ def entry(folder, name):
     return stamp(info)
 
 
+def present(path):
+    """Check the record's metadata without opening it or creating state."""
+    try:
+        with directory(path.parent) as folder:
+            return entry(folder, path.name) is not None
+    except FileNotFoundError:
+        return False
+
+
 def read(path, limit, *, anchor=None, expected=ANY):
     with directory(path.parent, anchor=anchor) as folder:
         initial = entry(folder, path.name)

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import user_files
 from .formats import file_stamp, plan_modules
 from .gtk import Gio, GLib
 from .modules import Registry
@@ -35,10 +36,11 @@ class ModuleWatch:
         self.pool.submit(self.check_for_record)
 
     def check_for_record(self):
-        from .transactions import Failure
+        # Construct the journal and import transaction code only if the
+        # background probe finds something that needs reconciliation.
         try:
-            pending = self.registry.journal.present()
-        except (Failure, OSError):
+            pending = user_files.present(self.registry.journal_path)
+        except OSError:
             # A missing or unsafe link target must not hide a bad record.
             pending = True
         if pending:
