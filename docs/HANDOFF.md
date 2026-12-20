@@ -14,15 +14,17 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/organizer
 
 保留会话日志、桌面信息与整个 journey 目录。可用 `python3 -B tools/record_organizer.py "$LAB" 32 32a` 复查两张原图、四次截图、已安装模块摘要、事件次序和最终图库。向新计划添加 `"organizer": ["32a"]`。若只做开发目录演练，请单列为开发验证。
 
-继续验收时，以 `qualification-arch-32h/plan.json` 为起点，在独立目录中增加证据。40 组中 transfer 使用 `32b`，生命周期使用 `["31", "32a"]`，KMS 使用 `["32a", "32b"]`。写入、设备、联动文件及断连组的各项参数均使用 `32a`，保留布局与中文打开的人工复查标识。先在原证据环境运行下列命令，确认 392 项通过、6 项阻塞、20 项未测。测试时需要支持 AVIF 的 Pillow 和 FFmpeg。
+继续验收时，以 `qualification-arch-32i/plan.json` 为起点，在独立目录中增加证据。41 组中 transfer 使用 `32b`，生命周期使用 `["31", "32a"]`，KMS 使用 `["32a", "32b"]`。写入、设备、联动文件及断连组的各项参数均使用 `32a`，保留布局与中文打开的人工复查标识。先在原证据环境运行下列命令，确认 398 项通过、6 项阻塞、14 项未测。测试时需要支持 AVIF 的 Pillow 和 FFmpeg。
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-32h/plan.json" arch-32h --verify
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-32i/plan.json" arch-32i --verify
 ```
 
 复查不要遗漏 properties 的独立配置和 store 的中断文件。中文打开流程保留 Linux 文件名语义，分别检查文件管理器及画廊的截图。只在外部程序尚未安装的环境核对独立运行。两套开发包的生命周期、[实装联动](INTEGRATION.md)及设备断连流程已复读。第二套系统已完成独立复建和离线指南演练，两组记录均使用 `["32a"]`。保留计划中两份导出目录和各自的[清单摘要](TEST_REPORT.md)，避免用后续版本替换演练材料。
 
-重启验证使用第一套装有全部原包和隔离签名仓的系统。按安装中、下载中和提交后验证前的顺序，在三个不同启动号下核对恢复结果。基准与八小时长稳使用第一套完整安装的系统，期间不得在同一来宾运行其他测试。
+重启验证已完成。按顺序复读 `restart-32a-15-desktop`、`restart-32a-16-desktop` 和 `restart-32a-17-desktop`。保留第 15 组的客户端退出记录、第 16 组的偏移和请求、第 17 组的整机离线回执。原始请求、包事务及重启后的图形会话要能相互核对。
+
+下一步在第一套装好 13 个原包的系统上，使用 4 vCPU、8 GiB、SSD 和 1920×1080 Wayland 会话。先验证宿主余量和采样完整性，再完成 Gallery 与 imv 对照、万图目录和延迟枚举。基准和八小时长稳共用同一套 12 MP 样本，分别采样。先检查短时混合演练的画面和回收情况。正式测试期间不得在同一来宾运行其他任务，历史 PERF-01 至 PERF-08 和 M2-14 不计入本批通过数。
 
 ## 第 31 批历史验证入口
 

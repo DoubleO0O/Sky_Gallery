@@ -984,8 +984,8 @@
     "开发实装，最终候选重跑"
   ],
   "M2-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "三次独立启动按实际版本对账，均无重复提交 · restart-31b-15-desktop、restart-31b-16-desktop、restart-31b-17-desktop",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "三次独立启动按实际版本对账，均无重复提交 · restart-32a-15-desktop、restart-32a-16-desktop、restart-32a-17-desktop",
     "通过",
     "核对三个不同的启动标识和中断阶段"
   ],
@@ -1147,21 +1147,21 @@
   ],
   "M4-15": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
-    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-32a/M4-15/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "客户端在安装中退出，系统正常完成一次提交，重启后核验成功，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-32a-15-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-32a/M4-15/result.json"
   ],
   "M4-16": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
-    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-32a/M4-16/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "下载中重启，未自动安装，手动续传偏移 2048，只安装一次，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-32a-16-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-32a/M4-16/result.json"
   ],
   "M4-17": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
-    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-32a/M4-17/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "系统提交后、程序验证前重启，重新核验成功，未重复安装，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-32a-17-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-32a/M4-17/result.json"
   ],
   "M4-18": [
     "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
@@ -1278,8 +1278,8 @@
     "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "外网隔离启动，仓不可达，13 包完整，实图已验证 · restart-31b-17-desktop/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "外网隔离启动，仓不可达，13 包完整，实图已验证 · restart-32a-17-desktop/journey/events.json",
     "通过",
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
@@ -1704,8 +1704,8 @@
     "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "U1-10": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "重启后应用仅有回环网络，手动重试前已显示正确 PNG · restart-31b-16-desktop/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "重启后应用仅有回环网络，手动重试前已显示正确 PNG · restart-32a-16-desktop/journey/events.json",
     "通过",
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
