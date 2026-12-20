@@ -1,5 +1,9 @@
 # 开发验证说明
 
+## 第 29 批构建入口
+
+从包含组件回调、样本核验、偏好恢复及对话框定位修复的同一提交制作全部包，使用新证据目录。先在干净 Arch 完整升级、构建、审核、实装，再复测 `transfer_journey.py` 和 `system_journey.py`。核对日志无回调异常，故障撤销后原包及用户选择完好。安装对端前后记录默认关联，检查三方程序的包归属、源码和二进制摘要。运行 `session_journey.py` 时须读到两次字节文件名的申请与绘制。运行 `peer_marks.py` 时用真实键盘焦点确认复选框，不直接更改对端数据库。
+
 ## 第 28 批失败现场
 
 `be01137c1e4245b3f7fa539978d1108bbd1294f1` 的 0.1.0-28 在组件重试时出现后台回调异常。先查 [实装验证记录](TEST_REPORT.md)、[依赖摘要](DEPENDENCY_LOCK.md) 与 `transfer-real-28a/test.log`。异常前的记录可用 `python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-28d/plan.json" arch-28d --verify` 复读。修复后用新批次独立构建并优先运行 `tools/transfer_journey.py` 验证 HTTP 503、手动重试、暂停、取消及续传。切勿向已完成的证据目录写入或跨批继承结论。

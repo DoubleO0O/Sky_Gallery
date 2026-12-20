@@ -21,14 +21,33 @@ def visible(node):
     return node.get_state_set().contains(Atspi.StateType.VISIBLE)
 
 
-def named(root, text):
-    return next((n for n in nodes(root) if visible(n) and n.get_name() == text), None)
+def named(root, text, role=None):
+    return next((n for n in nodes(root) if (role is None or n.get_role() == role)
+                 and visible(n) and n.get_name() == text), None)
 
 
 def checked(root, text):
     box = next((n for n in nodes(root) if visible(n) and n.get_role() == Atspi.Role.CHECK_BOX
                 and n.get_name().split(" · ")[-1] == text), None)
     return bool(box and box.get_state_set().contains(Atspi.StateType.CHECKED))
+
+
+def clear_membership(dialog, seat):
+    # This GTK checkbox may expose zero AT-SPI actions. Navigate the actual
+    # dialog and operate only the focused, still-checked synthetic tag.
+    def target():
+        return named(dialog, "紫色 · HarborViolet", Atspi.Role.CHECK_BOX)
+
+    wait(target, "Harbor own tag")
+    for _ in range(20):
+        tag = target()
+        require(tag and tag.get_state_set().contains(Atspi.StateType.CHECKED), "tag not selected")
+        if tag.get_state_set().contains(Atspi.StateType.FOCUSED):
+            seat.key("space")
+            wait(lambda: target() and not checked(dialog, "HarborViolet"), "membership cleared")
+            return
+        seat.key("Tab")
+    raise AssertionError("Harbor tag not reachable by keyboard")
 
 
 def set_entry(dialog, name):
@@ -56,10 +75,9 @@ class PeerMarks(PeerFiles):
         focus(self.h.pid)
         wait(lambda: selected(self.harbor, False)[:1] == [self.paths[0].name], "single photo in Harbor")
         self.seat.key("ctrl", "m", pause=.45)
-        wait(lambda: item(self.harbor, "应用"), "Harbor label editor")
-        wait(lambda: named(self.harbor, "为 1 项设置彩色标签"), "exactly one photo")
-        form = wait(lambda: named(self.harbor, "彩色标签"), "label dialog")
-        require(named(form, "为 1 项设置彩色标签"), "wrong label dialog")
+        form = wait(lambda: named(self.harbor, "彩色标签", Atspi.Role.DIALOG), "label dialog")
+        wait(lambda: item(form, "应用") and item(form, "取消")
+             and named(form, "为 1 项设置彩色标签"), "exactly one photo")
         return form
 
     def observe_harbor(self, name):
@@ -109,14 +127,14 @@ class PeerMarks(PeerFiles):
         dialog = self.harbor_form()
         set_entry(dialog, "HarborViolet")
         self.capture("02-harbor-create")
-        press(self.harbor, "应用")
-        wait(lambda: not item(self.harbor, "应用"), "Harbor label saved")
+        press(dialog, "应用")
+        wait(lambda: not named(self.harbor, "彩色标签", Atspi.Role.DIALOG), "Harbor label saved")
         time.sleep(.8)
-        self.harbor_form()
-        wait(lambda: checked(self.harbor, "HarborViolet"), "Harbor label membership")
+        dialog = self.harbor_form()
+        wait(lambda: checked(dialog, "HarborViolet"), "Harbor label membership")
         self.observe_harbor("harbor-selected")
         self.capture("03-harbor")
-        press(self.harbor, "取消")
+        press(dialog, "取消")
 
         focus(self.primary)
         require(not self.db.exists(), "implicit Gallery index")
@@ -141,19 +159,17 @@ class PeerMarks(PeerFiles):
             self.record(name, **self.read_local())
             self.capture("07-"+name)
 
-        self.harbor_form()
+        dialog = self.harbor_form()
         self.observe_harbor("harbor-check")
         self.capture("08-harbor-check")
-        tag = wait(lambda: named(self.harbor, "紫色 · HarborViolet"), "Harbor own tag")
-        require(tag.get_action_iface().do_action(0), "remove membership via UI")
-        wait(lambda: not checked(self.harbor, "HarborViolet"), "membership cleared")
-        press(self.harbor, "应用")
+        clear_membership(dialog, self.seat)
+        press(dialog, "应用")
         time.sleep(1)
-        self.harbor_form()
-        wait(lambda: named(self.harbor, "紫色 · HarborViolet"), "definition retained")
+        dialog = self.harbor_form()
+        wait(lambda: named(dialog, "紫色 · HarborViolet", Atspi.Role.CHECK_BOX), "definition retained")
         self.observe_harbor("harbor-cleared")
         self.capture("09-cleared")
-        press(self.harbor, "取消")
+        press(dialog, "取消")
         self.organizer()
         self.observe_gallery("gallery-check")
         self.capture("10-gallery-check")
