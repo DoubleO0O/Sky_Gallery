@@ -65,27 +65,19 @@ jobs:
           if ! probe /usr/bin/bwrap 2>"$RUNNER_TEMP/bwrap.err"; then
             cat "$RUNNER_TEMP/bwrap.err" >&2
             grep -Fq 'Failed RTM_NEWADDR: Operation not permitted' "$RUNNER_TEMP/bwrap.err"
-            # Noble restricts namespace creation. Scope the runner-only rule to
-            # one root-owned copy of the distro binary. Never change a sysctl.
+            # Use Ubuntu's profile for bwrap on this disposable runner only.
+            # Its child profile denies capabilities after namespace setup.
             test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
-            bindir=/usr/libexec/sky-gallery-ci
-            sudo install -d -m 755 "$bindir"
-            sudo install -m 755 /usr/bin/bwrap "$bindir/bwrap"
-            sudo /usr/sbin/apparmor_parser -a <<'PROFILE'
-          abi <abi/4.0>,
-          profile sky-gallery-ci-bwrap /usr/libexec/sky-gallery-ci/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROFILE
-            probe "$bindir/bwrap"
-            echo "GALLERY_CI_BIN=$bindir" >> "$GITHUB_ENV"
+            sudo apt-get install -y --no-install-recommends apparmor-profiles
+            sudo /usr/sbin/apparmor_parser -a /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+            probe /usr/bin/bwrap
           fi
 
       - name: Check Rust features, acceptance records, Python tests and GTK pixels
         env:
           GALLERY_EVIDENCE: ${{ runner.temp }}/gallery-smoke
         run: |
-          export PATH="${GALLERY_CI_BIN:+$GALLERY_CI_BIN:}$HOME/.cargo/bin:/usr/bin:$PATH"
+          export PATH="$HOME/.cargo/bin:/usr/bin:$PATH"
           xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash -ec '
             export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
             exec bash tools/check.sh
