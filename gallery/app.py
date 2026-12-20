@@ -840,9 +840,6 @@ class Window(Gtk.ApplicationWindow):
             self.prompt.set_visible(True)
         else:
             self.prompt.set_visible(False)
-            fmt = identify(self.view.current, frame.info)
-            if fmt:
-                self.app.registry.accepted(fmt.module)
             if frame.info.get("preview") and not frame.info.get("tiled"):
                 self.refine(frame)
             self.prefetch()

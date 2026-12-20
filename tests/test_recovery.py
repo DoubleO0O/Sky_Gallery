@@ -122,6 +122,65 @@ class Recovery(unittest.TestCase):
             tx.assert_not_called()
         self.assertFalse(self.record.exists())
 
+    def test_replaced_probe_during_recovery_cannot_certify_another_package(self):
+        self.install()
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        original = self.record.read_bytes()
+
+        def replace_sample(key):
+            self.assertEqual(key, "extra")
+            swap = self.root/"replacement"
+            swap.write_bytes(b"damaged replacement")
+            swap.replace(self.sample)
+
+        with patch.object(Registry, "verify", side_effect=replace_sample):
+            with self.assertRaisesRegex(Failure, "M-CHANGED"):
+                registry.reconcile()
+        self.assertEqual(self.record.read_bytes(), original)
+        with patch.object(Registry, "verify", side_effect=Failure("M-LOADER")):
+            self.assertEqual(registry.reconcile().status, "broken")
+        self.assertTrue(self.record.exists())
+
+    def test_late_package_lock_keeps_recovery_record_for_the_next_scan(self):
+        registry = self.registry()
+        registry.journal.begin(self.plan, "")
+        registry.journal.progress("下载中")
+        original = self.record.read_bytes()
+        with patch.object(registry, "snapshot", side_effect=[registry.inventory, Failure("M-LOCK")]):
+            with self.assertRaisesRegex(Failure, "M-LOCK"):
+                registry.reconcile()
+        self.assertEqual(self.record.read_bytes(), original)
+        with patch("gallery.transactions.transact") as tx:
+            self.assertEqual(registry.reconcile().status, "retry")
+            tx.assert_not_called()
+        self.assertFalse(self.record.exists())
+
+    def test_explicit_verify_rejects_manifest_changed_while_decoding(self):
+        self.install()
+        registry = self.registry()
+        with patch.object(registry, "check_sample", side_effect=lambda *_: self.path.unlink()):
+            with self.assertRaisesRegex(Failure, "M-CHANGED"):
+                registry.verify("extra")
+        self.assertNotIn("extra", registry.verified)
+
+    def test_package_change_after_commit_leaves_a_recoverable_receipt(self):
+        registry = self.registry()
+
+        def commit(_plan, control, report, helper):
+            control.authorize()
+            report("安装中", 0, 0)
+            self.install()
+            report("验证中", 0, 0)
+
+        with patch("gallery.transactions.transact", side_effect=commit) as execute:
+            with patch.object(Registry, "verify", side_effect=lambda key: self.install("2.0.0-1")):
+                with self.assertRaisesRegex(Failure, "M-CHANGED"):
+                    registry.perform(self.plan, Control(), lambda *_: None)
+            self.assertEqual(registry.journal.read().stage, "验证中")
+            self.assertEqual(registry.reconcile().status, "changed")
+            execute.assert_called_once()
+
     def test_same_version_after_unknown_exit_is_not_a_success_receipt(self):
         self.install()
         registry = self.registry()

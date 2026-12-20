@@ -6,7 +6,7 @@ import tempfile
 
 from .engine import DecodeError, decode
 from .user_files import UnsafeEntry, home
-from .formats import FORMATS, MODULES, Inventory, choices, identify, matches, plan_modules
+from .formats import FORMATS, MODULES, Inventory, choices, file_stamp, identify, matches, plan_modules
 
 
 class Registry:
@@ -107,9 +107,7 @@ class Registry:
         self.inventory = fresh or Inventory(None if old.source else old.directory)
         changed = set()
         for key in MODULES:
-            if (old.installed.get(key) != self.inventory.installed.get(key)
-                    or old.stamps.get(key) != self.inventory.stamps.get(key)
-                    or old.broken.get(key) != self.inventory.broken.get(key)):
+            if old.identity(key) != self.inventory.identity(key):
                 changed.add(key)
                 self.problems.pop(key, None)
                 self.verified.pop(key, None)
@@ -128,7 +126,19 @@ class Registry:
                 sample.write_bytes(payload(key))
                 self.check_sample(key, sample)
         else:
-            self.check_sample(key, self.inventory.directory / (key + "." + module.probe))
+            inventory = self.inventory
+            manifest = inventory.directory / (key + ".json")
+            sample = inventory.directory / (key + "." + module.probe)
+
+            def check_files():
+                if inventory.stamps.get(key) != (file_stamp(manifest), file_stamp(sample)):
+                    raise Failure("M-CHANGED")
+
+            check_files()
+            try:
+                self.check_sample(key, sample)
+            finally:
+                check_files()
 
     @staticmethod
     def check_sample(key, path):
@@ -156,17 +166,29 @@ class Registry:
             raise Failure("M-LOADER")
 
     def reconcile(self):
+        return self.reconcile_snapshot()[1]
+
+    def reconcile_snapshot(self):
+        """Retire a journal only with the inventory that its result describes."""
         if not self.journal.present():
-            return None
+            return None, None
         with self.journal.exclusive():
             record = self.journal.read()
             if record is None:
-                return None
-            inventory = self.snapshot()
-            result = self.inspect(record, inventory)
+                return None, None
+            fresh, result = self.checked_operation(record)
             if result.status != "broken":
                 self.journal.finish()
-            return result
+            return fresh, result
+
+    def checked_operation(self, record):
+        from .transactions import Failure
+        before = self.snapshot()
+        result = self.inspect(record, before)
+        fresh = self.snapshot()
+        if before.identity(result.key) != fresh.identity(result.key):
+            raise Failure("M-CHANGED")
+        return fresh, result
 
     def inspect(self, record, inventory):
         from .recovery import Outcome, Record
@@ -228,8 +250,7 @@ class Registry:
                             pass
                     exc.rollback_blocked(confirmed)
                 raise
-            fresh = self.snapshot()
-            result = self.inspect(self.journal.record, fresh)
+            fresh, result = self.checked_operation(self.journal.record)
             if result.status == "broken":
                 raise Failure("M-LOADER")
             if result.status not in ("verified", "removed"):

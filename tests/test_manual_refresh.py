@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from gallery.app import Window
 from gallery.formats import Inventory
 from gallery.module_ui import Modules
 from gallery.module_watch import ModuleWatch
@@ -67,6 +68,66 @@ class ManualRefresh(unittest.TestCase):
         self.assertIn("1 个未安装", text)
         self.assertNotIn("正在", text)
         self.assertFalse(self.watch.active)
+
+    def test_viewing_a_cached_preview_does_not_replace_the_installed_probe(self):
+        view = SimpleNamespace(current=Path("photo.png"), stamps={}, lock=False)
+        window = Mock(constructing=False, view=view, load_number=1, inspector=None)
+        window.app.registry = self.reg
+        frame = SimpleNamespace(width=10, height=20, identity=(1, 2), info={"preview": True})
+        Window.loaded(window, frame, None, True)
+        window.canvas.display.assert_called_once_with(frame)
+        self.assertEqual(self.reg.state("raster"), "待验证")
+        self.submit.side_effect = [done((self.inv, None)), done(error=Failure("M-LOADER"))]
+        self.watch.refresh()
+        self.assertEqual(self.submit.call_count, 2)
+        self.assertEqual(self.reg.state("raster"), "故障")
+
+    def test_foreground_retry_cannot_swallow_an_interrupted_download_notice(self):
+        outcome = Outcome("retry", "extra", "install", "下载中")
+        self.reg.running = ("raster", "install")
+        self.watch.invalidate()
+        self.watch.scanned(done((self.inv, outcome)), 0, False)
+        self.dialog.show_recovery.assert_not_called()
+        self.reg.running = None
+        self.submit.side_effect = [done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        self.dialog.show_recovery.assert_called_once_with(outcome)
+        self.assertEqual(self.reg.recovery, outcome)
+        self.watch.scanned(done((self.inv, None)), self.watch.generation, False)
+        self.dialog.show_recovery.assert_called_once_with(outcome)
+
+    def test_deferred_notice_cannot_certify_a_same_version_replacement(self):
+        old = Inventory(self.inv.directory)
+        old.installed = dict(self.inv.installed)
+        old.stamps["raster"] = ((1, 2, 3, 4, 5), None)
+        self.watch.invalidate()
+        self.watch.scanned(done((old, Outcome("verified", "raster", "install", "验证中", "1-1"))), 0, False)
+        self.submit.side_effect = [done((self.inv, None)), done(error=Failure("M-LOADER"))]
+        self.watch.refresh()
+        self.assertEqual(self.reg.recovery.status, "changed")
+        self.assertEqual(self.reg.state("raster"), "故障")
+        self.assertFalse(self.reg.verified)
+
+    def test_changed_sample_invalidates_old_success_and_waits_for_new_inventory(self):
+        self.reg.accepted("raster")
+        self.request()
+        self.submit.side_effect = [done((self.inv, None)), done(error=Failure("M-CHANGED")),
+                                   done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        self.assertTrue(self.dialog.waiting_for)
+        self.assertFalse(self.reg.checking)
+        self.assertFalse(self.watch.active)
+        self.assertEqual(self.reg.state("raster"), "待验证")
+        self.watch.refresh()
+        self.assertIn("1 个通过样本验证", self.response())
+        self.assertEqual(self.submit.call_count, 4)
+
+    def test_stale_scan_with_an_exception_does_not_obscure_the_newer_outcome(self):
+        self.watch.invalidate()
+        self.watch.scanned(done(error=Failure("M-LOCK")), 0, True)
+        self.assertIsNone(self.watch.deferred)
+        self.assertTrue(self.watch.recheck)
+        self.dialog.show_recovery.assert_not_called()
 
     def test_failed_sample_is_not_counted_as_a_success(self):
         self.request()

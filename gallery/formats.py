@@ -211,3 +211,6 @@ class Inventory:
 
     def available(self, key):
         return key in self.installed and key not in self.broken
+
+    def identity(self, key):
+        return self.installed.get(key), self.broken.get(key), self.stamps.get(key)

@@ -20,6 +20,7 @@ class ModuleWatch:
         self.closed = False
         self.again = False
         self.recheck = False
+        self.deferred = None
         self.core = Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT")
         self.initial = file_stamp(self.core) if self.registry.inventory.managed else None
         if self.registry.inventory.managed:
@@ -74,8 +75,8 @@ class ModuleWatch:
         reg = self.registry
         if reg.inventory.managed and file_stamp(self.core) != self.initial:
             return None, None
-        outcome = reg.reconcile()
-        return reg.snapshot(), outcome
+        inventory, outcome = reg.reconcile_snapshot()
+        return inventory or reg.snapshot(), outcome
 
     def stale(self, generation) -> bool:
         # running holds the (module, action) pair until the foreground operation ends.
@@ -89,13 +90,20 @@ class ModuleWatch:
         self.active = False
         reg = self.registry
         if self.stale(generation):
+            # A completed reconciliation can already have retired its journal.
+            # Carry the notice across the foreground task, never the old inventory.
+            if not future.cancelled() and future.exception() is None:
+                previous, notice = future.result()
+                if notice and notice.status != "broken":
+                    self.deferred = previous.identity(notice.key), notice
             self.request(500, verify=check)
             return
         try:
             fresh, outcome = future.result()
         except Exception as exc:
-            if isinstance(exc, Failure) and exc.code == "M-LOCK":
-                self.display(Outcome("busy").message)
+            if isinstance(exc, Failure) and exc.code in ("M-LOCK", "M-CHANGED"):
+                self.display(Outcome("busy").message if exc.code == "M-LOCK" else
+                             "检查期间组件已更改，稍后将重新检测。")
                 self.request(1800, verify=check)
             elif isinstance(exc, Failure) and exc.code == "M-STATE-ENTRY":
                 reg.recovery = Outcome("unsafe")
@@ -112,6 +120,12 @@ class ModuleWatch:
             self.finish_check(False)
             return
         changed = reg.probe(fresh)
+        if self.deferred:
+            identity, notice = self.deferred
+            self.deferred = None
+            if not outcome:
+                outcome = (notice if fresh.identity(notice.key) == identity else
+                           Outcome("changed", notice.key, notice.action, notice.stage))
         if reg.recovery and reg.recovery.status == "unsafe":
             reg.recovery = None
         if outcome:
@@ -149,11 +163,19 @@ class ModuleWatch:
         self.display()
 
         def complete(future):
+            from .transactions import Failure
             reg = self.registry
             reg.checking.discard(key)
             if not self.stale(generation):
                 failed = key in reg.problems
-                if future.exception() is None:
+                error = future.exception()
+                if isinstance(error, Failure) and error.code == "M-CHANGED":
+                    reg.verified.pop(key, None)
+                    self.active = False
+                    self.display()
+                    self.request(500, verify=True)
+                    return
+                if error is None:
                     reg.problems.pop(key, None)
                     reg.accepted(key)
                 else:
