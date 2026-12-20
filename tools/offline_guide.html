@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src '%%css_hash%%'; script-src '%%js_hash%%'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>天空画廊 %%version%% 使用手册</title>
+  <style>%%style%%</style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header id="top">
+    <a class="wordmark" href="#top"><span aria-hidden="true">%%icon%%</span>天空画廊</a>
+    <span class="edition">离线手册</span>
+    <nav aria-label="手册"><a href="#setup">安装</a><a href="#first">看图</a><a href="#help">排错</a><a href="#manual">操作指南</a></nav>
+  </header>
+  <main id="main">
+    <div class="cover">
+      <figure aria-label="随包样图">
+        <div class="prints">
+          <img id="sunset" alt="云海样图，粉紫色天空、淡黄色太阳和深蓝山脊" width="960" height="640" src="%%first%%">
+          <img id="valley" alt="山谷样图，青绿的天空、浅色太阳和深绿山脊" width="960" height="640" src="%%second%%">
+        </div>
+        <figcaption>
+          <span id="caption" aria-live="polite">01 云海 #1.png 和 02 山谷 (青).png</span>
+          <div class="switch" role="group" aria-label="选择样图" hidden>
+            <button type="button" aria-pressed="true" id="pic1">云海</button>
+            <button type="button" aria-pressed="false" id="pic2">山谷</button>
+          </div>
+        </figcaption>
+      </figure>
+      <div class="lead">
+        <p class="platform">Arch Linux x86_64 <span>%%version%%</span></p>
+        <h1>打开第一张照片</h1>
+        <p>装好核心和常规图像，用普通账号打开云海，再按右方向键看山谷。两张样图都在本地的 <code>samples</code> 目录里。</p>
+        <p class="warning">%%status%% <a href="docs/CANDIDATE.html">查看本批验收</a></p>
+        <div class="start"><a href="#setup">核验并选择组件</a><a href="README.txt">纯文本说明</a></div>
+      </div>
+    </div>
+    <div class="layout">
+      <nav class="rail" aria-label="章节">
+        <a href="#setup">校验安装包</a>
+        <a href="#choose">选择组件</a>
+        <a href="#first">首次看图</a>
+        <a href="#help">组件故障</a>
+        <a href="#remove">回退与卸载</a>
+        <a href="#manual">操作指南</a>
+        <a href="#evidence">验收与限制</a>
+      </nav>
+      <article>
+        <section id="setup">
+          <h2>校验安装包</h2>
+          <p>先用交付方另行提供的摘要核对压缩包或 <code>SHA256SUMS</code>。解压后，在包含本手册的目录里打开终端。下文的命令都从这个目录执行，每步成功后再继续。</p>
+          <pre><code>%%check%%
+%%recheck%%</code></pre>
+          <p>任一文件缺失或摘要不符都要停止。同目录清单只能用于校验文件，不能证明来源。</p>
+          <p>安装时需要管理员授权。目录内没有第三方系统依赖、签名仓或测试密钥。若依赖未缓存，需要连接一致的可信 Arch 软件源。若本机要求的签名缺失，请停止并获取可信签名版本，切勿关闭校验。</p>
+        </section>
+        <section id="choose">
+          <h2>选择要安装的组件</h2>
+          <p>首次看图只需核心和常规图像。这里仅列出本批包名，不读取系统，也不会自动运行命令。已有安装请先看<a href="#remove">整批升级与回退</a>。</p>
+          <div id="picker" hidden>
+            <div class="base" data-package="%%core%%"><strong>天空画廊核心</strong><span>必需，提供窗口与解码隔离</span></div>
+            <fieldset id="formats"><legend>图片格式</legend><div class="checklist">%%formats%%</div></fieldset>
+            <fieldset><legend>其他功能</legend><div class="checklist">%%features%%</div></fieldset>
+            <div class="selection"><span id="count" role="status"></span><button id="reset" type="button">恢复首次选择</button></div>
+            <p class="warning" id="missing" role="status" hidden></p>
+          </div>
+          <h3>确认后在终端安装</h3>
+          <pre><code id="command">%%install%%</code></pre>
+          <div class="transfer" hidden><button type="button" id="select">选中完整命令</button><span id="hint" role="status"></span></div>
+          <p>核对 pacman 列出的包和依赖，再决定是否批准。系统安装与个人启用分开。装完后到“更多 → 格式与组件”点“重新检测”，按需要启用格式或功能，点“应用”。</p>
+        </section>
+        <section id="first">
+          <h2>首次看图</h2>
+          <p>在普通用户的应用菜单里打开“天空画廊”，选择第一张样图。也可以从终端直接打开。</p>
+          <pre><code>%%start%%</code></pre>
+          <p>画面中心应有一轮淡黄色的太阳。按 <kbd>→</kbd> 换到青色的“02 山谷 (青).png”，按 <kbd>←</kbd> 返回。可以和<a href="#top">页首的两张样图</a>对照。</p>
+          <p>如果提示未选 PNG，请检查常规图像是否已安装。在“图片格式”选择“常规”并应用。程序不会主动抢占默认图片关联。</p>
+          <dl class="keys">
+            <div><dt>适应窗口</dt><dd><kbd>0</kbd></dd></div>
+            <div><dt>原大查看</dt><dd><kbd>1</kbd></dd></div>
+            <div><dt>缩放</dt><dd>滚轮</dd></div>
+            <div><dt>全屏 / 退出</dt><dd><kbd>F11</kbd> / <kbd>Esc</kbd></dd></div>
+            <div><dt>搜索操作</dt><dd><kbd>Ctrl</kbd> + <kbd>K</kbd></dd></div>
+            <div><dt>查看信息</dt><dd><kbd>I</kbd></dd></div>
+          </dl>
+        </section>
+        <section id="help">
+          <h2>组件故障</h2>
+          <p>在“格式与组件”点“重新检测”，检查版本、个人选择与状态，再用“验证”解码组件样本。图形安装另需受信任的签名仓、polkit 和桌面授权代理。此目录不会配置仓库。</p>
+          <dl class="fix">
+            <dt>下载中断或离线</dt><dd>先用已有功能。联网后检查失败阶段，手动继续。远端文件改变时需重新获取。</dd>
+            <dt>授权被拒、包锁或签名异常</dt><dd>检查是否另有系统更新。不要强删锁、强停系统事务或降级校验。待原因解除后再试。</dd>
+            <dt>已安装但不能用</dt><dd>保存诊断，核对组件与核心同版本。在故障项点“修复”。提示重启时先另存编辑，正常退出所有窗口再打开。</dd>
+          </dl>
+          <h3>使用本地包修复常规图像</h3>
+          <p>先保存工作并退出。用 <code>pacman -Q sky-gallery</code> 核对核心版本。仅当版本为 <code>%%version%%</code> 时，才可单独安装或重装此组件。先<a href="#setup">重新校验</a>，两项校验都通过后执行以下命令。</p>
+          <pre><code id="repair">%%repair%%</code></pre>
+          <p>重新打开程序，在“格式与组件”点“重新检测”，进入“功能与安装”验证常规图像。必要时重新启用 PNG，再打开两张样图检查结果。</p>
+        </section>
+        <section id="remove">
+          <h2>回退与卸载</h2>
+          <p>%%logout%%</p>
+          <p>切换版本或卸载前，先保存工作并关闭程序。备份个人配置、图库和图片。核对已装包，首次安装时可能没有输出。</p>
+          <pre><code>%%listing%%</code></pre>
+          <p><strong>升级或回退</strong>　在目标批次的目录重新校验。将该批核心及每个已装组件的完整包文件名一起传给同一条 <code>sudo pacman -U</code> 命令。此目录只含本批，回退另需可信的旧批包。缺少组件或版本不同请停止。</p>
+          %%volume%%
+          <p class="warning">%%older%%</p>
+          <p><strong>卸载</strong>　如果只装了核心和常规图像，使用下方命令。其他已装组件也须加入同一条移除命令。只有核心时使用 <code>sudo pacman -R sky-gallery</code>。</p>
+          <pre><code>%%remove%%</code></pre>
+          <p>确认移除清单只含目标包。卸载不会主动删除个人配置、图库、图片或共享依赖。重装时重新核对校验值。</p>
+        </section>
+        <section id="manual">
+          <h2>操作指南</h2>
+          <p>按主题展开，或阅读<a href="docs/GUIDE.md">完整中文原文</a>。请先用副本尝试编辑与批量操作。</p>
+          <p>%%library%%</p>
+          %%instructions%%
+        </section>
+        <section id="evidence">
+          <h2>验收与限制</h2>
+          <p>仅在标明的环境和构建中验证。其他批次的通过记录不能算作本批通过。真实联动、发行版验证和公开发布分别判断。项目许可尚未指定，请勿对外分发。</p>
+          <p>源码提交 <code>%%source%%</code></p>
+          <ul class="references">
+            <li><a href="docs/CANDIDATE.html">本批验收清单</a></li>
+            <li><a href="docs/ACCEPTANCE.md">逐项历史记录</a></li><li><a href="docs/TEST_REPORT.md">测试报告</a></li>
+            <li><a href="docs/INTEGRATION.md">真实桌面联动</a></li><li><a href="docs/DEPENDENCY_LOCK.md">依赖与许可</a></li>
+            <li><a href="docs/HANDOFF.md">复建与复验</a></li><li><a href="BUILD.json">构建清单</a></li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer><span>天空画廊 %%version%%</span><a href="#top">回到页首</a></footer>
+  <script>%%script%%</script>
+</body>
+</html>
