@@ -40,6 +40,49 @@ python3 -B tools/record_guide.py "$LAB" 34 34c "$current" "$now" "$prior" "$old"
 
 基准和长稳在同次开机时，核对上述启动信息和来宾内存完全一致。如果中途曾正常重启，两边必须有相同的专机代号。核对来宾根分区和非旋转系统盘，设备列表须与基准环境一致，允许磁盘用量变化。宿主样本要覆盖实际任务起止，等驱动正常结束并取得之后的样本再停止采集。
 
+### Windows 宿主采样
+
+从复核源码根目录运行以下命令。离线包中的脚本在 `verification/review.tar.gz` 里。在 Windows 的独立 PowerShell 7.2 或更新版本窗口使用 `tools/sample_host.ps1`，它只观察已启动的 WHPX 专机。运行 `pwsh -NoProfile -File tests/test_sample_host.ps1` 可以先检查参数和本机计数器。Linux CI 只检查参数和时限。
+
+实验目录应位于本地 NVMe SSD。指定已复核的实验目录、QEMU 可执行文件、专机代号和启动标签，均取自当前运行的启动记录。启动标签格式为 `whpx-` 加批号和两位序号。工作目录为实验目录下的 `vm`。命令行须能对应以下记录。
+
+- `vm` 下有本次启动写入的 `<启动标签>.pid`、`gallery-clean-<专机代号>.qcow2` 和同名只读 ISO。另有三个 `logs/<启动标签>-{serial,error,out}.log`。
+- 4 核、8192 MiB、q35、WHPX、无用户配置，使用带专机代号的 SCSI 系统盘。采样器会核对进程路径、创建时间、专机名、QMP 管道、串口和磁盘参数。具体拼写见 `Assert-GalleryLaunch`。不得用其他机器的进程或记录顶替。
+- `bench-real-<专机代号>` 和 `soak-host-<专机代号>` 可附加未用过的轮次后缀，写入 `evidence`。短探测用 `probe-<专机代号>`，写入 `tmp`，须在 90 秒内正常结束。以上目录事先建好，组目录由采样器独占新建。
+
+下面的环境变量仅用于传入本次参数。`GALLERY_RUN` 是完整组名。提前在同一私有实验窗口记录本轮停止标识，便于在第二个窗口使用。用完后勿把实验路径和原始日志加入仓库。
+
+```powershell
+. ./tools/sample_host.ps1
+$lab = $env:GALLERY_LAB
+$tag = $env:GALLERY_LAUNCH
+$vmId = [int](Get-Content -LiteralPath (Join-Path $lab "vm/$tag.pid") -Raw)
+$launch = (Get-Process -Id $vmId).StartTime.ToFileTimeUtc()
+$marker = [guid]::NewGuid().ToString('N')
+Write-Output $marker
+$sample = @{
+    Lab = $lab
+    Qemu = $env:GALLERY_QEMU
+    Seat = $env:GALLERY_SEAT
+    Tag = $tag
+    VmPid = $vmId
+    StartedFileTime = $launch
+    Run = $env:GALLERY_RUN
+    StopToken = $marker
+}
+Start-GalleryHostSampling @sample
+```
+
+收到 `READY` 前不启动计时。此时已有两个有效样本。每隔约五秒读取系统累计处理器时间、可用物理内存和剩余可提交内存、专机进程工作集与累计 CPU 秒数、E 盘剩余字节数。不会回填漏采的时刻。E 盘低于 15 GiB、进程身份变动或采样间隔超限时采集会中止，原组不得续跑。
+
+在第二个窗口核对组名、进程号及 `host.json`，把 `$folder` 指向该组的绝对目录，`$marker` 设为首个窗口显示的标识。待驱动退出、采集完 `guest-after.txt` 且最新宿主样本覆盖退出时刻后，执行下列命令。等到首个窗口报告 `STOPPED`，再用对应复核器读取原件。正常停止采样不会关闭来宾。
+
+```powershell
+[IO.File]::Open((Join-Path $folder ".stop-$marker"), 'CreateNew', 'Write', 'Read').Dispose()
+```
+
+### 来宾前后核对
+
 每次计时前后各采集一次，分别存为 `guest.txt`、`guest-after.txt`。从宿主把下列命令的标准输出与错误输出一起保存到新的私有文件。由同一台专机的普通账号在测试样本所在的主目录执行。检查退出状态，保留原始行序，不补填字段。
 
 ```bash

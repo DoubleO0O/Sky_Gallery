@@ -26,10 +26,11 @@ from record_modules import decode, digest
 DOCS = {f"docs/{name}.md" for name in ("ACCEPTANCE", "DEPENDENCIES", "DEPENDENCY_LOCK", "GUIDE",
                                       "HANDOFF", "INTEGRATION", "TEST_REPORT")} | {"docs/results.json"}
 CI_WORKFLOW = ".github/workflows/linux.yml"
+HOST_SCRIPTS = {"tools/sample_host.ps1", "tests/test_sample_host.ps1"}
 
 
 def source_member(name):
-    return name == CI_WORKFLOW or name in DOCS or bool(re.fullmatch(
+    return name == CI_WORKFLOW or name in HOST_SCRIPTS or name in DOCS or bool(re.fullmatch(
         r"(?:\.gitignore|\.gitattributes|README\.md|Cargo\.(?:lock|toml)|launcher\.py|src/[a-z_]+\.rs"
         r"|(?:gallery|tests|tools)/[a-zA-Z0-9_-]+\.(?:py|sh|css|rs)|tools/offline_guide\.(?:js|html)"
         r"|tests/guide_browser\.cjs|packaging/arch/(?:PKGBUILD.in|source.sh|package-helper"

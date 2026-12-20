@@ -29,6 +29,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - name: Check host sampler arguments and timing limits
+        shell: pwsh
+        run: ./tests/test_sample_host.ps1
+
       - name: Install GTK, decoder and test dependencies
         run: |
           # The hosted image also enables third-party feeds. All packages below

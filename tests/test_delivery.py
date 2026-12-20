@@ -159,12 +159,14 @@ class DeliveryTests(unittest.TestCase):
 
     def test_source_archive_allowlist_is_path_specific(self):
         for name in (".github/workflows/linux.yml", "docs/TEST_REPORT.md", "gallery/app.py", "tools/offline_guide.html",
-                     "src/main.rs", "tests/guide_browser.cjs", "packaging/arch/package-helper"):
+                     "src/main.rs", "tests/guide_browser.cjs", "packaging/arch/package-helper",
+                     "tools/sample_host.ps1", "tests/test_sample_host.ps1"):
             self.assertTrue(source_member(name), name)
         for name in (".github/workflows/deploy.yml", ".github/workflows/linux.yml.bak", ".github/notes.md",
                      "/docs/GUIDE.md", "tools/../other.py", "secret.key", "docs/results.json.bak",
                      "docs/screenshot.png", "docs/PRIVATE.md", ".git/config", "tools/notes.txt",
-                     "gallery/__pycache__/app.pyc", "tests/anything.cjs", "tools/run.log", "docs//GUIDE.md"):
+                     "gallery/__pycache__/app.pyc", "tests/anything.cjs", "tools/run.log", "docs//GUIDE.md",
+                     "tools/launch.ps1", "tests/other.ps1", "tools/sample_host.ps1.bak", "sample_host.ps1"):
             self.assertFalse(source_member(name), name)
 
     def test_manifest_and_zip_have_identical_bytes_and_reject_extras(self):
