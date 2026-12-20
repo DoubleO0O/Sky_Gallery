@@ -94,6 +94,53 @@ class DeliveryTests(unittest.TestCase):
         all_pass = current_cases({case: ["build", "ok", "通过", "—"] for case in CASES}, "build")
         self.assertFalse(all_pass["approved"])
 
+    def test_guide_replay_cannot_silently_ship_different_instructions_or_first_run_inputs(self):
+        build = dict(candidate="this", source="1"*40, version="0.1.0-34", packages={})
+        observed = {"DEL-04": ["this", "installed from guide", "通过", "reviewed"]}
+        groups = {"guide": observed}
+        proof = qualification.encoded(build)
+
+        def files(revision):
+            readme = f"Install these packages\n    verification/review.tar.gz   复核代码与文档，提交 {revision}\n"
+            return {"BUILD.json": proof, "docs/results.json": qualification.encoded(observed),
+                    "packages/core.pkg.tar.zst": b"tested package", "packages/packages.sha256": b"sums",
+                    "source/PKGBUILD": b"original recipe", "samples/01.png": b"sample",
+                    "PAYLOADS.json": b"payload", "docs/GUIDE.md": b"user guide", "docs/DEPENDENCIES.md": b"deps",
+                    "index.html": b"working picker", "README.txt": readme.encode(),
+                    "docs/CANDIDATE.json": qualification.encoded(dict(review=revision)),
+                    "docs/CANDIDATE.html": revision.encode(), "verification/review.tar.gz": revision.encode(),
+                    "docs/TEST_REPORT.md": revision.encode()}
+
+        def package(data):
+            return data | {"SHA256SUMS": digest_set(data)}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/"evidence").mkdir()
+            tested = package(files("a"*40))
+            write_files(root/"evidence"/"trial", tested)
+            pin = sha256(tested["SHA256SUMS"]).hexdigest()
+            plan = dict(schema=1, build="34", source=build["source"], proof=sha256(proof).hexdigest(),
+                        inputs="34a", repositories="snapshot", runs={"guide": ["34c"]}, inspected={},
+                        exports={"current": ["trial", pin], "prior": ["previous", "f"*64]}, sky_linux="unknown")
+            report = qualification.save_review(root, "one", plan, build, groups, observed)
+            args = root, "one", report["plan_sha256"]
+            current = files("b"*40)
+            with patch.object(qualification, "evaluate", return_value=(build, groups, observed)):
+                delivery.replay_evidence(*args, package(current))
+                for name in ("index.html", "docs/GUIDE.md", "docs/DEPENDENCIES.md", "README.txt",
+                             "samples/01.png", "packages/core.pkg.tar.zst", "packages/packages.sha256",
+                             "source/PKGBUILD", "PAYLOADS.json"):
+                    with self.subTest(name=name), self.assertRaisesRegex(ValueError, "rehearsal"):
+                        delivery.replay_evidence(*args, package(current | {name: current[name]+b"changed"}))
+                for edits in ({"samples/new.png": b"new"}, {"README.txt": tested["README.txt"]},
+                              {"README.txt": current["README.txt"]*2}):
+                    with self.subTest(edit=list(edits)), self.assertRaisesRegex(ValueError, "rehearsal"):
+                        delivery.replay_evidence(*args, package(current | edits))
+                del current["samples/01.png"]
+                with self.assertRaisesRegex(ValueError, "rehearsal"):
+                    delivery.replay_evidence(*args, package(current))
+
     def test_evidence_has_no_markup_injection_or_external_links(self):
         state = current_cases({"I3-07": ["current", "<img src=x>", "阻塞", "do <not> release"]}, "current")
         html = case_page(state, "1"*40)

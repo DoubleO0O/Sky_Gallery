@@ -263,6 +263,32 @@ def compare_evidence(ledger, observed, candidate):
     return manual
 
 
+def match_rehearsal(folder, pin, data):
+    """Keep the exact user-facing inputs tested in Arch and both browsers."""
+    from arch_rebuild import inputs
+
+    tested = inputs(folder, pin)
+    require(set(data) == set(tested) | {"SHA256SUMS"}, "different rehearsal file list")
+    reports = {"docs/ACCEPTANCE.md", "docs/results.json", "docs/CANDIDATE.html", "docs/CANDIDATE.json",
+               "docs/TEST_REPORT.md", "docs/INTEGRATION.md", "docs/HANDOFF.md", "verification/review.tar.gz"}
+    for name in tested.keys()-reports-{"README.txt"}:
+        require(sha256(data[name]).hexdigest() == tested[name], "differs from rehearsal: "+name)
+
+    def instructions(text, report):
+        # Only the review source revision is expected to change in this file.
+        revision = decode(report)["review"]
+        require(isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision), "rehearsal revision")
+        marker = f"\n    verification/review.tar.gz   复核代码与文档，提交 {revision}\n".encode()
+        require(text.count(marker) == 1, "rehearsal revision in README")
+        return text.split(marker)
+
+    def original(name):
+        return approved_bytes(folder/name, tested[name])
+
+    require(instructions(original("README.txt"), original("docs/CANDIDATE.json"))
+            == instructions(data["README.txt"], data["docs/CANDIDATE.json"]), "README differs from rehearsal")
+
+
 def replay_evidence(root, tag, pin, data):
     """Re-read the named private evidence. Keep the plan and raw files outside the ZIP."""
     import qualification
@@ -275,6 +301,9 @@ def replay_evidence(root, tag, pin, data):
     report = qualification.verify_review(root, tag, plan, build, groups, rows)
     require(report["plan_sha256"] == pin and build == decode(data["BUILD.json"]), "different review inputs")
     manual = compare_evidence(read_results(data["docs/results.json"]), rows, build["candidate"])
+    if "guide" in groups:
+        name, rehearsal_pin = plan["exports"]["current"]
+        match_rehearsal(root/"evidence"/name, rehearsal_pin, data)
     return dict(plan_sha256=pin, summary_sha256=sha256(qualification.encoded(report)).hexdigest(),
                 groups=len(groups), rows=len(rows), manual=manual)
 
