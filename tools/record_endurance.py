@@ -13,9 +13,9 @@ from PIL import Image
 
 from acceptance import ROOT, render
 from endurance_report import review as recheck
-from payloads import NAMES, approved_bytes, decompress, package_files
+from payloads import NAMES, approved_bytes, decompress, package_files, regular_bytes
 from record_modules import decode, digest, read, require, screenshots, verified_archives
-from record_performance import package_checks, read_host_samples, stats
+from record_performance import guest_checks, host_config, package_checks, read_host_samples, stats
 from record_ui import session
 
 SECOND = 10**9
@@ -253,22 +253,36 @@ def driver(log, setup, names, result):
 
 
 def host_samples(path, start, end, setup, sample_hash):
-    cfg = read(path/"host.json")
-    guest = (path/"guest.txt").read_text()
-    require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
-            and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and setup["boot"] in guest
-            and setup["source"] in guest and setup["memory"] in guest and sample_hash in guest
-            and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608,
-            "dedicated guest and installed files")
-    package_checks(guest.splitlines())
+    host_config(path)
+    guest_checks(path, setup, sample_hash)
     samples, free_disk_min, times = read_host_samples(path)
-    require(len(samples) >= 480 and times[0] <= start+30 and times[-1] >= end-30
+    require(len(samples) >= 480 and times[0] <= start and times[-1] >= end
             and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:])),
             "host monitoring span")
     return dict(samples=len(samples), cpu=stats(int(s["Load"]) for s in samples),
                 free_disk_min=free_disk_min,
                 free_commit_min=min(int(s["FreeCommitMB"]) for s in samples),
                 max_gap=round(max(b-a for a, b in zip(times, times[1:])), 3))
+
+
+def match_machine(benchmark, soak, env, setup, sample_hash):
+    """A fixture digest alone cannot identify the installed build or the test machine."""
+    require(env["program"] == "installed" and env["manifest"] == sample_hash
+            and env["source"] == setup["source"] and env["package"] == setup["package"]
+            and env["vcpus"] == setup["processors"] == 4, "different benchmark or installation")
+    first, second = host_config(benchmark), host_config(soak)
+    guest_checks(benchmark, env, sample_hash)
+    seat = first.get("seat")
+    require(seat == second.get("seat") and (seat is None or isinstance(seat, str) and seat.strip()),
+            "different measurement seats")
+    if env["boot"] == setup["boot"]:
+        # A host process number can be reused. Compare the launch stamps too
+        # when present. Older paired captures have a launch tag but no seat.
+        require(first.get("tag") and all(first.get(k) == second.get(k)
+                for k in ("pid", "tag", "startedFileTime", "startedUtc"))
+                and env["mem"] == setup["memory"], "different VM launch for this boot")
+    else:
+        require(seat is not None, "cannot identify the same guest after reboot")
 
 
 def collect(root, build, run, bench):
@@ -294,10 +308,14 @@ def collect(root, build, run, bench):
             "cross-build data or report discrepancy")
     setup = read(folder/"events.json")[0]
     driver_log = (root/"logs"/(name+".log")).read_text()
-    manifest = evidence/("bench-real-"+bench+"-gallery")/"journey/manifest.json"
-    extra = journey_checks(folder, result, read(manifest), driver_log)
+    benchmark = evidence/("bench-real-"+bench+"-gallery")/"journey"
+    manifest = regular_bytes(benchmark/"manifest.json", 1024*1024)
+    sample_hash = hashlib.sha256(manifest).hexdigest()
+    monitor = evidence/("soak-host-"+run)
+    match_machine(evidence/("bench-real-"+bench), monitor, read(benchmark/"environment.json"), setup, sample_hash)
+    extra = journey_checks(folder, result, decode(manifest), driver_log)
     start, end = driver(driver_log, setup, names, result)
-    extra["host"] = host_samples(evidence/("soak-host-"+run), start, end, setup, digest(manifest))
+    extra["host"] = host_samples(monitor, start, end, setup, sample_hash)
     return ref, name, result | extra
 
 

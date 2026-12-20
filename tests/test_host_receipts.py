@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from record_endurance import ROOT, TOOLS, digest, driver, host_samples
+    from record_endurance import ROOT, TOOLS, digest, driver, host_samples, match_machine
     from record_performance import host, scan_finish
 
 
@@ -20,11 +20,13 @@ class HostReceipts(unittest.TestCase):
         self.folder = Path(temp.name)
         config = dict(cpu=4, memory=8192, disk="SSD", bus="NVMe", hypervisor="WHPX", pid=123)
         (self.folder/"host.json").write_text(json.dumps(config))
-        self.setup = dict(boot="boot-id", source="b"*40, memory="MemTotal: 8100000 kB",
+        self.setup = dict(boot="913983ae-63c4-48ab-a687-d4f277b812ff", source="b"*40, memory="MemTotal: 8100000 kB",
                           kernel="test-kernel", manifest="f"*64, utc_ns=0)
         names = ["sky-gallery"] + ["sky-gallery-"+suffix for suffix in
                                    "raster modern raw design hdr extra pages archives metadata editor library video".split()]
-        guest = [str(value) for value in self.setup.values()]
+        guest = [self.setup["kernel"], "1000", self.setup["boot"], "4", self.setup["memory"],
+                 self.setup["source"], self.setup["manifest"]+"  fixtures/photos01/manifest.json",
+                 "a"*64+"  fixtures/large01/manifest.json"]
         self.names = names
         self.checks = [f"{name}: 4 total files, 0 altered files" for name in names]
         self.guest = "\n".join(guest)+"\n"
@@ -169,6 +171,81 @@ class HostReceipts(unittest.TestCase):
                 with self.subTest(soak=soak, rows=rows), self.assertRaisesRegex(ValueError, "package"):
                     (self.folder/"guest.txt").write_text(self.guest+"\n".join(rows)+"\n")
                     self.review(soak)
+
+    def test_guest_cannot_borrow_a_digest_from_another_fixture_or_a_longer_identifier(self):
+        target = self.folder/"guest.txt"
+        original = target.read_text()
+        env = self.setup
+        for soak in (False, True):
+            self.write_samples(soak)
+            for key, value in (
+                ("photos01", "other01"), (env["source"], "0"+env["source"]),
+                (env["boot"], env["boot"]+"1"), ("4\nMemTotal:", "2\nMemTotal:"),
+                (env["memory"], "MemTotal: 4100000 kB"),
+                (env["manifest"], "1"+env["manifest"]),
+                ("fixtures/photos01/manifest.json", "fixtures/photos01/manifest.json.backup"),
+            ):
+                target.write_text(original.replace(key, value))
+                with self.subTest(soak=soak, key=key), self.assertRaises(ValueError):
+                    self.review(soak)
+            for extra in (env["boot"], "0"*40, "MemTotal: 4200000 kB",
+                          "a"*64+"  fixtures/photos01/manifest.json"):
+                target.write_text(original+extra+"\n")
+                with self.subTest(soak=soak, extra=extra), self.assertRaises(ValueError):
+                    self.review(soak)
+            target.write_text(original.replace(env["manifest"], "a"*64).replace(
+                "a"*64+"  fixtures/large01", env["manifest"]+"  fixtures/large01"))
+            with self.subTest(soak=soak, swapped=True), self.assertRaises(ValueError):
+                self.review(soak)
+
+    def test_probe_or_invalid_host_pid_does_not_count_as_a_measurement(self):
+        target = self.folder/"host.json"
+        original = json.loads(target.read_text())
+        for soak in (False, True):
+            self.write_samples(soak)
+            for edit in (dict(pid=True), dict(pid=21.5), dict(probe=True), dict(probe=0), dict(seat="standby")):
+                target.write_text(json.dumps(original | edit))
+                with self.subTest(soak=soak, edit=edit), self.assertRaises(ValueError):
+                    self.review(soak)
+
+    def test_soak_cannot_use_another_viewer_machine_or_build_with_the_same_photos(self):
+        start = self.folder/"host.json"
+        soak = self.folder/"soak"
+        soak.mkdir()
+        config = json.loads(start.read_text()) | dict(tag="run-1", seat="seat-1", probe=False,
+                                                     startedFileTime="123", startedUtc="2026-12-17T01:00:00Z")
+        start.write_text(json.dumps(config))
+        target = soak/"host.json"
+        setup = self.setup | dict(package="sky-gallery 0.1.0-34", processors=4)
+        env = setup | dict(mem=setup["memory"], program="installed", vcpus=4)
+        del env["memory"]
+
+        def check(peer=config, viewed=env, installed=setup):
+            target.write_text(json.dumps(peer))
+            match_machine(self.folder, soak, viewed, installed, self.setup["manifest"])
+
+        check()
+        for field in ("tag", "seat", "startedFileTime", "startedUtc", "pid", "probe"):
+            edit = {"pid": 234, "probe": True}.get(field, "other")
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check(config | {field: edit})
+        for field in ("source", "package", "manifest", "program", "vcpus", "mem"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check(viewed=env | {field: "other"})
+        # A reboot may change PID and memory. Keep an explicit guest identity.
+        rebooted = setup | dict(boot="682f74b9-4493-43dc-a099-e6f414b3c77f")
+        check(config | dict(tag="run-2", pid=234), installed=rebooted)
+        legacy = {k: v for k, v in config.items() if k not in ("seat", "probe", "startedFileTime", "startedUtc")}
+        start.write_text(json.dumps(legacy))
+        check(legacy)
+        with self.assertRaisesRegex(ValueError, "after reboot"):
+            check(legacy, installed=rebooted)
+
+    def test_eight_hours_of_samples_must_cover_both_ends_of_the_actual_run(self):
+        self.write_samples(True)
+        for start, end in ((-1, 28799), (1, 28801)):
+            with self.subTest(start=start), self.assertRaisesRegex(ValueError, "monitoring span"):
+                host_samples(self.folder, start, end, self.setup, self.setup["manifest"])
 
     def test_driver_requires_distinct_checks_before_and_after_the_run(self):
         result = {"mixed": {"seconds": 28800}}

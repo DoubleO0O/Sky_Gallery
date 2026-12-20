@@ -13,7 +13,7 @@ from PIL import Image
 
 from acceptance import render
 from arch_faults import clean_integrity
-from payloads import NAMES
+from payloads import NAMES, regular_bytes
 from record_modules import decode, digest, read, require, verified_build
 from record_ui import session, events_for
 
@@ -224,14 +224,44 @@ def package_checks(lines, runs=1):
     return starts
 
 
+def host_config(path):
+    cfg = decode(regular_bytes(path/"host.json", 65536))
+    require(type(cfg["cpu"]) is int and cfg["cpu"] == 4 and type(cfg["memory"]) is int and cfg["memory"] == 8192
+            and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe" and cfg["hypervisor"] == "WHPX"
+            and type(cfg["pid"]) is int and cfg["pid"] > 0 and cfg.get("probe", False) is False
+            and ("seat" not in cfg or "probe" in cfg),
+            "expected the dedicated measurement VM, not a sampler probe")
+    return cfg
+
+
+def guest_checks(path, setup, sample_hash):
+    """Bind the measured run to one guest inspection and the named 12 MP input."""
+    lines = regular_bytes(path/"guest.txt", 65536).decode().splitlines()
+    package_checks(lines)
+    boots = [i for i, line in enumerate(lines)
+             if re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", line)]
+    require(len(boots) == 1 and boots[0] >= 2, "ambiguous guest boot")
+    pos = boots[0]
+    memory = setup.get("mem", setup.get("memory"))
+    require(lines[pos-1:pos+3] == ["1000", setup["boot"], "4", memory]
+            and setup.get("memory", memory) == memory
+            and re.fullmatch(r"MemTotal:\s+[0-9]+ kB", memory)
+            and 7_700_000 <= int(memory.split()[1]) <= 8_388_608
+            and [line for line in lines if line.startswith("MemTotal:")] == [memory]
+            and ("kernel" not in setup or lines[pos-2] == setup["kernel"]), "guest environment")
+    require([line for line in lines if re.fullmatch("[0-9a-f]{40}", line)] == [setup["source"]],
+            "guest build identity")
+    # The same receipt can also include the 96 MP manifest. Matching a digest
+    # anywhere in the file would accept a different photo set.
+    name = "fixtures/photos01/manifest.json"
+    require(re.fullmatch("[0-9a-f]{64}", sample_hash)
+            and [line for line in lines if name in line] == [sample_hash+"  "+name], "guest photo manifest")
+
+
 def host(path, env, finish):
-    cfg = read(path/"host.json")
-    guest = (path/"guest.txt").read_text()
-    require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
-            and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and env["boot"] in guest
-            and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest,
-            "guest and package inspection")
-    package_checks(guest.splitlines())
+    host_config(path)
+    require(isinstance(env.get("kernel"), str) and env["kernel"].strip(), "missing measured kernel")
+    guest_checks(path, env, env["manifest"])
     rows, _, times = read_host_samples(path)
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 < finish/1e9 <= times[-1]
             and all(0 < b-a <= 20 for a, b in zip(times, times[1:])), "host coverage")
