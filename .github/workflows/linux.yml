@@ -31,8 +31,16 @@ jobs:
 
       - name: Install GTK, decoder and test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # The hosted image also enables third-party feeds. All packages below
+          # come from Ubuntu. Keep the runner's mirror and archive keyring.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          cat > "$RUNNER_TEMP/gallery-apt.conf" <<'APT'
+          Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";
+          Dir::Etc::sourceparts "-";
+          Acquire::Retries "3";
+          APT
+          sudo apt-get -c "$RUNNER_TEMP/gallery-apt.conf" update --error-on=any
+          sudo apt-get -c "$RUNNER_TEMP/gallery-apt.conf" install -y --no-install-recommends \
             acl adwaita-icon-theme bubblewrap dbus-daemon fontconfig fonts-wqy-zenhei \
             gir1.2-atspi-2.0 gir1.2-gtk-4.0 libarchive13t64 libvips42t64 \
             python3-cffi python3-gi-cairo python3-pil sqlite3 util-linux \
@@ -68,7 +76,7 @@ jobs:
             # Use Ubuntu's profile for bwrap on this disposable runner only.
             # Its child profile denies capabilities after namespace setup.
             test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
-            sudo apt-get install -y --no-install-recommends apparmor-profiles
+            sudo apt-get -c "$RUNNER_TEMP/gallery-apt.conf" install -y --no-install-recommends apparmor-profiles
             sudo /usr/sbin/apparmor_parser -a /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
             probe /usr/bin/bwrap
           fi
