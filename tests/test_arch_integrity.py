@@ -1,6 +1,7 @@
 """Reject incomplete pacman checks and keep each lifecycle build tied to one audit."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from subprocess import CompletedProcess
 import sys
@@ -18,6 +19,29 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
 class PacmanIntegrity(unittest.TestCase):
     names = ["sky-gallery", "sky-gallery-extra", "python-pillow", "openjpeg2"]
     clean = [f"{name}: 15 total files, 0 altered files" for name in names]
+
+    def test_install_count_uses_real_alpm_lines_independent_of_locale(self):
+        stamp = b"[2026-12-20T04:39:21+0000] "
+        entry = b"[ALPM] installed sky-gallery-extra (0.1.0-31)"
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp)/"pacman.log"
+            log.write_bytes(b"\n".join(stamp+row for row in (
+                "[ALPM-SCRIPTLET] 正在安装…".encode(),
+                b"[PACMAN] unrelated argument: "+entry, entry,
+                b"[ALPM] installed sky-gallery-extra-debug (0.1.0-31)",
+                b"[ALPM-SCRIPTLET] "+entry,
+                b"[ALPM] reinstalled sky-gallery-extra (0.1.0-31)",
+                b"[ALPM-SCRIPTLET] unrelated byte \xff",
+                b"[ALPM] installed sky-gallery-extra (0.1.",
+            )))
+            with patch.object(lab, "Path", return_value=log):
+                self.assertEqual(lab.count(), 2)
+
+    def test_reboot_profile_keeps_utf8_when_gtk_restores_the_locale(self):
+        with patch.dict(os.environ, {"LC_ALL": "C"}):
+            arch_restart.prepare_profile(Path("profile"))
+            self.assertEqual(os.environ["LC_ALL"], "C.UTF-8")
+            self.assertEqual(os.environ["XDG_STATE_HOME"], str(Path("profile/XDG_STATE_HOME")))
 
     def test_integrity_requires_one_complete_result_per_requested_package(self):
         self.assertTrue(lab.clean_integrity(self.clean[::-1], self.names))

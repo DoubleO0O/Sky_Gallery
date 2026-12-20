@@ -114,8 +114,11 @@ def verify(also_target=True):
 
 
 def count():
-    lines = Path("/var/log/pacman.log").read_text().splitlines()
-    return sum(bool(re.search(r"\[ALPM\] (?:re)?installed sky-gallery-extra \(", row)) for row in lines)
+    # Hook output can use other encodings. Only complete ALPM transaction
+    # records count, even if another component prints a matching message.
+    install = re.compile(rb"\[[^\]\r\n]+\] \[ALPM\] (?:re)?installed sky-gallery-extra \([^)\r\n]+\)\r?\n?")
+    with Path("/var/log/pacman.log").open("rb") as stream:
+        return sum(install.fullmatch(row) is not None for row in stream)
 
 
 def wait_until(condition, seconds, message):

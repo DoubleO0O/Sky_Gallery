@@ -40,7 +40,9 @@ def prepare_profile(folder):
     for key in list(os.environ):
         if key.lower().endswith("_proxy"):
             os.environ.pop(key)
-    os.environ["LC_ALL"] = "C"
+    # GTK applies the environment locale again on startup. Preserve UTF-8
+    # for the existing journal, sample names and Chinese recovery receipts.
+    os.environ["LC_ALL"] = "C.UTF-8"
 
 
 def boot():
