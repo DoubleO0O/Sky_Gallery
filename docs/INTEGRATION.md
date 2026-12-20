@@ -61,6 +61,22 @@ wl-paste --no-newline --type text/uri-list |
 
 复查第 34 批已有记录可运行 `python3 -B tools/harbor_order.py replay "$LAB" 34 34a`。工具先核原组，再按屏幕采样颜色和列表位置分别还原导入与重排后的次序。三方实装导入结果为 `filename`，命令返回 3。只有执行 Gallery 内部排序后才是 `capture-descending`。I2-01 仍阻塞。
 
+### Gallery 端的剪贴板回归
+
+在 Linux 构建默认桌面程序后，用单独的 Xvfb 和 D-Bus 会话运行。需要 GTK 4 的 Python 绑定、带 XCB 的 Pillow、Xvfb、xauth 和 xdotool。输出目录须为新目录，预先设置 `LAB`。此命令不接触日常桌面的剪贴板。
+
+```sh
+export GALLERY_EVIDENCE="${LAB:?}/order-x11-01"
+env -u WAYLAND_DISPLAY GDK_BACKEND=x11 GSK_RENDERER=cairo \
+    xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash -ec '
+      export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
+      exec dbus-run-session -- python3 -B tools/clipboard_smoke.py \
+          "${CARGO_TARGET_DIR:-target}/debug/sky-gallery" "$GALLERY_EVIDENCE"
+    '
+```
+
+脚本检查专用显示器身份，用 GDK 分别提供两种格式的拍摄时间倒序列表。每组核对 42 次方向键操作、20 张图的标题和显示颜色、初始第 7 张、两端越界尝试、窗口退出及所有样图摘要。保留 `results.json`、请求及绘制记录和 12 幅截图。该回归没有启动 Harbor 或 Mirror，不能用于登记 I2 或 I3 通过。
+
 ## 第 32 批实装联动
 
 同一隔离 Arch 系统实装三款程序。逐组复查输入包、可执行文件、包归属、登录与操作回执。目录、JPEG、PNG 的默认应用在安装前后一致。下列版本只用于列出的实测。对端测试包不随画廊分发。

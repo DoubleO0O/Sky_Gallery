@@ -12,7 +12,13 @@ from samples import generate
 
 
 def x(*args):
-    return subprocess.check_output(["xdotool", *args], text=True).strip()
+    return subprocess.check_output(["xdotool", *args], text=True, timeout=10).strip()
+
+
+def grab_window(wid):
+    dims = dict(line.split("=", 1) for line in x("getwindowgeometry", "--shell", wid).splitlines())
+    left, top, width, height = (int(dims[key]) for key in ("X", "Y", "WIDTH", "HEIGHT"))
+    return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).crop((left, top, left+width, top+height))
 
 
 def run(binary, dest):
@@ -55,11 +61,6 @@ def run(binary, dest):
             x("windowfocus", wid)
             x("mousemove", "1250", "830")
 
-            def grab():
-                dims = dict(line.split("=", 1) for line in x("getwindowgeometry", "--shell", wid).splitlines())
-                left, top, width, height = (int(dims[key]) for key in ("X", "Y", "WIDTH", "HEIGHT"))
-                return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).crop((left, top, left+width, top+height))
-
             for name, key, seq, ref in [("01-open", None, "01", refs[0]),
                                         ("02-next", "Right", "02", refs[1]),
                                         ("03-broken", "Right", "03", None),
@@ -68,7 +69,7 @@ def run(binary, dest):
                     x("key", key)
                 end = time.monotonic() + 12
                 while time.monotonic() < end:
-                    im = grab()
+                    im = grab_window(wid)
                     cx, cy = im.width//2, im.height//2+15
                     color = im.getpixel((cx, cy))
                     if x("getwindowname", wid).startswith(seq):

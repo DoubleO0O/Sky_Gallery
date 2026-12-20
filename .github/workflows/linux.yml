@@ -94,3 +94,14 @@ jobs:
             export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
             exec bash tools/check.sh
           '
+
+      - name: Verify ordered paste on a fresh Xvfb clipboard
+        env:
+          GALLERY_EVIDENCE: ${{ runner.temp }}/gallery-selection
+        run: |
+          export PATH="/usr/bin:$PATH"
+          unset WAYLAND_DISPLAY
+          xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash -ec '
+            export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
+            exec dbus-run-session -- python3 -B tools/clipboard_smoke.py target/debug/sky-gallery "$GALLERY_EVIDENCE"
+          '
