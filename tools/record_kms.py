@@ -17,6 +17,40 @@ KEYS = (
     "restore-session tab accept second next-tab next next-tab third stack next-card exit-seat",
 )
 POINTS = ((320, 200), (960, 200), (320, 600), (960, 600))
+DISCONNECT = re.compile(r"Gdk-Message: \d{2}:\d{2}:\d{2}\.\d{3}: "
+                        r"(?:Lost connection to Wayland compositor\.|Error (?:flushing display|reading events "
+                        r"from display): (?:Broken pipe|Connection reset by peer))\n?")
+
+
+def login_pair(first, second):
+    # logind restarts its numeric sequence at boot. Each *pair* reuses a
+    # saved profile without a reboot. A different pair can run on another boot.
+    require(first[0] and first[0] == second[0] and first != second
+            and all(re.fullmatch(r"[1-9][0-9]*", row[1]) for row in (first, second)),
+            "expected separate PAM logins within one boot")
+    return {first, second}
+
+
+def logout_status(folder, events, exits, again, *, current):
+    expected = [None]*4 if again else [None, None, None, 0, None, 0, 0]
+    clients = {2: "manager", (3 if again else 4): "gallery-0" if again else "gallery-1"}
+    require(isinstance(exits, list) and len(exits) == len(expected)
+            and all(type(code) is int and code in (0, 1) for code in exits)
+            and all(code == 0 for i, code in enumerate(exits) if i not in clients),
+            "unexpected process exit")
+    if current:
+        require([e["event"] for e in events[-3:]] == ["logout-ready", "key", "logout"]
+                and events[-2].get("action") == "exit-seat"
+                and sum(e["event"] == "logout-ready" for e in events) == 1
+                and events[-3].get("processes") == expected
+                and all(code is None or type(code) is int for code in events[-3]["processes"])
+                and events[-1].get("exits") == exits and all(type(n) is int for n in events[-1]["exits"]),
+                "missing live clients or inconsistent exits before cleanup")
+    else:
+        require(exits == ([0, 0, 1, 1] if again else [0, 0, 1, 0, 1, 0, 0]), "legacy process exit")
+    for index, name in clients.items():
+        log = (folder/(name+".log")).read_text()
+        require(DISCONNECT.fullmatch(log) if exits[index] else not log, "unexplained client exit")
 
 
 def screens(path, events, rows):
@@ -73,20 +107,13 @@ def login(root, folder, commit, version, again, usb):
     seat = dict(s.split("=", 1) for s in (folder/"seat.txt").read_text().splitlines())
     require(seat == dict(Id=setup["session"], User="1000", Seat="seat0", TTY="tty8", Remote="no", Active="yes"),
             "not a local PAM login")
-    check_clients(root, p, dict(source=commit, version=version), events, folder/"versions.txt")
+    boot = check_clients(root, p, dict(source=commit, version=version), events, folder/"versions.txt")
     protocols = (p/"protocols.txt").read_text()
     mirror = (p/"mirror.log").read_text()
     require(all(name in protocols for name in ("sky-mirror-kms-0", "wl_seat", "xdg_wm_base"))
             and all(s in mirror for s in ("seat=seat0 DRM=", "1280x800", "独立会话已初始化", "已保存会话到"))
             and "panicked" not in mirror, "expected direct KMS connection")
-    # The two still-connected clients report a display disconnect on a compositor exit.
-    # Keep these separate from Mirror's own exit and from explicitly closing the first viewer.
-    require(read(p/"exits.json") == ([0, 0, 1, 1] if again else [0, 0, 1, 0, 1, 0, 0]), "process exit")
-    for name in ("manager", "gallery-0" if again else "gallery-1"):
-        log = (p/(name+".log")).read_text()
-        require("Traceback" not in log and "panicked" not in log
-                and any(s in log for s in ("Broken pipe", "Lost connection to Wayland compositor",
-                                           "Connection reset by peer")), "unexplained client exit")
+    logout_status(p, events, read(p/"exits.json"), again, current=int(version.rsplit("-", 1)[1]) >= 34)
     rows = read(p/"fixtures.json")
     require(len(rows) == len({r["sha256"] for r in rows}) == 30 and
             all(row["index"] == i and row["directory"] == i % 2 and len(row["rgb"]) == 3
@@ -138,7 +165,7 @@ def login(root, folder, commit, version, again, usb):
             photo("06-offline", 2, 11)
         else:
             photo("06-tab", 1, 8)
-    return by_name, rows
+    return by_name, rows, (boot, setup["session"])
 
 
 def review(root, build, normal, detached):
@@ -147,9 +174,13 @@ def review(root, build, normal, detached):
     for usb, run in enumerate((normal, detached)):
         require(re.fullmatch("[a-z0-9-]+", run), "run")
         first, second = [root/"evidence"/(name+run) for name in ("kms-real-", "kms-again-")]
-        a, photos = login(root, first, commit, version, False, bool(usb))
-        b, again = login(root, second, commit, version, True, bool(usb))
-        sessions.update((a["setup"]["session"], b["setup"]["session"]))
+        a, photos, initial = login(root, first, commit, version, False, bool(usb))
+        b, again, resumed = login(root, second, commit, version, True, bool(usb))
+        if initial[0] is None and resumed[0] is None and int(build) < 26:
+            # The earliest archived trials had no binary or boot receipts.
+            sessions.update((initial, resumed))
+        else:
+            sessions.update(login_pair(initial, resumed))
         require(photos == again and b["setup"]["previous"] == a["logout"]["saved"]
                 and a["logout"]["ns"] < b["setup"]["ns"] and a["opted-in"]["digest"] == b["unopened"]["digest"]
                 and re.fullmatch("[0-9a-f]{64}", a["opted-in"]["digest"]), "login continuity")
@@ -172,8 +203,9 @@ def review(root, build, normal, detached):
          "again-"+detached),
         ("I3-09", "两次重登均无历史进程重启，空桌面和空画廊无旧图片，确认后才发出图像请求", "again-"+normal),
     ):
-        reason = ("P1 · 受测 Mirror 未提供跨登录的窗口重绑和自动叠卡" if key == "I3-07" else
+        remark = ("独立 KMS，分别核对合成器和客户端的退出状态，详见报告" if int(build) >= 34 else
                   "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告")
+        reason = "P1 · 受测 Mirror 未提供跨登录的窗口重绑和自动叠卡" if key == "I3-07" else remark
         data[key] = [ref, detail+" · kms-"+group+"/journey/events.json", "阻塞" if key == "I3-07" else "通过", reason]
     render(data)
     return data

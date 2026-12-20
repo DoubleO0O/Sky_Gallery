@@ -90,6 +90,7 @@ def check_clients(root, folder, stamp, events, version_file):
     hashes = {name: binary_digest(path, name, sha) for name, (path, sha) in archives.items()}
     before, after = (read(folder/("clients-"+phase+".json")) for phase in ("before", "after"))
     verify_receipts(before, after, stamp, events, versions, hashes)
+    return before["boot"]
 
 
 def clients(root, folder, stamp, sequence):

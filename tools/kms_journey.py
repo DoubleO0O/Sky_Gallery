@@ -292,10 +292,19 @@ class Login:
         self.record("manual-placement", explicit=True, visible=6, other=11)
 
     def finish(self):
+        # Poll the actual children immediately before the final key. The first
+        # viewer and both secondary launches have already exited on login one.
+        before = [child.poll() for child in self.processes]
+        expected = [None]*4 if self.again else [None, None, None, 0, None, 0, 0]
+        require(before == expected, "client exited before logout")
+        self.record("logout-ready", processes=before)
         self.key("exit-seat")
         require(self.mirror.wait(timeout=10) == 0 and self.session.is_file(), "normal session exit")
+        self.keys.stdin.close()
+        # A timeout reaches the failure cleanup below, never a logout receipt.
+        exits = [child.wait(timeout=8) for child in self.processes]
         (self.out/"saved.json").write_bytes(self.session.read_bytes())
-        self.record("logout", saved=self.hash_session(), status=0)
+        self.record("logout", saved=self.hash_session(), status=0, exits=exits)
         identify_clients(self.out, "after")
 
     def run(self):
