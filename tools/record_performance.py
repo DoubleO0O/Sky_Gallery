@@ -14,7 +14,7 @@ from PIL import Image
 from acceptance import render
 from arch_faults import clean_integrity
 from payloads import NAMES
-from record_modules import digest, read, require, verified_build
+from record_modules import decode, digest, read, require, verified_build
 from record_ui import session, events_for
 
 
@@ -91,14 +91,60 @@ def paint(row, events, number):
             "wrong request or frame")
     first = paints[0]
     full = [e for e in paints if not e["preview"]]
-    require(elapsed(first) == row["paint_ms"] and first["hit"] == row["hit"] and first["preview"] == row["preview"]
+    visible = next(ns for ns, check in zip(row["checks_ns"], row["checks"]) if check[0] == row["visible_ms"])
+    require(first["ns"] <= visible and elapsed(first) == row["paint_ms"] and first["hit"] == row["hit"]
+            and first["preview"] == row["preview"]
             and first["width"]*first["height"] == row["pixels"] and full
-            and any((e["width"], e["height"]) == (4000, 3000) and elapsed(e) == row["detail_paint_ms"]
+            and any(e["ns"] <= row["end_ns"] and (e["width"], e["height"]) == (4000, 3000)
+                    and elapsed(e) == row["detail_paint_ms"]
                     for e in full), "paint identity or timing")
     prefetched = first["hit"] and any(e["event"] == "prefetch" and e["number"] == number-1
                                       and e["ns"] < start and e["index"] == index for e in events)
     require(row["prefetched"] == prefetched, "prefetch completion")
     return "prefetch" if prefetched else "cache" if first["hit"] else "miss"
+
+
+def resource_trace(receipt, pid, groups):
+    """Review a single viewer's empty-to-closed CPU counter independently of its measurements."""
+    require(isinstance(receipt, dict) and receipt["source"] == "cgroup-v2/cpu.stat:usage_usec"
+            and type(pid) is int and pid > 0 and type(receipt["pid"]) is int and receipt["pid"] == pid
+            and re.fullmatch(r"sky-gallery-bench-[a-zA-Z0-9_-]+\.scope", receipt["scope"])
+            and re.fullmatch(r"gallery-viewer-[0-9a-f]{24}", receipt["group"])
+            and receipt["group"] not in groups and receipt["removed"] is True, "viewer cgroup identity")
+    groups.add(receipt["group"])
+    samples = receipt["samples"]
+    require(len(samples) >= 3 and samples[0]["kind"] == "empty" and samples[-1]["kind"] == "closed"
+            and samples[0]["cpu_usec"] == 0 and samples[-1]["cpu_usec"] > 0
+            and all(s["rss"] == s["processes"] == 0 for s in (samples[0], samples[-1]))
+            and all(type(s[k]) is int and s[k] >= 0 for s in samples for k in ("ns", "rss", "cpu_usec", "processes"))
+            and all(s["kind"] in ("before", "tick", "after") and s["processes"] > 0
+                    for s in samples[1:-1])
+            and all(0 < a["ns"] < b["ns"] and a["cpu_usec"] <= b["cpu_usec"]
+                    for a, b in zip(samples, samples[1:])), "invalid viewer CPU trace")
+    return samples
+
+
+def operation_resources(row, samples, cursor):
+    """Use the actual pre/post readings, including flips shorter than the periodic tick."""
+    begin, end = row["start_ns"], row["end_ns"]
+    first, last = row["first_sample"], row["last_sample"]
+    require(all(type(t) is int for t in (begin, end, first, last)) and 0 < begin < end
+            and 0 <= cursor == first < last < len(samples)-1, "resource sample boundaries")
+    stamps = row["checks_ns"]
+    require(stamps and len(stamps) == len(row["checks"]) and stamps[-1] == end
+            and all(type(t) is int and begin < t and round((t-begin)/1e6, 2) == r[0]
+                    for t, r in zip(stamps, row["checks"]))
+            and all(a < b for a, b in zip(stamps, stamps[1:])), "unmatched screen timestamps")
+    before, after = samples[first], samples[last]
+    require(before["kind"] == ("empty" if first == 0 else "before")
+            and after["kind"] == "after" and before["ns"] <= begin < end <= after["ns"]
+            and all(s["kind"] == "tick" for s in samples[first+1:last]),
+            "incorrect resource sampling window")
+    peak = max(s["rss"] for s in samples[first:last+1])
+    require(type(row["peak_rss"]) is int and row["peak_rss"] == peak > 0
+            and type(row["cpu_ms"]) in (int, float)
+            and row["cpu_ms"] == (after["cpu_usec"]-before["cpu_usec"])/1000, "resource measurements")
+    return last+1
 
 
 def viewer(folder, program, stamp):
@@ -110,6 +156,7 @@ def viewer(folder, program, stamp):
     require(env["program"] == program and env["uid"] == 1000 and env["vcpus"] == 4
             and env["source"] == stamp["source"] and env["package"] == "sky-gallery "+stamp["version"]
             and env["renderer"] == "cairo" and env["compositor"] == "pixman"
+            and env["cpu_source"] == "cgroup-v2/cpu.stat:usage_usec"
             and 7_700_000 <= int(env["mem"].split()[1]) <= 8_388_608
             and re.search(r"^sda\s+0\s+", env["disk"], re.M)
             and complete["boot"] == env["boot"] and complete["utc_ns"] > env["utc_ns"], "environment")
@@ -118,20 +165,25 @@ def viewer(folder, program, stamp):
             and all(s["source"] == "tools/photos.py" and s["name"] == f"{i:03} 山景.jpg"
                     and (s["width"], s["height"]) == (4000, 3000) and re.fullmatch("[a-f0-9]{64}", s["sha256"])
                     for i, s in enumerate(manifest)), "fixture identity")
-    rows = [json.loads(line) for line in (root/"measurements.jsonl").read_text().splitlines()]
+    rows = [decode(line) for line in (root/"measurements.jsonl").read_text().splitlines()]
     launches = [r for r in rows if "run" in r]
     require(len(launches) >= 30 and len(rows)-len(launches) >= 200 and rows[:len(launches)] == launches
             and len({r["pid"] for r in launches}) == len(launches)
             and all(0 < a["start_ns"] < b["start_ns"] for a, b in zip(rows, rows[1:])), "trial population")
     groups = defaultdict(list)
+    meters = set()
+    scope, previous_close = None, 0
     reference = program == "imv"
     index, direction = 0, 1
     for i, row in enumerate(rows):
         if i < len(launches):
             events = read(root/f"events-{i:03}.json")
-            usage = read(root/f"usage-{i:03}.json")
-            require(usage and all(a["ns"] < b["ns"] for a, b in zip(usage, usage[1:]))
-                    and all(s["rss"] >= 0 and s["cpu_ms"] >= 0 for s in usage), "process monitor")
+            receipt = read(root/f"usage-{i:03}.json")
+            samples = resource_trace(receipt, row["pid"], meters)
+            require(scope is None or receipt["scope"] == scope, "unmatched viewer scope")
+            require(previous_close < samples[0]["ns"], "overlapping viewer cgroups")
+            scope, previous_close = receipt["scope"], samples[-1]["ns"]
+            cursor = 0
             require(row["run"] == i and row["pid"] > 0 and 0 <= row["resident"] <= row["pages"]
                     and row["pages"] > 0 and row["index"] == 0, "launch identity")
             cache = "cold" if not row["resident"] else "hot" if row["resident"] == row["pages"] else "partial"
@@ -144,16 +196,12 @@ def viewer(folder, program, stamp):
             index += direction
             require(row["number"] == number-1 and row["index"] == index, "wrong image sequence")
         pixels(row, manifest[index], reference)
+        cursor = operation_resources(row, samples, cursor)
         group = "reference" if reference else paint(row, events, number)
         if number > 1:
             require(row["group"] == "flip-"+group, "incorrect bucket")
-        elapsed = row.get("full_ms", row["visible_ms"])
-        begin = row["start_ns"]
-        samples = [s for s in usage if begin <= s["ns"] and (s["ns"]-begin)/1e6 <= elapsed+.005]
-        baseline = next((s["cpu_ms"] for s in reversed(usage) if s["ns"] < begin), 0)
-        require(samples and row["peak_rss"] == max(s["rss"] for s in samples)
-                and row["peak_rss"] > 0 and row["cpu_ms"] == samples[-1]["cpu_ms"]-baseline
-                and row["cpu_ms"] >= 0, "resource samples")
+        if i < len(launches)-1 or i == len(rows)-1:
+            require(cursor == len(samples)-1, "unused resource samples")
         groups[row["group"]].append(row)
     groups["launch-all"] = launches
     summary = {name: {k: stats(r.get(k) for r in rows) for k in ("visible_ms", "full_ms", "peak_rss", "cpu_ms")}

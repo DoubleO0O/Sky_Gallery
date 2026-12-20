@@ -1,6 +1,6 @@
 """Bind an installed uninterrupted soak to host, guest, edits and software manifests."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -126,18 +126,40 @@ def minute_samples(samples, activity, mixed):
 def comparable_windows(samples, mixed):
     """Keep workload and cache bytes constant, without inferring a leak from an RSS peak."""
     start, end = mixed["start"], mixed["end"]
-    settled = [s for s in samples if start <= s["ns"] < end and s["processes"] == s["tabs"] == 1
-               and not s["jobs"] and not s["drafts"] and not s["thumbnails"]]
-    require(settled, "no settled samples")
-    cache = Counter(s["cache"] for s in settled).most_common(1)[0][0]
+    groups = defaultdict(lambda: [[] for _ in range(8)])
+    for s in samples:
+        if (start <= s["ns"] < end and s["processes"] == s["tabs"] == 1
+                and not s["jobs"] and not s["drafts"] and not s["thumbnails"]):
+            groups[s["cache"]][8*(s["ns"]-start)//(end-start)].append(s)
+    require(groups, "no settled samples")
+
+    def rank(cache):
+        # Prefer complete coverage, then a well-sampled weakest period. Never
+        # choose a baseline based on how favourable the resource trend looks.
+        counts = [len(group) for group in groups[cache]]
+        return sum(bool(n) for n in counts), min(counts), sum(counts), -cache
+
+    cache = max(groups, key=rank)
     periods = []
-    for index in range(8):
-        group = [s for s in settled if s["cache"] == cache and 8*(s["ns"]-start)//(end-start) == index]
+    for group in groups[cache]:
         order = sorted(s["rss"] for s in group)
         periods.append(dict(n=len(group), **(dict(min=order[0], rss=statistics.median(order), max=order[-1],
                         handles=statistics.median(s["handles"] for s in group),
                         threads=statistics.median(s["threads"] for s in group)) if group else {})))
     return dict(fixed_cache=cache, eighths=periods)
+
+
+def require_comparable(summary):
+    """Check coverage before registration. The reviewer still assesses the trends."""
+    periods = summary.get("eighths")
+    require(integers(summary, "fixed_cache") and summary["fixed_cache"] <= 192 << 20
+            and isinstance(periods, list) and len(periods) == 8, "missing fixed-cache baseline or periods")
+    for index, period in enumerate(periods, 1):
+        require(isinstance(period, dict) and integers(period, "n") and period["n"] > 0
+                and all(type(period.get(k)) in (int, float) and math.isfinite(period[k]) and period[k] > 0
+                        for k in ("min", "rss", "max", "handles", "threads"))
+                and period["min"] <= period["rss"] <= period["max"],
+                f"missing or invalid comparable resources in period {index}/8")
 
 
 def image_checks(folder, activity, inputs, manifest):
@@ -249,7 +271,7 @@ def host_samples(path, start, end, setup, sample_hash):
                 max_gap=round(max(b-a for a, b in zip(times, times[1:])), 3))
 
 
-def review(root, build, run, bench, reviewed=False):
+def collect(root, build, run, bench):
     require(all(re.fullmatch("[a-z0-9-]+", part) for part in (run, bench)), "run")
     (ref, commit, version, _, artifacts, suffix), packages = verified_archives(root, build)
     names = {name.removesuffix(suffix) for name in packages}
@@ -276,16 +298,21 @@ def review(root, build, run, bench, reviewed=False):
     extra = journey_checks(folder, result, read(manifest), driver_log)
     start, end = driver(driver_log, setup, names, result)
     extra["host"] = host_samples(evidence/("soak-host-"+run), start, end, setup, digest(manifest))
-    combined = result | extra
+    return ref, name, result | extra
+
+
+def review(root, build, run, bench, reviewed=False):
+    ref, name, combined = collect(root, build, run, bench)
     if not reviewed:
         return combined
-    life, usage = result["mixed"], result["resources"]
+    require_comparable(combined["comparable"])
+    life, usage = combined["mixed"], combined["resources"]
     path = name+"/journey/"
     rows_out = {
         "M2-14": [ref, f"视频组件在 {usage['samples']} 次采样中始终已安装且未启用，清单和包事务记录未变 · "
                   +path+"resources.jsonl", "通过", "独立检查运行前后 13 包完整性及个人设置"],
         "PERF-08": [ref, f"单次连续 {life['seconds']:.2f} 秒，{life['flips']} 次切换、{life['cycles']} 轮混合操作，"
-                    f"{extra['coverage']['minute_count']} 整分钟有采样，导出逐像素一致，空闲释放 · "
+                    f"{combined['coverage']['minute_count']} 整分钟有采样，导出逐像素一致，空闲释放 · "
                     +path+"report.json", "通过", "已人工复核各时段稳定负载趋势及宿主日志，详见测试报告"],
     }
     render(rows_out)

@@ -1,6 +1,7 @@
 """Measure time until known pixels actually reach the dedicated Wayland output."""
 import argparse
 from collections import defaultdict
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -8,7 +9,7 @@ from pathlib import Path
 import subprocess as sp
 import time
 
-from bench_support import Process, file_cache, press, private_seat, quantiles, screen
+from bench_support import Process, ViewerMeter, file_cache, press, private_seat, quantiles, screen
 
 
 def elapsed(start, end):
@@ -21,7 +22,7 @@ def matched(observed, expected):
 
 def observe(viewer, index, sample, start, reference=False, require_full=True):
     row = {"start_ns": start, "index": index}
-    reads = []
+    reads, stamps = [], []
     while elapsed(start, time.monotonic_ns()) < 30000:
         viewer.read()
         events = [e for e in viewer.events if e["ns"] >= start]
@@ -34,6 +35,7 @@ def observe(viewer, index, sample, start, reference=False, require_full=True):
             time.sleep(.006)
             continue
         t, rgb, detail = screen()
+        stamps.append(t)
         reads.append([elapsed(start, t), rgb, detail])
         if not matched(rgb, sample["rgb"]):
             continue
@@ -62,6 +64,9 @@ def observe(viewer, index, sample, start, reference=False, require_full=True):
                 row["detail_paint_ms"] = elapsed(start, paints[-1]["ns"])
                 row.update(full_ms=elapsed(start, t), full_contrast=detail)
         if full or not require_full:
+            if viewer.meter is not None:
+                row.update(checks=reads, checks_ns=stamps, end_ns=t, **viewer.meter.sample("after"))
+                return row
             samples = viewer.usage.copy()
             usage = [s for s in samples if start <= s["ns"] <= t]
             baseline = next((s["cpu_ms"] for s in reversed(samples) if s["ns"] < start), 0)
@@ -84,6 +89,26 @@ def verify_inputs(folder):
     return manifest
 
 
+@contextmanager
+def invocation(out, run, command, log, reference, metered):
+    viewer = None
+    try:
+        with ViewerMeter() if metered else nullcontext() as meter:
+            viewer = Process(command, log, not reference, meter=meter)
+            try:
+                yield viewer
+            except BaseException:
+                sp.run(["grim", "-l", "1", str(out/"failure.png")], timeout=5)
+                raise
+            finally:
+                viewer.close()
+    finally:
+        if viewer is not None:
+            (out/f"events-{run:03}.json").write_text(json.dumps(viewer.events))
+            usage = meter.receipt if metered else viewer.usage
+            (out/f"usage-{run:03}.json").write_text(json.dumps(usage))
+
+
 def benchmark(args):
     private_seat()
     out = args.evidence
@@ -104,7 +129,8 @@ def benchmark(args):
                        manifest=hashlib.sha256((args.photos/"manifest.json").read_bytes()).hexdigest())
     if args.viewer != "dev":
         environment.update(source=Path("/usr/share/doc/sky-gallery/SOURCE_COMMIT").read_text().strip(),
-                           package=sp.check_output(["pacman", "-Q", "sky-gallery"], text=True).strip())
+                           package=sp.check_output(["pacman", "-Q", "sky-gallery"], text=True).strip(),
+                           cpu_source="cgroup-v2/cpu.stat:usage_usec")
     (out/"environment.json").write_text(json.dumps(environment, indent=2))
     (out/"manifest.json").write_bytes((args.photos/"manifest.json").read_bytes())
     groups = defaultdict(list)
@@ -113,12 +139,11 @@ def benchmark(args):
             raw.write(json.dumps(row)+"\n")
             raw.flush()
             groups[row["group"]].append(row)
-            print({k: v for k, v in row.items() if k not in ("checks", "start_ns")}, flush=True)
+            print({k: v for k, v in row.items() if k not in ("checks", "checks_ns", "start_ns")}, flush=True)
 
         for run in range(args.starts):
             initial = file_cache(Path(files[0]), run % 2 == 0)
-            viewer = Process([executable, *files], log, not reference)
-            try:
+            with invocation(out, run, [executable, *files], log, reference, args.viewer != "dev") as viewer:
                 row = observe(viewer, 0, manifest[0], viewer.start, reference)
                 record(dict(row, **initial, group="launch-"+initial["file_cache"], run=run, pid=viewer.proc.pid))
                 if run != args.starts-1:
@@ -128,20 +153,13 @@ def benchmark(args):
                     if not 0 <= index+direction < len(files):
                         direction = -direction
                     index += direction
+                    if viewer.meter is not None:
+                        viewer.meter.sample("before")
                     start = press("Right" if direction > 0 else "Left")
                     row = observe(viewer, index, manifest[index], start, reference)
                     bucket = ("reference" if reference else "prefetch" if row["prefetched"] else
                               "cache" if row["hit"] else "miss")
                     record(dict(row, group="flip-"+bucket, number=step+1))
-            except BaseException:
-                sp.run(["grim", "-l", "1", str(out/"failure.png")], timeout=5)
-                raise
-            finally:
-                try:
-                    viewer.close()
-                finally:
-                    (out/f"events-{run:03}.json").write_text(json.dumps(viewer.events))
-                    (out/f"usage-{run:03}.json").write_text(json.dumps(viewer.usage))
     groups["launch-all"] = [r for key, group in groups.items() if key.startswith("launch-") for r in group]
     summary = {key: {field: quantiles([row[field] for row in rows if row.get(field) is not None])
                      for field in ("visible_ms", "full_ms", "peak_rss", "cpu_ms")}

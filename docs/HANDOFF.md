@@ -143,11 +143,14 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/filenames
 ```sh
 export GALLERY_TEST_GUEST=dedicated
 run="$HOME/runs/gallery-perf-01"
-dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark.py \
+systemd-run --user --quiet --scope -p Delegate=yes --collect --unit=sky-gallery-bench-gallery-01 \
+    dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/benchmark.py \
     "$run/journey" --photos "$HOME/fixtures/perf-01" --viewer installed --starts 30 --flips 240
 ```
 
-用 `--viewer imv` 在相同配置对照。开发态使用 `--viewer dev`。精确区分进程冷启动与文件页驻留，后者依据 mincore 的实际结果。计时从创建进程或发出按键开始，直到合成器画面中的颜色匹配。全尺寸另查解码尺寸及线条对比度。imv 无内部事件，只记录首次正确画面，不能单独推断其解码时序。进程树每约 50 毫秒采样，RSS 为进程总和，可能重复计算共享页，CPU 时间包含已回收子进程。短时尖峰可能漏采。分位数用最近秩。匿名管道仅输出数字事件，正常启动不开启。预取命中要求上一请求确已完成该方向的预取，回看缓存单列。
+用 `--viewer imv` 在相同配置对照，另取空目录和新的 `sky-gallery-bench-` 开头的单元名。两个查看器依次运行。开发态使用 `--viewer dev`，不登记正式成绩。精确区分进程冷启动与文件页驻留，后者依据 mincore 的实际结果。计时从创建进程或发出按键开始，直到合成器画面中的颜色匹配。全尺寸另查解码尺寸及线条对比度。imv 无内部事件，只记录首次正确画面，不能单独推断其解码时序。分位数用最近秩。匿名管道仅输出数字事件，正常启动不开启。预取命中要求上一请求确已完成该方向的预取，回看缓存单列。
+
+第 33 批起，实装基准需要用户态 systemd 委派的 cgroup v2。每次启动仅将查看器与子进程放进新组，采集器和桌面留在外面。CPU 取 `cpu.stat` 中 `usage_usec` 的差值，包含已退出解码器。RSS 每约 50 毫秒采样并在各次操作边界补采，按进程相加可能重复计算共享页，也可能漏掉采样间的峰值。按纳秒时间核对画面，逐项重算组内 CPU 与 RSS 采样峰值。保留每次启动的 `usage-*.json`，核对计数从零开始、单调不减、最后无人运行且新组已移除。无委派权限时停止该项。旧版进程树计数曾倒退，须用当时的工具复查历史记录，不得套用为本批成绩。
 
 同一会话脚本还可改用 `tools/large_directory.py` 或 `tools/load_journey.py`，保留证据和样本参数，实装验证用 `--installed`。前者创建一万个真实文件核对加载顺序。后者单独阻塞枚举，验证首图、快速预览保护、缩放连续性和连续切换后的最终像素。均需在独立测试用户下执行。
 
@@ -440,7 +443,7 @@ makepkg -s
 python3 -B tools/record_endurance.py "$LAB" 25 25a 25a
 ```
 
-复核要求同一次实装、同一套照片，每整分钟有资源采样和有效翻图，所有另存文件与原件旋转结果逐像素一致，最后一张画面清晰、空闲释放且无残留解码进程。查看 resources.settled_eighths 与 comparable.eighths，后者只比较相同缓存字节数、无草稿和后台任务、单进程单标签的样本。核对每一段的样本数、RSS、线程和句柄，查验异常增长、峰值及空闲状态。不要从单一峰值或末次读数推断趋势。
+复核要求同一次实装、同一套照片，每整分钟有资源采样和有效翻图，所有另存文件与原件旋转结果逐像素一致，最后一张画面清晰、空闲释放且无残留解码进程。查看 resources.settled_eighths 与 comparable.eighths，后者只比较相同缓存字节数、无草稿和后台任务、单进程单标签的样本。优先选择覆盖时段多、最少一段样本数高、总样本数多的缓存值，仍并列时取较小的缓存值，选择过程不参考 RSS 趋势。任一时段缺样本、资源指标不完整或顺序错误均不能登记。核对每一段的样本数、RSS、线程和句柄，人工查验异常增长、峰值及空闲状态。不要从单一峰值或末次读数推断趋势。
 
 检查原始日志、宿主负载、最终画面、所有时段和退出回执后，只有在没有未解释的增长及错误时才给上述命令追加 `--reviewed` 产生待登记条目。试跑及中断组不能作为正式证据。
 
