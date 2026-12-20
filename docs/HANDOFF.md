@@ -8,6 +8,16 @@
 python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i/plan.json" arch-34i --verify
 ```
 
+要在本机按验收编号查原始记录，可在与计划对应的审核提交中执行下列命令。先从已核对的记录取得计划摘要。工具复读原始记录、比对分组结果与本批台账，再在实验目录生成 `index-arch-34i.html`。同名文件已有时只执行第二条复验命令。台账或核验工具更新后，旧索引请用原审核提交复验。
+
+```sh
+pin=cae0e9e7332cc7374d67d8df657c1bcdb64c0ba6a3f291c569fa40a0be1cd0df
+python3 -B tools/evidence_index.py "$LAB" arch-34i "$pin"
+python3 -B tools/evidence_index.py "$LAB" arch-34i "$pin" --verify
+```
+
+索引保留跨组检查的两份记录，列出各次重启和迁移的回执，并核对格式矩阵的 JSON 键。点击链接只打开主要记录，相关画面和其他输入仍按原层次留在实验目录。索引与原始材料仅供本机复核，不要加入交付包或公开仓库。DEL-05、DEL-06 须另外审阅。
+
 第 34 批与第 33 批间的合成资料回退和重装、第 32 批升级七步、图形会话跨启动、三次安装中断重启、设备、低内存、大图和网络中断都已核过。KMS 采用复核工具 `329ef10` 的采集脚本，按顺序传入常规组 `34a2` 和独立外接介质组 `34b2`。首轮不含注销前进程记录的原件只作排查。重登后自动叠卡、拍摄时间顺序、跨应用标签与收藏、Sky Linux 的缺口见[联动矩阵](INTEGRATION.md)。
 
 独立复建和指南演练已完成。44 组计划摘要为 `cae0e9e7332cc7374d67d8df657c1bcdb64c0ba6a3f291c569fa40a0be1cd0df`，其中 `exports` 固定了两份演练材料。两台机器共用的是经过独立校验的源码和交付输入。复建包、原包和浏览器的原始记录分开保留。回退仅用隔离样本。以下命令不执行安装。
