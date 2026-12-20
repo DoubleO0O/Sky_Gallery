@@ -6,14 +6,14 @@
     "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选"
   ],
   "DEL-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-33a/BUILD.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-34a/BUILD.json",
     "通过",
     "项目许可未定，系统包不捆绑，见依赖锁定表"
   ],
   "DEL-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-33a/after.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-34a/after.json",
     "通过",
     "包归属、完整性、私有目录、起止安装清单和事务日志均已核对"
   ],
@@ -24,74 +24,74 @@
     "仅用生成图演练回退，旧开发包 0.1.0-28 不用于覆盖。浏览器记录组 32a"
   ],
   "F0-01": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "安装说明列出核心 11 项依赖、首次看图步骤、授权要求和 12 个可复制的组件包名 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "安装说明列出核心 11 项依赖、首次看图步骤、授权要求和 12 个可复制的组件包名 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "空格式警告可关闭，保留原选择 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "空格式警告可关闭，保留原选择 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "逐次切换并核对五级集合 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "逐次切换并核对五级集合 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "按名称搜索多页 TIFF，仅显示多页项 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "按名称搜索多页 TIFF，仅显示多页项 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "输入 .jp2 仅显示相应格式 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "输入 .jp2 仅显示相应格式 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "单独取消 JP2 显示自定义，复启恢复原子集 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-07": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "保存常规等级后再次探测，12 个已装组件和版本不变 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "保存常规等级后再次探测，12 个已装组件和版本不变 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-08": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "仅 PNG 与 PNG 加 JPEG 共用同一常规组件，系统计划仅计一次 266 字节 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "仅 PNG 与 PNG 加 JPEG 共用同一常规组件，系统计划仅计一次 266 字节 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-09": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "停用 JPEG 出现提示，重新打开 PNG 并核对中心色 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "停用 JPEG 出现提示，重新打开 PNG 并核对中心色 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-10": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "关闭四个功能再选全部，四项均保持关闭 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "关闭四个功能再选全部，四项均保持关闭 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-11": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "逐一切换专业信息、图库、编辑及视频，核对其他功能与格式未变 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "逐一切换专业信息、图库、编辑及视频，核对其他功能与格式未变 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "F0-12": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "四种变体停用时都拒绝导出，仅允许该变体时均导出正确首帧或首页，原件完整 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -828,44 +828,44 @@
     "真实三方实装，30 份合成原件摘要不变"
   ],
   "I4-01": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-07": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-34a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
@@ -876,8 +876,8 @@
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "M1-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "本地普通用户通过 Polkit 执行卸装 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "本地普通用户通过 Polkit 执行卸装 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -888,20 +888,20 @@
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
   "M1-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "签名仓下载、安装和功能验证，两样本可读 · tx-33a/M3-03/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "签名仓下载、安装和功能验证，两样本可读 · tx-34a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-33.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "清单及允许的内容审核及 SHA-256 复核通过 · logs/pkg-audit-34.log",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M1-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "外部移除、安装、同版替换均重探测，个人选择保留 · system-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -912,8 +912,8 @@
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
   "M1-08": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-34a/results.json",
     "阻塞",
     "缺少 Sky Linux 候选及发行版核准矩阵，未验发行版事务"
   ],
@@ -924,62 +924,62 @@
     "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "M2-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "下载中显示进度，HTTP 503 在连接阶段标为下载中 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "下载中显示进度，HTTP 503 在连接阶段标为下载中 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "已观察到下载后和系统提交前的两次校验 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "已观察到下载后和系统提交前的两次校验 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "安装中取消按钮隐藏，显示安全停止点 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "安装中取消按钮隐藏，显示安全停止点 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "停用 extra 和图库，释放图库资源，保留四项格式偏好 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "原开关恢复四种格式，复验成功，未恢复已取消的 JP2 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-07": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-33a/M4-18/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "实际加载失败，组件显示故障且提供修复入口，恢复后实图验证成功 · tx-34a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-08": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "核心被替换时显示需重启，禁止继续变更组件 · system-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "核心被替换时显示需重启，禁止继续变更组件 · system-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-09": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "确认前列出所有用户影响、保留照片和配置、Pillow 与 OpenJPEG 依赖 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-10": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "移除 extra 后保留位图、偏好、共享依赖与原图 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M2-11": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "安装请求复用同一任务，取消后未安装 · system-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "安装请求复用同一任务，取消后未安装 · system-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -990,8 +990,8 @@
     "核对三个不同的启动标识和中断阶段"
   ],
   "M2-13": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-33a/system.txt",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "两个 UID 使用同一包，第一人启用，第二人停用，回看第一人不变 · auth-real-34a/system.txt",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1008,170 +1008,170 @@
     "常规图像单独移除再恢复，未安装时有明确提示"
   ],
   "M3-01": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "勾选 QOI，显示缓存命中、增量 0 B、暂存、依赖、版本及管理员要求 · system-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "实际传输时显示当前量、总量、速度与剩余量，两次暂停后进度稳定 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "实际传输时显示当前量、总量、速度与剩余量，两次暂停后进度稳定 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-33a/M3-03/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "请求偏移 2048，应答偏移 2048，一次安装，两样本均可读 · tx-34a/M3-03/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-33a/M3-04/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "请求偏移 2048，应答偏移 0，一次安装，两样本均可读 · tx-34a/M3-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "暂停后取消，M-CANCEL 读回，旧包未变，重新下载和验证通过 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "暂停后取消，M-CANCEL 读回，旧包未变，重新下载和验证通过 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "拒绝后由用户重试授权，重新安装后两样本可读 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-07": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "进入提交后取消无效，控件隐藏且明确说明安全停止点 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "进入提交后取消无效，控件隐藏且明确说明安全停止点 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-08": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "校验、授权、签名安装及两张图验证完成后报告成功，安装一次 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "校验、授权、签名安装及两张图验证完成后报告成功，安装一次 · transfer-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M3-09": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-33a/M4-18/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "验证失败后保留安装与设置，说明未自动回退和修复方法 · tx-34a/M4-18/result.json",
     "未测",
     "尚缺 devices 组 · 已测不自动回退，未注入实际回退失败"
   ],
   "M4-01": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-01/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 下载中 M-OFFLINE，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-01/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-02/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 下载中 M-TIMEOUT，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-02/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-03": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "下载中 M-SERVER HTTP 503 可复制，旧包可用，手动重试及最终两样本通过 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "下载中 M-SERVER HTTP 503 可复制，旧包可用，手动重试及最终两样本通过 · transfer-real-34a/journey/events.json",
     "通过",
-    "开发实装，最终候选重跑。另核 extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-03/result.json"
+    "开发实装，最终候选重跑。另核 extra 下载中 M-SERVER，HTTP 503，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-03/result.json"
   ],
   "M4-04": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 检查 M-SPACE，需 6028 B，可用 4096 B，差 1932 B，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-04/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 检查 M-SPACE，需 6027 B，可用 4096 B，差 1931 B，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-04/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-05": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 检查 M-CACHE，需 6028 B，可用 4096 B，差 1932 B，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-05/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 检查 M-CACHE，需 6027 B，可用 4096 B，差 1931 B，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-05/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-06": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "等待授权 M-AUTH，独立读回一致，旧包未变，手动重试卸装并实开两样本 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-07": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-07/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 检查 M-LOCK，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-07/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-08": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-08/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 检查 M-DEPEND，sky-gallery-lab-missing，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-08/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-09": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-09/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 检查 M-CONFLICT，sky-gallery=99.99.99-99，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-09/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-10": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-10/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 下载中 M-TRUNCATED，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-10/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-11": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-11/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 校验中 M-HASH，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-11/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-12": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-12/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 校验中 M-SIGN，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-12/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-13": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "已暂停 M-CANCEL 可复制，原包未替换，续传和两样本验证通过 · transfer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "已暂停 M-CANCEL 可复制，原包未替换，续传和两样本验证通过 · transfer-real-34a/journey/events.json",
     "通过",
-    "开发实装，最终候选重跑。另核 extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-13/result.json"
+    "开发实装，最终候选重跑。另核 extra 已暂停 M-CANCEL，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-13/result.json"
   ],
   "M4-14": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-14/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 下载中 M-DISCONNECT，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-14/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-15": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-33a/M4-15/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-34a/M4-15/result.json",
     "未测",
     "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-16": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-33a/M4-16/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-34a/M4-16/result.json",
     "未测",
     "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-17": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-33a/M4-17/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-34a/M4-17/result.json",
     "未测",
     "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
   ],
   "M4-18": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-18/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-18/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
   "M4-19": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-33a/M4-19/result.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-34a/M4-19/result.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1254,14 +1254,14 @@
     "私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS"
   ],
   "PKG-01": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "核心审核及 SHA-256 复核通过 · logs/pkg-audit-33.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "核心审核及 SHA-256 复核通过 · logs/pkg-audit-34.log",
     "未测",
     "尚缺 rebuild 组 · 开发实装，最终候选重跑"
   ],
   "PKG-02": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-33.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-34.log",
     "未测",
     "尚缺 rebuild 组 · 开发实装，最终候选重跑"
   ],
@@ -1302,8 +1302,8 @@
     "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "PKG-09": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1314,26 +1314,26 @@
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
   "PKG-11": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-33a/results.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-34a/results.json",
     "阻塞",
     "无可用的 Sky Linux 候选。未在发行版上执行安装或升级"
   ],
   "PKG-12": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-33a.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-34a.log",
     "通过",
-    "另核对默认特性及 Arch 上 530 项 Python 测试"
+    "另核对默认特性及 Arch 上 549 项 Python 测试"
   ],
   "PKG-13": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-33a.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-34a.log",
     "通过",
-    "另核对默认特性及 Arch 上 530 项 Python 测试"
+    "另核对默认特性及 Arch 上 549 项 Python 测试"
   ],
   "PKG-14": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-33a.log",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-34a.log",
     "通过",
     "无互斥特性组合，如新增特性需重新审查"
   ],
@@ -1632,20 +1632,20 @@
     "核对改名前后五份文件、预览、确认和逐项结果"
   ],
   "SAFE-50": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-33a/journey/events.json、scope-favorite-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-34a/journey/events.json、scope-favorite-real-34a/journey/events.json",
     "通过",
     "逐库核对唯一目录和两张原图，未选图无记录，仅收藏入口标记首图"
   ],
   "SAFE-51": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-34a/journey/events.json",
     "通过",
     "核对渐进单图对照、动态照片偏移及 MP4 解码摘要"
   ],
   "SAFE-52": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-34a/journey/events.json",
     "通过",
     "普通 TIFF 取消覆盖，原件与附属样本逐一核对"
   ],
@@ -1716,8 +1716,8 @@
     "开发构建 0.1.0-31（dd5230be2d），无历史正式版"
   ],
   "U1-12": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页 · modules-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "四种动画或多页变体均提示对应组件，进入设置只显示该项，勾选后可浏览两帧或两页 · modules-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -1902,8 +1902,8 @@
     "开发实装，最终候选重跑"
   ],
   "U3-20": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-34a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2226,14 +2226,14 @@
     "真实 SQLite 临时图库"
   ],
   "U6-16": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-34a/journey/events.json",
     "通过",
     "核对两份原件、图库记录和两次写入失败后的版本号"
   ],
   "U6-17": [
-    "26441da57d / 0.1.0-33 / 0477f9a2bec5 / 156a91d8c38a",
-    "另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-33a/journey/events.json",
+    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
+    "另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-34a/journey/events.json",
     "通过",
     "冲突保留输入，最终首图仍为四星和收藏，次图无标记"
   ],
