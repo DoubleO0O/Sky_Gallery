@@ -9,7 +9,7 @@ import stat
 import uuid
 
 from . import catalog_db
-from .catalog_scan import (CatalogError, Record, check, directory, enumerate_files,
+from .catalog_scan import (CatalogError, LegacyKeys, Record, check, directory, enumerate_files,
                            object_key, opened, root_token, version, volume_key)
 from .engine import DecodeError
 from .filenames import display_name
@@ -231,15 +231,16 @@ class Catalog:
                     old = [] if root is None else [
                         path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (root["id"],))]
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
-                aliases = {}
+                migration = LegacyKeys.for_scan(fd, dev, legacy, old)
                 records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
-                                                         previous, cancel, report, (legacy, aliases) if legacy else None)
+                                                         previous, cancel, report, migration)
                 # Only this boot can prove the old key. Reconcile still requires
                 # the same digest and an unambiguous path or rename.
-                if aliases:
+                if migration:
                     for row in old:
-                        if row["signature"] and row["signature"] in aliases:
-                            row["signature"] = aliases[row["signature"]]
+                        if row["signature"] in migration.aliases:
+                            row["old_signature"] = row["signature"]
+                            row["signature"] = migration.aliases[row["signature"]]
                 check(cancel)
                 bound.check()
                 with directory(path, selection) as again:
@@ -277,6 +278,13 @@ class Catalog:
                                  (int(recursive), int(videos), token, root["id"], root["generation"], root["token"]))
             if changed.rowcount != 1:
                 raise CatalogError("LIB-BUSY")
+            # Commit all proven aliases with the root, including temporarily
+            # unreadable and disabled items. This never makes an item visible.
+            for row in old:
+                if "old_signature" in row:
+                    check(cancel)
+                    db.execute("UPDATE pictures SET signature=? WHERE id=? AND folder=? AND signature=?",
+                               (row["signature"], row["id"], root["id"], row["old_signature"]))
             db.execute("UPDATE pictures SET present=0 WHERE folder=?", (root["id"],))
             for record in records:
                 check(cancel)

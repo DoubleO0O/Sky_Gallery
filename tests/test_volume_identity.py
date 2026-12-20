@@ -190,3 +190,89 @@ class VolumeIdentity(unittest.TestCase):
         self.assertEqual((old.id, old.available), (ident, False))
         ([view], _), = resume.restore()
         self.assertEqual(view.blocked, {self.photo: "SG-CHANGED"})
+
+    def mixed_legacy(self):
+        self.filesystem.return_value = None
+        other = self.folder/"晚霞.jpg"
+        Image.new("RGB", (64, 60), (201, 90, 19)).save(other)
+        self.assertEqual(self.catalog.scan(self.folder, choices(1)).indexed, 2)
+        row, = self.catalog.query(name=other.name)
+        self.catalog.mark(row.id, favorite=True, rating=5)
+        self.catalog.assign(row.id, "album", self.catalog.collection("album", "旅行"), True)
+        self.filesystem.return_value = "btrfs-a"
+        return other, row.id
+
+    def check_mixed_recovered(self, expected):
+        self.assertEqual(self.catalog.scan(self.folder, choices(1)).indexed, 2)
+        self.assertEqual(len(self.catalog.query(include_offline=True)), 2)
+        restored, = self.catalog.query(favorite=True)
+        self.assertEqual((restored.id, restored.rating, restored.revision), (expected, 5, 2))
+        self.assertTrue(self.catalog.collections("album", restored.id)[0]["selected"])
+
+    def test_disabled_format_retains_marks_across_migration_and_reboot(self):
+        photo, ident = self.mixed_legacy()
+        with patch.object(scan, "read_record", wraps=scan.read_record) as read:
+            self.assertEqual(self.catalog.scan(self.folder, {"png"}).indexed, 1)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [self.photo.name])
+        self.assertFalse(self.catalog.query(favorite=True))
+        self.assertEqual(self.catalog.query(favorite=True, include_offline=True)[0].id, ident)
+        self.legacy.return_value = "local-77-boot-b"
+        photo.rename(self.folder/"晚霞-移动.jpg")
+        self.check_mixed_recovered(ident)
+        self.check_mixed_recovered(ident)
+
+    def test_missing_file_can_be_proved_again_only_in_original_boot(self):
+        other, ident = self.mixed_legacy()
+        away = other.rename(self.root/"away")
+        self.catalog.scan(self.folder, {"png"})
+        away.rename(other)
+        self.check_mixed_recovered(ident)
+
+    def test_unobserved_file_returning_after_reboot_is_not_adopted(self):
+        other, ident = self.mixed_legacy()
+        away = other.rename(self.root/"away")
+        self.catalog.scan(self.folder, {"png"})
+        self.legacy.return_value = "local-77-boot-b"
+        away.rename(other)
+        self.catalog.scan(self.folder, choices(1))
+        self.assertFalse(self.catalog.query(favorite=True))
+        offline, = self.catalog.query(favorite=True, include_offline=True)
+        self.assertEqual((offline.id, offline.available), (ident, False))
+        self.legacy.side_effect = CatalogError("LIB-OFFLINE")
+        self.assertEqual(self.catalog.scan(self.folder, choices(1)).indexed, 2)
+
+    def test_cancelled_partial_migration_rolls_back_disabled_signatures(self):
+        _, ident = self.mixed_legacy()
+        before = self.catalog.query(include_offline=True)
+        root = self.catalog.roots()
+        with patch("gallery.catalog.check", side_effect=[None]*4+[CatalogError("LIB-CANCEL")]), \
+                self.assertRaisesRegex(CatalogError, "LIB-CANCEL"):
+            self.catalog.scan(self.folder, {"png"})
+        self.assertEqual(self.catalog.roots(), root)
+        self.assertEqual(self.catalog.query(include_offline=True), before)
+        self.check_mixed_recovered(ident)
+
+    def test_partial_migration_keeps_unreadable_original_for_later_retry(self):
+        other, ident = self.mixed_legacy()
+        other.chmod(0)
+        try:
+            report = self.catalog.scan(self.folder, choices(1))
+            self.assertEqual((report.indexed, report.errors), (1, 1))
+        finally:
+            other.chmod(0o600)
+        self.check_mixed_recovered(ident)
+
+    def test_deferred_migration_never_transfers_marks_to_another_file_or_snapshot(self):
+        other, ident = self.mixed_legacy()
+        self.catalog.scan(self.folder, {"png"})
+        self.filesystem.return_value = "btrfs-snapshot"
+        with self.assertRaisesRegex(CatalogError, "LIB-VOLUME"):
+            self.catalog.scan(self.folder, choices(1))
+        self.filesystem.return_value = "btrfs-a"
+        copy = self.folder/"临时文件"
+        copy.write_bytes(other.read_bytes())
+        copy.replace(other)
+        self.catalog.scan(self.folder, choices(1))
+        self.assertFalse(self.catalog.query(favorite=True))
+        self.assertEqual(self.catalog.query(favorite=True, include_offline=True)[0].id, ident)
+        self.assertNotEqual(self.catalog.query(name=other.name)[0].id, ident)

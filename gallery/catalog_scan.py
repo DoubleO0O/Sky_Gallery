@@ -212,14 +212,54 @@ def signature(frame):
     return f"{bits:016x}" + means.hex()
 
 
-def read_record(parent, name, rel, dev, kind, formats, cancel, old, migration=None):
+class LegacyKeys:
+    """Translate known inode identities without decoding excluded formats."""
+    def __init__(self, legacy, rows):
+        self.legacy = legacy
+        self.inodes = {row["version"].split(",", 2)[1] for row in rows
+                       if row["signature"] and "," in row["version"]}
+        self.aliases = {}
+
+    @classmethod
+    def for_scan(cls, fd, dev, legacy, rows):
+        if legacy:
+            return cls(legacy, rows)
+        if not dev.startswith("btrfs-"):
+            return None
+        # A previous partial upgrade may have converted the root while an
+        # original was absent. Only this boot can still prove its old key.
+        device = os.fstat(fd).st_dev
+        prefix = f"{device},"
+        pending = [r for r in rows if not r["present"] and r["signature"] and r["version"].startswith(prefix)]
+        if pending:
+            try:
+                return cls(volume(device), pending)
+            except CatalogError:
+                pass  # Stable identities do not depend on boot ID availability.
+        return None
+
+    def observe(self, parent, name, device, dev):
+        # No read access to photo data is needed. Do not follow a replacement,
+        # import an unselected file, or trust an inode number on its own.
+        if str(os.stat(name, dir_fd=parent, follow_symlinks=False).st_ino) not in self.inodes:
+            return
+        fd = os.open(name, os.O_PATH | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
+        try:
+            st = os.fstat(fd)
+            if st.st_dev != device or not stat.S_ISREG(st.st_mode):
+                return
+            old, new = object_key(fd, self.legacy), object_key(fd, dev)
+            if old and new:
+                self.aliases[old] = new
+        finally:
+            os.close(fd)
+
+
+def read_record(parent, name, rel, dev, kind, formats, cancel, old):
     with opened(parent, name) as source:
         fd = source.fileno()
         st = os.fstat(fd)
         key = object_key(fd, dev)
-        if migration and key:
-            previous, aliases = migration
-            aliases[object_key(fd, previous)] = key
         stamp = version(st)
         if old and old.signature == key and old.version == stamp and old.kind in (formats | VIDEO):
             return old, True
@@ -262,6 +302,13 @@ def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, rep
             check(cancel)
             if entry.startswith("."):
                 continue
+            if migration:
+                try:
+                    migration.observe(parent, entry, device, dev)
+                except OSError:
+                    # Keep the old identity offline. A later same-boot rescan
+                    # may prove it, but a name or digest is never sufficient.
+                    pass
             candidates = [f for f in matches(entry) if f.key in formats]
             suffix = Path(entry).suffix.lower().lstrip(".")
             if not candidates and not (videos and suffix in VIDEO):
@@ -272,7 +319,7 @@ def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, rep
                 st = os.stat(entry, dir_fd=parent, follow_symlinks=False)
                 if not stat.S_ISREG(st.st_mode) or st.st_dev != device:
                     continue
-                record, cached = read_record(parent, entry, rel, dev, kind, formats, cancel, previous.get(rel), migration)
+                record, cached = read_record(parent, entry, rel, dev, kind, formats, cancel, previous.get(rel))
                 result.append(record)
                 reused += int(cached)
             except (OSError, DecodeError, UnicodeError):
