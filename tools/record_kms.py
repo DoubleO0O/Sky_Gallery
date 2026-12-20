@@ -7,6 +7,7 @@ import re
 from PIL import Image
 
 from acceptance import render
+from kms_replay import check_login
 from record_modules import digest, read, require, screenshots, verified_build
 from record_peers import check_clients
 
@@ -120,21 +121,19 @@ def login(root, folder, commit, version, again, usb):
                 for i, row in enumerate(rows)), "photo identity")
     observed, photo = screens(p, events, rows)
     trace = read(p/"viewer-0.json")
-    require(all(a["ns"] <= b["ns"] for a, b in zip(trace, trace[1:])), "viewer event order")
-    requests = [e for e in trace if e["event"] == "request"]
+    after = None if again else read(p/"viewer-1.json")
+    check_login(events, trace, after, observed, rows, usb=usb,
+                require_sent=int(version.rsplit("-", 1)[1]) >= 35)
     if not again:
         expected = [0, 1, 0, 6, 7, 8, 7, 10, 10, 7, 6, 10, 11, 6, 6]
         require([e["index"] for e in events if e["event"] == "visible"] == expected, "card pixels")
-        require([e["index"] for e in requests] == [0, 1, 0] and by_name["located"]["index"] == 0
+        require(by_name["located"]["index"] == 0
                 and by_name["preserved"]["count"] == 30 and by_name["rebound"]["stage"] == 2, "close/reopen")
         require(re.findall(r"Assigned window (\d+) to workspace 0, slot (\d)", mirror)
                 == [("1", "0"), ("2", "1"), ("3", "1"), ("4", "2"), ("5", "2")]
                 and "Marked window 2 dead" in mirror and "Moved window 4 in workspace 0 from slot 2 to slot 1" in mirror
                 and re.findall(r"slot=1, (Next|Prev): (\d+) -> (\d+)", mirror)
                 == [("Next", "4", "3"), ("Prev", "3", "4"), ("Next", "4", "3")], "Mirror focus")
-        after = read(p/"viewer-1.json")
-        require([e["index"] for e in after if e["event"] == "paint"] == [0, 1, 0, 1, 0, 0, 1],
-                "reopened navigation")
         saved, = [r for r in after if r["event"] == "session_saved"]
         opt = by_name["opted-in"]
         require(saved["items"] == 6 and saved["windows"] == 2 and opt["tabs"] == [2, 1]
@@ -145,12 +144,8 @@ def login(root, folder, commit, version, again, usb):
         require("保留活动窗口=0" in mirror and "跳过 3 个" in mirror
                 and empty["mapped"] == 0 and not empty["relaunched"] and not empty["restored_cards"]
                 and by_name["unopened"]["requests"] == 0, "unrequested restore")
-        require([e["index"] for e in requests] == [0, 1, 0, 1, 0]
-                and [e["valid"] for e in trace if e["event"] == "loaded"] == [True, True, not usb, True, True],
-                "restored requests")
         receipt, = [r for r in trace if r["event"] == "session_restored"]
         require(receipt["windows"] == 2 and receipt["tabs"] == 3 and receipt["unavailable"] == int(usb)
-                and by_name["04-consent"]["ns"] < requests[0]["ns"] < receipt["ns"] < by_name["05-resumed"]["ns"]
                 and by_name["continued"]["stacked"] is False and by_name["manual-placement"]["explicit"] is True,
                 "restored state")
         require("Assigned window 9 to workspace 0, slot 2" in mirror

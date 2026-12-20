@@ -68,10 +68,11 @@ class Login:
 
     def key(self, name, delay=.35):
         require(self.mirror.poll() is None and self.keys.poll() is None, "seat inactive")
+        sent = time.monotonic_ns()
         self.keys.stdin.write(name+"\n")
         self.keys.stdin.flush()
         require(self.keys.stdout.readline().strip() == name, "input receipt")
-        self.record("key", action=name)
+        self.record("key", action=name, sent=sent)
         time.sleep(delay)
 
     def capture(self, name):
