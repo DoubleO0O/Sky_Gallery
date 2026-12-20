@@ -28,10 +28,12 @@ class KmsReplay(unittest.TestCase):
             events[i].update(event="key", action=labels[i], sent=events[i]["ns"]-100_000_000)
         events[7].update(windows=2, tabs=3, active=[6, 11])
         events[13].update(visible=6, other=11)
+        for i, action in ((10, "next-tab"), (9, "next"), (8, "next-tab")):
+            events.insert(i, dict(event="key", action=action, sent=i*second+20, ns=i*second+60))
         a, b = render(1, 0, 6*second), render(1, 1, 6*second+1)
         trace = [a[0], b[0], dict(event="session_restored", ns=6*second+2)]
         trace += [r | dict(ns=6*second+t) for t, r in enumerate(a[1:]+b[1:], 3)]
-        trace += render(2, 0, 8*second+1, False)+render(3, 1, 9*second+1)+render(4, 0, 10*second+1)
+        trace += render(2, 0, 8*second+30, False)+render(3, 1, 9*second+30)+render(4, 0, 10*second+30)
         pixels = {name: [[25, 25, 25]]*4 for name in ("03-empty", "04-consent", "06-offline")}
         pixels["06-offline"][2] = [170, 55, 60]  # Another restored window is allowed here.
 
@@ -39,6 +41,14 @@ class KmsReplay(unittest.TestCase):
             check_login(ev, timeline, None, screens, [dict(rgb=[170, 55, 60])], usb=True, require_sent=False)
 
         verify()
+        for position in (8, 10, 12):
+            for bad in ({"action": "next-card"}, {"sent": events[position]["sent"]+11}):
+                changed = deepcopy(events)
+                changed[position].update(bad)
+                with self.subTest(position=position, bad=bad), self.assertRaises(ValueError):
+                    verify(ev=changed)
+            with self.subTest(missing=position), self.assertRaises(ValueError):
+                verify(ev=events[:position]+events[position+1:])
         for name, slot in (("03-empty", 1), ("03-empty", 2), ("04-consent", 2), ("06-offline", 1)):
             changed = deepcopy(pixels)
             changed[name][slot] = [168, 56, 60]
@@ -53,6 +63,44 @@ class KmsReplay(unittest.TestCase):
         del missing[5]["sent"]
         with self.assertRaises(ValueError):
             verify(ev=missing)
+
+    def test_first_login_requires_the_action_that_requested_each_visible_frame(self):
+        labels = ("02-harbor launched 03-visible next 04-next previous 05-previous 06-located launched "
+                  "07-reopened next 08-reopened-next rebound 08-tab next-tab 08-back 09-added 10-stack "
+                  "11-exposed previous 12-received 13-returned next 14-front 15-retained cards "
+                  "save-session 16-consent tab accept opted-in logout").split()
+        second = 10**9
+        events = [dict(event=label, ns=(i+1)*second) for i, label in enumerate(labels)]
+        events[1].update(generation=1, index=0)
+        events[8].update(generation=2, index=6)
+        events[25].update(first=6, other=11, selected=6)
+        moves = (3, 5, 10, 14, 19, 22)
+        for i in (*moves, 26, 28, 29):
+            events[i].update(event="key", action=labels[i], sent=i*second+second//2)
+
+        def frame(i, number, index):
+            return render(number, index, i*second+second//2+10)
+
+        first = frame(1, 1, 0)+frame(3, 2, 1)+frame(5, 3, 0)
+        second_window = frame(8, 1, 0)+frame(10, 2, 1)+frame(13, 3, 0)+frame(14, 4, 1)
+        second_window += frame(16, 1, 0)+frame(19, 5, 0)+frame(22, 2, 1)
+        second_window.append(dict(event="session_saved", ns=30*second))
+
+        def verify(ev, strict=True):
+            check_login(ev, first, second_window, {}, [], usb=False, require_sent=strict)
+
+        verify(events)
+        for i in moves:
+            changed = deepcopy(events)
+            changed[i]["sent"] += 10
+            with self.subTest(key=i), self.assertRaises(ValueError):
+                verify(changed)
+        legacy = deepcopy(events)
+        for event in legacy:
+            event.pop("sent", None)
+        verify(legacy, strict=False)
+        with self.assertRaises(ValueError):
+            verify(legacy)
 
     def test_consent_is_dispatched_before_the_action_but_ack_can_arrive_later(self):
         e = [dict(event="key", action="restore-session", ns=1),

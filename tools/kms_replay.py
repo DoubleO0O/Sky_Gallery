@@ -49,7 +49,18 @@ def frames(trace, intervals):
     require(at == len(records), "unexpected KMS rendering")
 
 
-def restored(trace, scenes, usb):
+def navigation(keys, start, end, action, number, index, valid=True):
+    # The previous screenshot is too early to establish causality. Use the
+    # dispatch time when available, including for a refused offline request.
+    if keys is not None:
+        moves = [e for e in keys if e["action"] == action and start < e["ns"] < end]
+        require(len(moves) == 1 and start < moves[0]["sent"] < moves[0]["ns"],
+                "missing or misplaced KMS navigation key")
+        start = moves[0]["sent"]
+    return start, end, number, index, valid
+
+
+def restored(trace, scenes, usb, *, keys=None):
     # Each restored window starts with request number 1. Match the two visible
     # indices, without imposing an order on the independent decoder completions.
     records = [r for r in trace if r["event"] in RENDER or r["event"] == "session_restored"]
@@ -71,9 +82,9 @@ def restored(trace, scenes, usb):
             remaining.remove(row["index"])
     require(not remaining, "missing restored window")
     switched = scenes["06-offline" if usb else "06-tab"]
-    frames(records[7:], [(scenes["05-resumed"], switched, 2, 0, not usb),
-                         (switched, scenes["07-next"], 3, 1, True),
-                         (scenes["07-next"], scenes["08-retained"], 4, 0, True)])
+    frames(records[7:], [navigation(keys, scenes["05-resumed"], switched, "next-tab", 2, 0, not usb),
+                         navigation(keys, switched, scenes["07-next"], "next", 3, 1),
+                         navigation(keys, scenes["07-next"], scenes["08-retained"], "next-tab", 4, 0)])
 
 
 def check_login(events, trace, after, screens, rows, *, usb, require_sent):
@@ -82,7 +93,10 @@ def check_login(events, trace, after, screens, rows, *, usb, require_sent):
     by_name = {e["event"]: e for e in markers}
     require(len(by_name) == len(markers), "duplicate KMS checkpoint")
     ns = {k: v["ns"] for k, v in by_name.items()}
-    require_sent = require_sent or any("sent" in e for e in events if e["event"] == "key")
+    keys = [e for e in events if e["event"] == "key"]
+    require_sent = require_sent or any("sent" in e for e in keys)
+    if not require_sent:
+        keys = None  # Legacy recordings have only the key-up acknowledgement.
     for previous, row in zip(events, events[1:]):
         if row["event"] == "key" and require_sent:
             require(type(row.get("sent")) is int and previous["ns"] < row["sent"] < row["ns"],
@@ -94,7 +108,7 @@ def check_login(events, trace, after, screens, rows, *, usb, require_sent):
     require(len(actions) == 1 and actions[0]["event"] == ("session_restored" if again else "session_saved"),
             "wrong KMS session action")
     if again:
-        restored(trace, ns, usb)
+        restored(trace, ns, usb, keys=keys)
         first = next(r["ns"] for r in trace if r["event"] in RENDER or r["event"] == "prefetch")
         confirmation(events, True, first, require_sent=require_sent)
         hidden = [screens[name][slot] for name in ("03-empty", "04-consent") for slot in (1, 2)]
@@ -117,15 +131,15 @@ def check_login(events, trace, after, screens, rows, *, usb, require_sent):
             and trace[-1]["ns"] < after[0]["ns"] and ns["06-located"] < after[0]["ns"],
             "wrong launch or overlapping viewers")
     frames(trace, [(ns["02-harbor"], launches[0]["ns"], 1, 0, True),
-                   (ns["03-visible"], ns["04-next"], 2, 1, True),
-                   (ns["04-next"], ns["05-previous"], 3, 0, True)])
+                   navigation(keys, ns["03-visible"], ns["04-next"], "next", 2, 1),
+                   navigation(keys, ns["04-next"], ns["05-previous"], "previous", 3, 0)])
     frames(after, [(ns["06-located"], launches[1]["ns"], 1, 0, True),
-                   (ns["07-reopened"], ns["08-reopened-next"], 2, 1, True),
+                   navigation(keys, ns["07-reopened"], ns["08-reopened-next"], "next", 2, 1),
                    (ns["rebound"], ns["08-tab"], 3, 0, True),
-                   (ns["08-tab"], ns["08-back"], 4, 1, True),
+                   navigation(keys, ns["08-tab"], ns["08-back"], "next-tab", 4, 1),
                    (ns["08-back"], ns["09-added"], 1, 0, True),
-                   (ns["11-exposed"], ns["12-received"], 5, 0, True),
-                   (ns["13-returned"], ns["14-front"], 2, 1, True)])
+                   navigation(keys, ns["11-exposed"], ns["12-received"], "previous", 5, 0),
+                   navigation(keys, ns["13-returned"], ns["14-front"], "next", 2, 1)])
     cards = by_name["cards"]
     require((cards["first"], cards["other"], cards["selected"]) == (6, 11, 6)
             and ns["10-stack"] < ns["11-exposed"] < ns["12-received"] < ns["13-returned"]
