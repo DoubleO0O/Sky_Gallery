@@ -88,12 +88,21 @@ def application(pid):
 
 
 def selected(app, focused):
+    endpoint = app.app.bus_name
     for node in nodes(app):
-        if node.get_role() != Atspi.Role.LIST_ITEM:
+        if node.app.bus_name != endpoint:
+            continue
+        role = node.get_role()
+        if role == Atspi.Role.TABLE_CELL:
+            grid = node.get_parent()
+            if not grid or grid.app.bus_name != endpoint or grid.get_role() != Atspi.Role.TABLE:
+                continue
+        elif role != Atspi.Role.LIST_ITEM:
             continue
         states = node.get_state_set()
         if states.contains(Atspi.StateType.SELECTED) and (not focused or states.contains(Atspi.StateType.FOCUSED)):
-            labels = [n.get_name() for n in nodes(node) if n.get_role() == Atspi.Role.LABEL]
+            labels = [n.get_name() for n in nodes(node)
+                      if n.app.bus_name == endpoint and n.get_role() == Atspi.Role.LABEL]
             if labels:
                 return labels
     return []
