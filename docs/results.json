@@ -786,32 +786,32 @@
     "开发实装，最终候选重跑"
   ],
   "I3-05": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "叠卡切换三次，键盘翻图只影响当前卡，返回仍为第 7 张 · kms-real-25a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "叠卡切换三次，键盘翻图只影响当前卡，返回仍为第 7 张 · kms-real-31a/journey/events.json",
     "通过",
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
   "I3-06": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "关闭窗口 2 后进程正常退出，新窗口 3 接收按键，位置与像素吻合 · kms-real-25a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "关闭窗口 2 后进程正常退出，新窗口 3 接收按键，位置与像素吻合 · kms-real-31a/journey/events.json",
     "通过",
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
   "I3-07": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "确认后恢复两个窗口、三个标签和观察位置。桌面跳过旧窗口，新窗口分居两格，手动叠卡后正确 · kms-again-25a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "确认后恢复两个窗口、三个标签和观察位置。桌面跳过旧窗口，新窗口分居两格，手动叠卡后正确 · kms-again-31a/journey/events.json",
     "阻塞",
     "P1 · 受测 Mirror 未提供跨登录的窗口重绑和自动叠卡"
   ],
   "I3-08": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "专用虚拟 USB 在再次登录前断开，原标签显示 SG-OFFLINE，其他图片可用，重接核对同一卷 · kms-again-25b/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "专用虚拟 USB 在再次登录前断开，原标签显示 SG-OFFLINE，其他图片可用，重接核对同一卷 · kms-again-31b/journey/events.json",
     "通过",
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
   "I3-09": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "两次重登均无历史进程重启，空桌面和空画廊无旧图片，确认后才发出图像请求 · kms-again-25a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "两次重登均无历史进程重启，空桌面和空画廊无旧图片，确认后才发出图像请求 · kms-again-31a/journey/events.json",
     "通过",
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
@@ -984,8 +984,8 @@
     "开发实装，最终候选重跑"
   ],
   "M2-12": [
-    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
-    "三次独立启动按实际版本对账，均无重复提交 · reconcile-15a-15、reconcile-15a-16b、reconcile-15b-17",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "三次独立启动按实际版本对账，均无重复提交 · restart-31b-15-desktop、restart-31b-16-desktop、restart-31b-17-desktop",
     "通过",
     "核对三个不同的启动标识和中断阶段"
   ],
@@ -1147,21 +1147,21 @@
   ],
   "M4-15": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-31a/M4-15/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "客户端在安装中退出，系统正常完成一次提交，重启后核验成功，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-31b-15-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 安装中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-31a/M4-15/result.json"
   ],
   "M4-16": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-31a/M4-16/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "下载中重启，未自动安装，手动续传偏移 2048，只安装一次，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-31b-16-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 下载中 M-RESTART，对账 retry，一次安装，两样本可读 · tx-31a/M4-16/result.json"
   ],
   "M4-17": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-31a/M4-17/result.json",
-    "未测",
-    "尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验"
+    "系统提交后、程序验证前重启，重新核验成功，未重复安装，M-RESTART 剪贴板与 PNG、QOI 通过 · restart-31b-17-desktop/journey/events.json",
+    "通过",
+    "隔离 Arch 来宾正常关机重启，不模拟突然掉电。另核 extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-31a/M4-17/result.json"
   ],
   "M4-18": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
@@ -1242,14 +1242,14 @@
     "开发实装，最终候选重跑"
   ],
   "PERF-12": [
-    "a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55",
-    "块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-22a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-31a/journey/events.json",
     "通过",
     "来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设"
   ],
   "PERF-13": [
-    "a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55",
-    "SSHFS 读图中断，调用 1.2 ms 返回，界面回调最大间隔 40.3 ms，提示离线，本地图及重连成功 · network-real-22a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "SSHFS 读图中断，调用 1.7 ms 返回，界面回调最大间隔 40.3 ms，提示离线，本地图及重连成功 · network-real-31c/journey/events.json",
     "通过",
     "私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS"
   ],
@@ -1278,8 +1278,8 @@
     "开发构建 0.1.0-30（a1e467731f），无历史正式版"
   ],
   "PKG-05": [
-    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
-    "外网隔离启动，仓不可达，13 包完整，实图已验证 · reconcile-15b-17/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "外网隔离启动，仓不可达，13 包完整，实图已验证 · restart-31b-17-desktop/journey/events.json",
     "通过",
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
@@ -1308,8 +1308,8 @@
     "开发实装，最终候选重跑"
   ],
   "PKG-10": [
-    "252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415",
-    "普通用户四次独立 KMS 登录，核对 DRM、协议、三个安装包、输入与屏幕 · kms-real-25a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "普通用户四次独立 KMS 登录，核对 DRM、协议、三个安装包、输入与屏幕 · kms-real-31a/journey/events.json",
     "通过",
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
@@ -1368,8 +1368,8 @@
     "开发实装，最终候选重跑"
   ],
   "SAFE-06": [
-    "a2beb944b2 / 0.1.0-22 / 61ac9a13cc65 / 4a64a7417a55",
-    "断开后单张和两项批量保存均失败，重连后旧目标仍拒绝，重选后旋转草稿和两份副本逐像素正确 · usb-real-22a/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "断开后单张和两项批量保存均失败，重连后旧目标仍拒绝，重选后旋转草稿和两份副本逐像素正确 · usb-real-31a/journey/events.json",
     "通过",
     "来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设"
   ],
@@ -1704,8 +1704,8 @@
     "开发构建 0.1.0-30（a1e467731f），无历史正式版"
   ],
   "U1-10": [
-    "0a0151853f / 0.1.0-15 / 42cb2dbd9baf / 42c0e1244f25",
-    "重启后应用仅有回环网络，手动重试前已显示正确 PNG · reconcile-15a-16b/journey/events.json",
+    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
+    "重启后应用仅有回环网络，手动重试前已显示正确 PNG · restart-31b-16-desktop/journey/events.json",
     "通过",
     "隔离 Arch 来宾正常关机重启，不模拟突然掉电"
   ],
