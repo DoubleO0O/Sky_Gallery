@@ -2,6 +2,7 @@
 from pathlib import Path
 from copy import deepcopy
 from hashlib import sha256
+from subprocess import CompletedProcess
 import sys
 import tempfile
 import unittest
@@ -12,7 +13,7 @@ from PIL import Image
 from test_offline_guide import example
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from arch_guide import COLORS, SAMPLES, actions, commands, installed_payloads, operation, paired
+    from arch_guide import COLORS, SAMPLES, actions, commands, installed_payloads, operation, paired, preflight
     from offline_guide import create
     from record_guide import TOPICS, browser_checks, check_operation, desktop
     from record_modules import digest
@@ -20,6 +21,32 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
 
 
 class GuideSteps(unittest.TestCase):
+    def test_checksum_receipts_cover_every_file_with_legacy_or_quoted_sample_names(self):
+        folder = Path("/private/export")
+        names = ["samples/"+name for name in SAMPLES]
+        package = "sky-gallery-0.1.0-31-x86_64.pkg.tar.zst"
+        sums = dict.fromkeys([*names, "packages/"+package, "packages/packages.sha256"], "a"*64)
+        plain = [name+": OK" for name in sums]
+        quoted = ["'"+name+"': OK" for name in names]+plain[2:]
+
+        def check(lines, warning=b"", inner=package+": OK"):
+            results = [CompletedProcess([], 0, ("\n".join(lines)+"\n").encode(), warning),
+                       CompletedProcess([], 0, (inner+"\n").encode(), b"")]
+            with patch("arch_guide.inputs", return_value=sums), patch("arch_guide.sp.run", side_effect=results):
+                return preflight(folder, "b"*64, sums)
+
+        self.assertEqual(check(plain), [4, 1])
+        self.assertEqual(check(quoted), [4, 1])
+        for invalid in (quoted[:-1], quoted+[quoted[0]], [quoted[1], *quoted[1:]],
+                        ["'samples/other.png': OK", *quoted[1:]], [plain[0], *quoted[1:]],
+                        [quoted[0].replace(": OK", ": FAILED"), *quoted[1:]]):
+            with self.subTest(lines=invalid), self.assertRaises(ValueError):
+                check(invalid)
+        with self.assertRaises(ValueError):
+            check(quoted, b"malformed checksum\n")
+        with self.assertRaises(ValueError):
+            check(quoted, inner="another.pkg.tar.zst: OK")
+
     def test_browser_requires_named_topics_and_unique_verified_captures(self):
         with tempfile.TemporaryDirectory() as tmp, patch("record_guide.SCREENS", [(108, 80, False)]):
             root = Path(tmp).resolve()

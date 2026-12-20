@@ -87,11 +87,16 @@ def preflight(folder, approval, sums):
     results = []
     for source, name in ((folder, "SHA256SUMS"), (folder/"packages", "packages.sha256")):
         check = sp.run(["/usr/bin/sha256sum", "-c", name], cwd=source, capture_output=True,
-                       env={"LC_ALL": "C", "PATH": "/usr/bin"}, check=True, timeout=15)
+                       env={"LC_ALL": "C.UTF-8", "PATH": "/usr/bin"}, check=True, timeout=15)
         rows = check.stdout.decode().splitlines()
         expected = {p if source == folder else p.removeprefix("packages/") for p in sums
                     if source == folder or (p.startswith("packages/") and p.endswith(".pkg.tar.zst"))}
-        require(not check.stderr and len(rows) == len(expected) and set(rows) == {n+": OK" for n in expected},
+        # GNU coreutils 9.12 quotes the two sample paths. Compare complete
+        # receipts for either version without unquoting arbitrary shell text.
+        samples = {"samples/"+s for s in SAMPLES}
+        plain = {n+": OK" for n in expected}
+        quoted = {("'"+n+"'" if n in samples else n)+": OK" for n in expected}
+        require(not check.stderr and len(rows) == len(expected) and set(rows) in (plain, quoted),
                 "incomplete checksum check")
         results.append(len(rows))
     return results
