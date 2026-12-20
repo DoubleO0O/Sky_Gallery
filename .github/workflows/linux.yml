@@ -51,21 +51,41 @@ jobs:
           sudo install -D -m 644 -t /usr/lib/python3/dist-packages/pyvips pyvips-3.2.0/pyvips/*.py
           /usr/bin/python3 -IB -c 'import pyvips; print("libvips", pyvips.version(0), pyvips.version(1))'
 
-      - name: Verify the unprivileged decoder environment
+      - name: Check the isolated decoder on the disposable Ubuntu runner
         run: |
+          probe() {
+            /usr/bin/setpriv --ambient-caps=-all --inh-caps=-all --no-new-privs -- \
+              "$1" --unshare-all --new-session --die-with-parent --clearenv \
+              --ro-bind /usr /usr --tmpfs /usr/local --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+              --symlink usr/bin /bin --dev /dev --proc /proc --tmpfs /tmp --chdir /tmp \
+              --setenv HOME /tmp --setenv LANG C.UTF-8 --setenv PATH /usr/bin \
+              -- /usr/bin/python3 -IB -c 'from PIL import Image; import pyvips; print(Image.__version__)'
+          }
           /usr/bin/bwrap --version
-          /usr/bin/setpriv --ambient-caps=-all --inh-caps=-all --no-new-privs -- \
-            /usr/bin/bwrap --unshare-all --new-session --die-with-parent --clearenv \
-            --ro-bind /usr /usr --tmpfs /usr/local --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
-            --symlink usr/bin /bin --dev /dev --proc /proc --tmpfs /tmp --chdir /tmp \
-            --setenv HOME /tmp --setenv LANG C.UTF-8 --setenv PATH /usr/bin \
-            -- /usr/bin/python3 -IB -c 'from PIL import Image; import pyvips; print(Image.__version__)'
+          if ! probe /usr/bin/bwrap 2>"$RUNNER_TEMP/bwrap.err"; then
+            cat "$RUNNER_TEMP/bwrap.err" >&2
+            grep -Fq 'Failed RTM_NEWADDR: Operation not permitted' "$RUNNER_TEMP/bwrap.err"
+            # Noble restricts namespace creation. Scope the runner-only rule to
+            # one root-owned copy of the distro binary. Never change a sysctl.
+            test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
+            bindir=/usr/libexec/sky-gallery-ci
+            sudo install -d -m 755 "$bindir"
+            sudo install -m 755 /usr/bin/bwrap "$bindir/bwrap"
+            sudo /usr/sbin/apparmor_parser -a <<'PROFILE'
+          abi <abi/4.0>,
+          profile sky-gallery-ci-bwrap /usr/libexec/sky-gallery-ci/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            probe "$bindir/bwrap"
+            echo "GALLERY_CI_BIN=$bindir" >> "$GITHUB_ENV"
+          fi
 
       - name: Check Rust features, acceptance records, Python tests and GTK pixels
         env:
           GALLERY_EVIDENCE: ${{ runner.temp }}/gallery-smoke
         run: |
-          export PATH="$HOME/.cargo/bin:/usr/bin:$PATH"
+          export PATH="${GALLERY_CI_BIN:+$GALLERY_CI_BIN:}$HOME/.cargo/bin:/usr/bin:$PATH"
           xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash -ec '
             export GALLERY_ISOLATED_DISPLAY="$DISPLAY"
             exec bash tools/check.sh
