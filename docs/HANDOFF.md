@@ -14,6 +14,14 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/organizer
 
 保留会话日志、桌面信息与整个 journey 目录。可用 `python3 -B tools/record_organizer.py "$LAB" 32 32a` 复查两张原图、四次截图、已安装模块摘要、事件次序和最终图库。向新计划添加 `"organizer": ["32a"]`。若只做开发目录演练，请单列为开发验证。
 
+继续验收时，以 `qualification-arch-32c/plan.json` 为起点，在独立目录中增加证据。19 组中仅 transfer 使用 `32b`，其余均为 `32a`。保留布局的人工复查标识。先在原证据环境运行下列命令，确认 263 项通过、2 项阻塞、153 项未测。测试时需要支持 AVIF 的 Pillow 和 FFmpeg。
+
+```sh
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-32c/plan.json" arch-32c --verify
+```
+
+已另行取得的存储、属性、媒体与解码隔离记录需完整复读后计入。不要遗漏 properties 的独立配置和 store 的中断文件。中文打开流程保留 Linux 文件名语义，分别检查文件管理器及画廊的截图。只在外部程序尚未安装的环境核对独立运行。
+
 ## 第 31 批历史验证入口
 
 已用 `dd5230be2d186c8b9adbcae2f9f3dccf4991fb14` 构建，历史包摘要见该批的依赖锁定表。在新装 Polkit 的隔离桌面，若授权失败，可先核对 `polkit-agent-helper.socket` 和系统包完整性。第 31 批在构建前正常重启后，原服务自行就绪。
