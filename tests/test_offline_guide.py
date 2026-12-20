@@ -53,7 +53,8 @@ class GuideTests(unittest.TestCase):
                 instructions = (out/name).read_text()
                 with self.subTest(name=name):
                     self.assertEqual(instructions.count(command), 1)
-                    for words in ("核心版本", "重新检测", "请勿覆盖原图", r"\xff", "反斜杠", "0.1.0-26", "错误图片"):
+                    for words in ("核心版本", "重新检测", "请勿覆盖原图", r"\xff", "反斜杠", "0.1.0-26", "错误图片",
+                                  "0.1.0-27", "混合多选", "Harbor"):
                         self.assertIn(words, instructions)
 
     def test_version_locked_install_and_no_unknown_selection(self):

@@ -1,5 +1,19 @@
 # 开发验证说明
 
+## 第 28 批复测入口
+
+第 27 批及以前的运行代码不用于真实用户资料。第 28 批需同时复验混合多选、切图后迟到的图库请求、收藏确认、原始文件名字节和 Harbor 跟随。构建前请核对源码号与打包输入，安装后再运行各项实测。历史记录不能代替当前版本的证据。
+
+执行 U1-14 与 SAFE-49 时使用独立 Arch 来宾和普通桌面账号，装好同批核心、常规图像及编辑组件。每次选择新的证据目录。程序会新建独立临时相册，仅在其中给两张合成图改名。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/selection-real-28a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/selection_journey.py "$run/journey" --installed
+```
+
+把该次会话的输出、版本、日志及整个 journey 目录保存到证据区。复核时执行 `python3 -B tools/record_selection.py "$LAB" 28 28a`，汇总配置使用 `"selection": ["28a"]`。查看预览、确认和完成的截图，核对两个方向的内容、改名范围及未选文件。开发态可去掉 --installed 并在隔离显示上运行，不计入实装。
+
 当前版本用于开发测试。验收表与一次性开发检查分开记录，表中未测项不代表通过。
 
 - 在 Linux 运行 `bash tools/check.sh`。图形检查需独立显示和临时证据目录。
