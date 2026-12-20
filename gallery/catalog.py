@@ -351,38 +351,90 @@ class Catalog:
             if not changed.rowcount:
                 raise CatalogError("LIB-CONFLICT")
 
-    def collection(self, kind, name, color=""):
+    @staticmethod
+    def _create_collection(db, kind, name, color):
         name = name.strip()
         if (kind not in ALLOWED or not 1 <= len(name) <= 64 or not name.isprintable() or
                 (kind == "tag" and not re.fullmatch("#[a-fA-F0-9]{6}", color))):
             raise CatalogError("LIB-VALUE")
+        row = db.execute("INSERT OR IGNORE INTO collections(kind,name,folded,color) VALUES(?,?,?,?)",
+                         (kind, name, name.casefold(), color if kind == "tag" else ""))
+        if not row.rowcount:
+            raise CatalogError("LIB-EXISTS")
+        return row.lastrowid
+
+    def collection(self, kind, name, color=""):
         with self.connect() as db:
             if db is None:
                 raise CatalogError("LIB-SCOPE")
-            row = db.execute("INSERT OR IGNORE INTO collections(kind,name,folded,color) VALUES(?,?,?,?)",
-                             (kind, name, name.casefold(), color if kind == "tag" else ""))
-            if not row.rowcount:
-                raise CatalogError("LIB-EXISTS")
-            return row.lastrowid
+            return self._create_collection(db, kind, name, color)
+
+    @staticmethod
+    def _collections(db, kind, item):
+        return [dict(r) for r in db.execute("""SELECT c.*,EXISTS(SELECT 1 FROM memberships m WHERE
+           m.collection=c.id AND m.picture=?) AS selected FROM collections c WHERE kind=? ORDER BY folded""",
+                                            (item, kind))]
 
     def collections(self, kind, item=None):
         with self.connect() as db:
             if db is None:
                 return []
-            return [dict(r) for r in db.execute("""SELECT c.*,EXISTS(SELECT 1 FROM memberships m WHERE
-               m.collection=c.id AND m.picture=?) AS selected FROM collections c WHERE kind=? ORDER BY folded""",
-                                                (item, kind))]
+            return self._collections(db, kind, item)
+
+    @staticmethod
+    def _assign(db, item, kind, collection, selected):
+        if not db.execute("SELECT 1 FROM collections WHERE id=? AND kind=?", (collection, kind)).fetchone():
+            raise CatalogError("LIB-SCOPE")
+        if selected:
+            changed = db.execute("INSERT OR IGNORE INTO memberships(collection,picture) VALUES(?,?)",
+                                 (collection, item))
+        else:
+            changed = db.execute("DELETE FROM memberships WHERE collection=? AND picture=?", (collection, item))
+        if changed.rowcount:
+            db.execute("UPDATE pictures SET revision=revision+1 WHERE id=?", (item,))
 
     def assign(self, item, kind, collection, selected):
         with self.connect() as db:
-            if db is None or not db.execute("SELECT 1 FROM collections WHERE id=? AND kind=?",
-                                             (collection, kind)).fetchone():
+            if db is None:
                 raise CatalogError("LIB-SCOPE")
-            if selected:
-                db.execute("INSERT OR IGNORE INTO memberships(collection,picture) VALUES(?,?)", (collection, item))
-            else:
-                db.execute("DELETE FROM memberships WHERE collection=? AND picture=?", (collection, item))
-            db.execute("UPDATE pictures SET revision=revision+1 WHERE id=?", (item,))
+            db.execute("BEGIN IMMEDIATE")
+            self._assign(db, item, kind, collection, selected)
+
+    def organize(self, item, *, create=None, change=None):
+        """Read both lists and their revision together. Apply at most one user action."""
+        if create is not None and change is not None:
+            raise CatalogError("LIB-VALUE")
+        writing = create is not None or change is not None
+        if not self.current(item):
+            raise CatalogError("LIB-CONFLICT")
+        with self.connect() as db:
+            if db is None:
+                raise CatalogError("LIB-SCOPE")
+            # Serialize writers before checking the revision, including new collection names.
+            db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
+
+            def snapshot():
+                row = db.execute("""SELECT p.*,r.path,r.state FROM pictures p JOIN roots r ON r.id=p.folder
+                                    WHERE p.id=?""", (item.id,)).fetchone()
+                current = entry(row) if row else None
+                if (not current or not current.available or current.path != item.path
+                        or current.stamp != item.stamp or current.digest != item.digest):
+                    raise CatalogError("LIB-CONFLICT")
+                return current
+
+            current = snapshot()
+            if writing:
+                if current.revision != item.revision:
+                    raise CatalogError("LIB-CONFLICT")
+                if create is not None:
+                    ident = self._create_collection(db, *create)
+                    change = (create[0], ident, True)
+                self._assign(db, item.id, *change)
+                current = snapshot()
+            groups = {k: self._collections(db, k, item.id) for k in ALLOWED}
+            if writing and not self.current(current):
+                raise CatalogError("LIB-CONFLICT")
+            return current, groups
 
     def duplicates(self, cancel=None, *, max_similar=500):
         """Only exact groups have verified bytes. Visual matches are explicitly advisory."""

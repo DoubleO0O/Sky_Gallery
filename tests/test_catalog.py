@@ -356,6 +356,67 @@ os._exit(77)
             self.catalog.mark(before.id, favorite=False, expected=before.revision)
         self.assertTrue(self.catalog.query()[0].favorite)
 
+    def test_organizer_compares_the_displayed_revision_and_never_replays_a_stale_click(self):
+        self.scan()
+        first, = self.catalog.query()
+        first, groups = self.catalog.organize(first, create=("album", "旅行", ""))
+        album = groups["album"][0]["id"]
+        second = Catalog(self.db)
+        old, _ = second.organize(first)
+        self.catalog.mark(first.id, favorite=True, expected=first.revision)
+        for request in (dict(change=("album", album, False)), dict(create=("tag", "蓝", "#0011ff"))):
+            with self.assertRaisesRegex(CatalogError, "LIB-CONFLICT"):
+                second.organize(old, **request)
+        refreshed, groups = second.organize(old)
+        self.assertEqual((refreshed.revision, refreshed.favorite, groups["tag"]), (2, True, []))
+        self.assertEqual(groups["album"][0]["selected"], 1)
+        saved, groups = second.organize(refreshed, change=("album", album, False))
+        self.assertEqual((saved.revision, groups["album"][0]["selected"]), (3, 0))
+        unchanged, _ = second.organize(saved, change=("album", album, False))
+        self.assertEqual(saved, unchanged)
+        restored, _ = second.organize(saved, change=("album", album, True))
+        self.assertEqual(restored.revision, 4)
+        self.catalog.assign(saved.id, "album", album, True)
+        self.assertEqual(self.catalog.query(), [restored])
+
+    def test_organizer_rolls_back_new_collection_when_membership_cannot_be_saved(self):
+        self.scan()
+        before, = self.catalog.query()
+        with self.catalog.connect() as db:
+            db.execute("""CREATE TRIGGER reject_membership BEFORE INSERT ON memberships
+                          BEGIN SELECT RAISE(ABORT,'test'); END""")
+        for request in (("tag", "青色", "#115588"), ("album", "周末", "")):
+            with self.assertRaisesRegex(CatalogError, "LIB-DATABASE"):
+                self.catalog.organize(before, create=request)
+        self.assertEqual(Catalog(self.db).organize(before), (before, {"album": [], "tag": []}))
+        with self.catalog.connect() as db:
+            db.execute("DROP TRIGGER reject_membership")
+        after, groups = self.catalog.organize(before, create=("tag", "青色", "#115588"))
+        self.assertEqual((after.revision, groups["tag"][0]["selected"]), (1, 1))
+        with self.assertRaisesRegex(CatalogError, "LIB-EXISTS"):
+            self.catalog.organize(after, create=("tag", " 青色 ", "#123456"))
+        self.assertEqual(Catalog(self.db).organize(after), (after, groups))
+
+    def test_organizer_rejects_late_replacement_or_offline_record_without_partial_changes(self):
+        self.scan()
+        before, = self.catalog.query()
+        with patch.object(self.catalog, "current", side_effect=[True, False]):
+            with self.assertRaisesRegex(CatalogError, "LIB-CONFLICT"):
+                self.catalog.organize(before, create=("album", "周末", ""))
+        self.assertEqual(self.catalog.organize(before), (before, {"album": [], "tag": []}))
+        self.catalog._state(self.root, "offline")
+        with self.assertRaisesRegex(CatalogError, "LIB-CONFLICT"):
+            self.catalog.organize(before, create=("album", "周末", ""))
+        self.assertFalse(self.catalog.collections("album"))
+        self.scan()
+        self.path.rename(self.root/"原始.png")
+        photo(self.path, shade=33)
+        self.scan()
+        with self.assertRaisesRegex(CatalogError, "LIB-CONFLICT"):
+            self.catalog.organize(before, create=("album", "周末", ""))
+        self.assertFalse(self.catalog.collections("album"))
+        self.assertTrue(all(row.revision == 0 for row in self.catalog.query(include_offline=True)))
+
     def test_scope_overlap_and_failed_database_are_not_silent_success(self):
         child = self.root/"child"
         child.mkdir()

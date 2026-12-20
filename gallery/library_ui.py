@@ -702,7 +702,7 @@ class Organizer(Dialog):
 
     def block(self, active):
         self.busy = active
-        for control in (self.tabs, self.name, self.add, self.done):
+        for control in (self.tabs, self.name, self.color, self.add, self.done):
             control.set_sensitive(not active)
 
     def create(self):
@@ -712,30 +712,38 @@ class Organizer(Dialog):
         name = self.name.get_text()
         rgba = self.color.get_rgba()
         color = "#"+bytes(round(v*255) for v in (rgba.red, rgba.green, rgba.blue)).hex()
-        self.reload(lambda c: c.assign(self.item.id, key, c.collection(key, name, color), True))
+        self.reload(create=(key, name, color))
 
     def set_membership(self, control, key, ident):
-        on = control.get_active()
-        self.reload(lambda c: c.assign(self.item.id, key, ident, on))
+        if not self.busy:
+            self.reload(change=(key, ident, control.get_active()))
 
-    def reload(self, change=None):
+    def reload(self, *, create=None, change=None):
         self.block(True)
+        item = self.item
+        writing = create is not None or change is not None
 
         def work():
             catalog = self.library.catalog
-            if change:
-                if not catalog.current(self.item):
-                    raise CatalogError("LIB-CONFLICT")
-                change(catalog)
-            return {k: catalog.collections(k, self.item.id) for k in ("album", "tag")}
+            try:
+                return catalog.organize(item, create=create, change=change), False
+            except CatalogError as error:
+                if not writing or str(error) != "LIB-CONFLICT":
+                    raise
+                # Never replay a stale click. Show the committed state for a fresh decision.
+                return catalog.organize(item), True
 
-        def done(groups):
+        def done(result):
             if not self.live:
                 return
+            (self.item, groups), conflict = result
             self.checks.clear()
             self.block(False)
-            if change:
-                self.name.set_text("")
+            if conflict:
+                self.note.set_text("标记已在其他窗口更改，已刷新列表。请核对后再试。  ·  LIB-CONFLICT")
+            elif writing:
+                if create is not None:
+                    self.name.set_text("")
                 self.note.set_text("整理结果已保存，原图未改变。")
                 self.library.host.app.library_changed()
             for key, items in groups.items():
@@ -763,6 +771,12 @@ class Organizer(Dialog):
                     body.append(row)
 
         def failed(error):
+            if not self.live:
+                return
+            if change is not None:
+                key, ident, selected = change
+                # Keep the handler blocked while undoing the optimistic GTK toggle.
+                self.checks[key, ident].set_active(not selected)
             self.block(False)
             self.note.set_text(message(error))
         self.library.run("organize", work, done, failed)
