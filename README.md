@@ -37,14 +37,14 @@ cargo run --locked -- "$PWD/target/天空 图集/01 云海 #1.png"
 
 用普通用户运行完整检查。高位深图片和归档测试还需要 libvips、pyvips 与 libarchive。覆盖权限测试需要 acl 包的 getfacl 和 setfacl，在支持 POSIX ACL 的 Linux 本地文件系统上使用私有临时目录。
 
-## 从源码复建第 27 批
+## 从源码复建第 28 批
 
 请从包含下列提交的 Git 检出目录执行。需要支持 `git archive --add-virtual-file` 的 Git、gzip、tar 和独立的 Arch 构建环境。输出目录必须尚不存在。每一步成功后再继续。
 
 ```sh
-source_id=9b6171a0974a3611e2dbf2d7a35ebdc8d4c324ac
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-27" "$source_id" 27
-cd "$HOME/gallery-rebuild-27"
+source_id=be01137c1e4245b3f7fa539978d1108bbd1294f1
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-28" "$source_id" 28
+cd "$HOME/gallery-rebuild-28"
 sha256sum -c SHA256SUMS
 ```
 

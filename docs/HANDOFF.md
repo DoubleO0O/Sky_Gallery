@@ -2,6 +2,8 @@
 
 ## 第 28 批复测入口
 
+当前安装验证使用 `be01137c1e4245b3f7fa539978d1108bbd1294f1` 的 0.1.0-28。交接时先看 [实装验证记录](TEST_REPORT.md) 和 [本批依赖摘要](DEPENDENCY_LOCK.md)。第一轮可用 `python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-28b/plan.json" arch-28b --verify` 复读。下一轮沿用已审核的构建输入与实际证据组，在新目录继续核对格式、存储故障、模块、联动、性能与生命周期。切勿向已完成的证据目录写入。
+
 第 27 批及以前的运行代码不用于真实用户资料。第 28 批需同时复验混合多选、切图后迟到的图库请求、收藏确认、原始文件名字节和 Harbor 跟随。构建前请核对源码号与打包输入，安装后再运行各项实测。历史记录不能代替当前版本的证据。
 
 执行 U1-14 与 SAFE-49 时使用独立 Arch 来宾和普通桌面账号，装好同批核心、常规图像及编辑组件。每次选择新的证据目录。程序会新建独立临时相册，仅在其中给两张合成图改名。
@@ -334,20 +336,20 @@ python3 -B tools/record_catalogue.py "$LAB" 26 26a "$proof" "$approved"
 
 从本项目可信的历史提交生成输入，使用支持 `git archive --add-virtual-file` 的 Git、gzip、tar、Python 3.12 或更新版本及 zstd。新候选用默认参数，SOURCE_COMMIT 在归档中固定为普通文本文件，不继承输出盘的可执行位。不要在已有文件的目录重新生成。
 
-第 27 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
+第 28 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
 
 ```bash
-source_id=9b6171a0974a3611e2dbf2d7a35ebdc8d4c324ac
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-27" "$source_id" 27
-cd "$HOME/gallery-rebuild-27"
+source_id=be01137c1e4245b3f7fa539978d1108bbd1294f1
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-28" "$source_id" 28
+cd "$HOME/gallery-rebuild-28"
 sha256sum -c SHA256SUMS
 export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
 makepkg -s
 ```
 
-源包 SHA-256 为 `9483057656bde941a9b15f47a034dc698b753d2ecc304cf186c02ece018b8741`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
+源包 SHA-256 为 `c6b64c3e35056a2aaa95b150f580424b608292901ca633d9fb62cf41ca882ba5`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
 
-回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 27 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 27 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
+回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 28 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 28 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
 
 ## 长稳最终复核
 
