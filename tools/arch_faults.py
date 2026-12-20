@@ -82,15 +82,34 @@ def inventory():
     return registry
 
 
+def clean_integrity(lines, packages):
+    """Match the complete C-locale pacman output, including package identity."""
+    pending = set(packages)
+    if not pending or len(pending) != len(packages):
+        return False
+    for line in lines:
+        match = re.fullmatch(r"([^:]+): (?:1 total file|(?:[2-9]|[1-9][0-9]+) total files), 0 altered files", line)
+        if not match or match[1] not in pending:
+            return False
+        pending.remove(match[1])
+    return not pending
+
+
+def verify_integrity(packages):
+    packages = tuple(packages)
+    require(packages and len(set(packages)) == len(packages), "empty or duplicate package selection")
+    result = sp.run(["/usr/bin/pacman", "-Qkk", "--", *packages], text=True, capture_output=True,
+                    env={"LC_ALL": "C", "PATH": "/usr/bin"}, timeout=30)
+    require(not result.returncode and not result.stderr and clean_integrity(result.stdout.splitlines(), packages),
+            "pacman integrity check failed")
+
+
 def verify(also_target=True):
     registry = inventory()
     keys = ["raster", "extra"] if also_target else ["raster"]
     for key in keys:
         registry.verify(key)
-    result = sp.run(["pacman", "-Qkk", *("sky-gallery-"+k for k in keys), "python-pillow", "openjpeg2"],
-                    text=True, capture_output=True, timeout=30)
-    require(not result.returncode and not result.stderr.strip()
-            and result.stdout.count("0 altered files") == len(keys)+2, "input or dependency altered")
+    verify_integrity([*("sky-gallery-"+k for k in keys), "python-pillow", "openjpeg2"])
     return keys
 
 

@@ -59,7 +59,7 @@ def all_packages():
     report = lab.read("pacman", "-Q", *packages)
     require(len(packages) == 13 and sorted(report.splitlines()) ==
             sorted(p+" "+lab.INFO[1] for p in packages), "unequal installed package versions")
-    require(lab.read("pacman", "-Qkk", *packages).count("0 altered files") == 13, "package files")
+    lab.verify_integrity(packages)
     return len(packages)
 
 

@@ -1,4 +1,4 @@
-"""Performance and endurance must both retain a complete disk-space record."""
+"""Performance and endurance require complete disk and installed package records."""
 import csv
 from datetime import datetime, timezone
 import json
@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from record_endurance import host_samples
+    from record_endurance import ROOT, TOOLS, digest, driver, host_samples
     from record_performance import host
 
 
@@ -25,8 +25,10 @@ class HostReceipts(unittest.TestCase):
         names = ["sky-gallery"] + ["sky-gallery-"+suffix for suffix in
                                    "raster modern raw design hdr extra pages archives metadata editor library video".split()]
         guest = [str(value) for value in self.setup.values()]
-        guest.extend(f"{name}: 4 total files, 0 altered files" for name in names)
-        (self.folder/"guest.txt").write_text("\n".join(guest)+"\n")
+        self.names = names
+        self.checks = [f"{name}: 4 total files, 0 altered files" for name in names]
+        self.guest = "\n".join(guest)+"\n"
+        (self.folder/"guest.txt").write_text(self.guest+"\n".join(self.checks)+"\n")
 
     def write_samples(self, soak, *, minimum=15 << 30, missing_column=False, gap=False):
         fields = "UTC Load FreeMB FreeCommitMB VMBytes CPUSeconds SpaceE".split()
@@ -81,3 +83,39 @@ class HostReceipts(unittest.TestCase):
             with self.subTest(soak=soak), self.assertRaises(ValueError):
                 self.write_samples(soak, gap=True)
                 self.review(soak)
+
+    def test_guest_requires_each_package_once_in_one_clean_block(self):
+        checks = self.checks
+        for soak in (False, True):
+            self.write_samples(soak)
+            for rows in (checks[1:], [checks[1], *checks[1:]], [*checks, checks[0]],
+                         [checks[0].replace("sky-gallery:", "sky-gallery-unknown:"), *checks[1:]],
+                         [checks[0].replace("4 total", "0 total"), *checks[1:]],
+                         [*checks, checks[0].replace("0 altered", "10 altered")],
+                         ["warning: file changed", *checks], [*checks, "error: package not found"],
+                         [*checks[:4], "unrecognized pacman output", *checks[4:]]):
+                with self.subTest(soak=soak, rows=rows), self.assertRaisesRegex(ValueError, "package"):
+                    (self.folder/"guest.txt").write_text(self.guest+"\n".join(rows)+"\n")
+                    self.review(soak)
+
+    def test_driver_requires_distinct_checks_before_and_after_the_run(self):
+        result = {"mixed": {"seconds": 28800}}
+        setup = self.setup | {"pid": 420}
+        header = ["Thu Jan  1 00:00:00 UTC 1970", "driver=321", setup["boot"]]
+        header.extend(digest(ROOT/"tools"/tool)+"  tools/"+tool for tool in TOOLS)
+        trailer = [json.dumps(result, indent=2), "Thu Jan  1 08:00:00 UTC 1970", "qualification-exit=0"]
+
+        def review(rows):
+            log = "\n".join([*header, *rows, *trailer])+"\n"
+            return driver(log, setup, set(self.names), result)
+
+        checks = self.checks
+        valid = [*checks, "true", *checks]
+        self.assertEqual(review(valid), (0, 28800))
+        for rows in ([*checks, *checks, "true"], ["true", *checks, *checks],
+                     [*checks, "true", *checks[1:], checks[1]], [*checks, "true", *checks[::-1]],
+                     [*checks, "true", checks[0].replace("4 total", "5 total"), *checks[1:]],
+                     [*checks, "warning: unreadable file", *checks],
+                     [*checks, checks[0].replace("0 altered", "100 altered"), *checks]):
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "package"):
+                review(rows)

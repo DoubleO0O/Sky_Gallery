@@ -11,7 +11,7 @@ import time
 
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parent))
-from arch_faults import LAB, LOCK, read, require
+from arch_faults import LAB, LOCK, read, require, verify_integrity
 from bench_support import private_seat
 from samples import generate
 
@@ -122,7 +122,7 @@ def run(root, current, previous):
             require(not any(p.exists() for p in (DESKTOP, SOURCE, BINARY)), "uninstalled files remain")
         else:
             require(SOURCE.read_text().strip() == builds[target]["source"] and DESKTOP.is_file(), "installed source")
-            require(read("pacman", "-Qkk", *names).count("0 altered files") == len(names), "package integrity")
+            verify_integrity(names)
             if phase == "core":
                 hidden_pillow(root, root/"sources"/refs[0]["name"])
             sp.run([sys.executable, "-B", HERE.with_name("lifecycle_journey.py"), root, phase, phase],

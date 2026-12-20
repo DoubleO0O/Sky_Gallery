@@ -11,6 +11,8 @@ import re
 from PIL import Image
 
 from acceptance import render
+from arch_faults import clean_integrity
+from payloads import NAMES
 from record_modules import digest, read, require, verified_build
 from record_ui import session, events_for
 
@@ -143,14 +145,27 @@ def viewer(folder, program, stamp):
     return env, complete, summary, manifest
 
 
+def package_checks(lines, runs=1):
+    """Find complete pacman blocks without discarding additional bad rows or warnings."""
+    require(not any(re.match(r"\s*(?:warning|error|fatal):", line, re.I) for line in lines),
+            "package inspection warning")
+    indices = [i for i, line in enumerate(lines)
+               if re.search(r"^\s*sky-gallery[^:\s]*:|\b(?:total|altered) files?\b", line, re.I)]
+    require(len(indices) == runs*len(NAMES), "package inspection count")
+    starts = indices[::len(NAMES)]
+    for start in starts:
+        require(clean_integrity(lines[start:start+len(NAMES)], NAMES), "package inspection results")
+    return starts
+
+
 def host(path, env, finish):
     cfg = read(path/"host.json")
     guest = (path/"guest.txt").read_text()
     require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
             and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and env["boot"] in guest
-            and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest
-            and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
+            and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest,
             "guest and package inspection")
+    package_checks(guest.splitlines())
     rows, _ = read_host_samples(path)
     times = [datetime.fromisoformat(r["UTC"]).timestamp() for r in rows]
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 and times[-1]+10 >= finish/1e9

@@ -7,7 +7,8 @@ import re
 from PIL import Image
 
 from acceptance import render
-from record_modules import digest, read, require, verified_build
+from payloads import NAMES
+from record_modules import digest, read, require, verified_archives
 from record_ui import events_for, session
 
 CORE, RASTER = "sky-gallery", "sky-gallery-raster"
@@ -17,12 +18,12 @@ PHASES = "original rollback upgrade remove core minimum reinstall".split()
 def builds_for(root, current, previous):
     result = {}
     for number in (previous, current):
-        ref, source, version, _, _, suffix = verified_build(root, number)
-        hashes = read(root/"logs"/f"pkg-audit-{number}.log")["packages"]
+        (ref, source, version, _, _, suffix), hashes = verified_archives(root, number)
+        require(set(hashes) == {name+suffix for name in NAMES}, "unexpected lifecycle packages")
         result[number] = dict(source=source, version=version,
                               packages={name.removesuffix(suffix): sha for name, sha in hashes.items()})
-    require(int(previous) < int(current) and result[previous]["source"] != result[current]["source"]
-            and result[previous]["packages"].keys() == result[current]["packages"].keys(), "two distinct builds")
+    require(int(previous) < int(current) and result[previous]["source"] != result[current]["source"],
+            "two distinct builds")
     return ref, result
 
 

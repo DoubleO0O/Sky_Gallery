@@ -13,9 +13,9 @@ from PIL import Image
 
 from acceptance import ROOT, render
 from endurance_report import review as recheck
-from payloads import approved_bytes, decompress, package_files
+from payloads import NAMES, approved_bytes, decompress, package_files
 from record_modules import decode, digest, read, require, screenshots, verified_archives
-from record_performance import read_host_samples, stats
+from record_performance import package_checks, read_host_samples, stats
 from record_ui import session
 
 SECOND = 10**9
@@ -214,11 +214,14 @@ def driver(log, setup, names, result):
             "missing successful driver exit or changed boot")
     for n, tool in enumerate(TOOLS, 3):
         require(lines[n] == digest(ROOT/"tools"/tool)+"  tools/"+tool, "different test driver "+tool)
-    checks = re.findall(r"^(sky-gallery(?:-[a-z]+)?): ([1-9][0-9]*) total files, 0 altered files$", log, re.M)
-    require(len(checks) == 2*len(names) and set(dict(checks)) == names
-            and checks[:len(names)] == checks[len(names):], "package integrity before and after")
+    before, after = package_checks(lines, runs=2)
+    report = log[log.rindex('\n{\n')+1:log.rindex('\n}\n')+2]
+    require(names == set(NAMES) and before == 3+len(TOOLS) and after > before+len(names)
+            and after+len(names) == len(lines)-2-len(report.splitlines())
+            and lines[before:before+len(names)] == lines[after:after+len(names)],
+            "package integrity before and after")
     require("Traceback (most recent call last)" not in log and "AssertionError" not in log
-            and json.loads(log[log.rindex('\n{\n')+1:log.rindex('\n}\n')+2]) == result,
+            and json.loads(report) == result,
             "endurance report differs from driver")
     def stamp(s):
         return datetime.strptime(s, "%a %b %d %H:%M:%S UTC %Y").replace(tzinfo=timezone.utc).timestamp()
@@ -233,9 +236,9 @@ def host_samples(path, start, end, setup, sample_hash):
     require(cfg["cpu"] == 4 and cfg["memory"] == 8192 and cfg["disk"] == "SSD" and cfg["bus"] == "NVMe"
             and cfg["hypervisor"] == "WHPX" and cfg["pid"] > 0 and setup["boot"] in guest
             and setup["source"] in guest and setup["memory"] in guest and sample_hash in guest
-            and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608
-            and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
+            and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608,
             "dedicated guest and installed files")
+    package_checks(guest.splitlines())
     samples, free_disk_min = read_host_samples(path)
     times = [datetime.fromisoformat(s["UTC"]).timestamp() for s in samples]
     require(len(samples) >= 480 and times[0] <= start+30 and times[-1] >= end-30
