@@ -39,6 +39,28 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 
 **使用提示**　在受测 Mirror KMS 桌面上，保存和继续浏览对话框的中文标题在桌面顶栏显示为方框。窗口内标题、正文和按钮可读。请以窗口内提示为准，注销前另存草稿并关闭窗口。详见[注销记录](TEST_REPORT.md#第-34-批独立桌面注销)。
 
+### 独立核对拍摄顺序
+
+在隔离的 Linux 桌面，使用审核源码和带 Pillow 的 Python 运行下列命令。`case_dir` 的父目录须已存在，最后一级由工具新建。工具生成 30 张带 EXIF 的合成照片，文件名、修改时间倒序与拍摄时间倒序刻意不同。样图和清单留在本机。
+
+```sh
+case_dir="$LAB/harbor-order-01"
+python3 -B tools/harbor_order.py create "$case_dir"
+```
+
+在 Harbor 打开 `inputs`，跨子目录搜索 `picked`。选择按拍摄时间从新到旧排列，复制全部 20 个结果。若没有对应排序，记录该缺口。只在自用的隔离会话中，确认剪贴板是刚复制的合成图后，用 `wl-clipboard` 的 `wl-paste` 把文件列表传给检查器。
+
+```sh
+wl-paste --no-newline --type text/uri-list |
+    python3 -B tools/harbor_order.py check "$case_dir"
+```
+
+若对端只提供 `x-special/gnome-copied-files`，将上一条命令中的类型换成该值，并给 `check` 追加 `--mime x-special/gnome-copied-files`。仅用复制。检查器只读取标准输入和样图集，不主动获取剪贴板，输出使用从 1 开始的编号。退出码 2 表示输入不全或不可信，3 表示收到的顺序不符，0 仅表示整份列表符合原图拍摄时间倒序。它不能证明是谁生成了列表，也不替代三方桌面操作。
+
+正确次序为 `14 05 18 09 13 04 17 08 12 03 16 07 20 11 02 15 06 19 10 01`。第 7 张应为 `picked-17#.jpg`，下一张为 `picked-08#.jpg`。回到第 7 张后检查首尾边界，不能混入 `unused` 照片。不要先在 Gallery 中重排。
+
+复查第 34 批已有记录可运行 `python3 -B tools/harbor_order.py replay "$LAB" 34 34a`。工具先核原组，再按屏幕采样颜色和列表位置分别还原导入与重排后的次序。三方实装导入结果为 `filename`，命令返回 3。只有执行 Gallery 内部排序后才是 `capture-descending`。I2-01 仍阻塞。
+
 ## 第 32 批实装联动
 
 同一隔离 Arch 系统实装三款程序。逐组复查输入包、可执行文件、包归属、登录与操作回执。目录、JPEG、PNG 的默认应用在安装前后一致。下列版本只用于列出的实测。对端测试包不随画廊分发。

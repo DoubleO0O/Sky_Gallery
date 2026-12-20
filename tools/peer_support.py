@@ -1,5 +1,4 @@
 """Private real-desktop fixture and observations for Gallery integration tests."""
-from datetime import datetime, timedelta
 import hashlib
 from io import BytesIO
 import json
@@ -15,6 +14,7 @@ from gi.repository import Atspi, GLib
 from PIL import Image
 
 from bench_support import private_seat
+from peer_fixture import input_fixture
 
 
 def require(condition, what):
@@ -59,30 +59,6 @@ def identify_clients(folder, phase):
                   ns=time.monotonic_ns())
     with (folder/("clients-"+phase+".json")).open("x") as file:
         json.dump(record, file, indent=2)
-
-
-def input_fixture(root):
-    """Filenames, directory order and capture dates are intentionally independent."""
-    paths, rows = [], []
-    for i in range(30):
-        folder = root/("东 堤" if i % 2 else "西 院")
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder/(("picked" if i < 20 else "unused")+f"-{i+1:02}#.jpg")
-        color = (35+53*i % 185, 30+107*i % 200, 40+71*i % 179)
-        image = Image.new("RGB", (720, 480), color)
-        exif = Image.Exif()
-        date = (datetime(2026, 1, 1)+timedelta(days=i*7 % 31)).strftime("%Y:%m:%d %H:%M:%S")
-        exif[34665] = {36867: date}
-        image.save(path, quality=97, exif=exif)
-        with Image.open(path) as decoded:
-            pixel = decoded.getpixel((360, 240))
-            require(decoded.getexif().get_ifd(34665)[36867] == date, "fixture date")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        rows.append(dict(index=i, sha256=digest, rgb=pixel, date=date, directory=i % 2))
-        paths.append(path)
-    require(all(max(abs(a-b) for a, b in zip(x["rgb"], y["rgb"])) > 10
-                for x in rows for y in rows if x is not y), "ambiguous colors")
-    return paths, rows
 
 
 def screenshot_pixel(x, y):
