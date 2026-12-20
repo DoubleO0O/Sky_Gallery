@@ -2,15 +2,15 @@
 
 ## 第 34 批升级与子卷验证
 
-本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 43 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。
+本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 44 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34h/plan.json" arch-34h --verify
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i/plan.json" arch-34i --verify
 ```
 
 第 34 批与第 33 批间的合成资料回退和重装、第 32 批升级七步、图形会话跨启动、三次安装中断重启、设备、低内存、大图和网络中断都已核过。KMS 采用复核工具 `329ef10` 的采集脚本，按顺序传入常规组 `34a2` 和独立外接介质组 `34b2`。首轮不含注销前进程记录的原件只作排查。重登后自动叠卡、拍摄时间顺序、跨应用标签与收藏、Sky Linux 的缺口见[联动矩阵](INTEGRATION.md)。
 
-独立复建和指南演练已完成。计划摘要为 `c9f1b83b67a88ec1802c2f92fabb6bfa9e4f7ebaee411d8f46c7536033ed5bfd`，其中 `exports` 固定了两份演练材料。两台机器共用的是经过独立校验的源码和交付输入。复建包、原包和浏览器的原始记录分开保留。回退仅用隔离样本。以下命令不执行安装。
+独立复建和指南演练已完成。44 组计划摘要为 `cae0e9e7332cc7374d67d8df657c1bcdb64c0ba6a3f291c569fa40a0be1cd0df`，其中 `exports` 固定了两份演练材料。两台机器共用的是经过独立校验的源码和交付输入。复建包、原包和浏览器的原始记录分开保留。回退仅用隔离样本。以下命令不执行安装。
 
 ```sh
 set -eu
@@ -22,7 +22,7 @@ python3 -B tools/record_rebuild.py "$LAB" 34 34a "$current" "$now"
 python3 -B tools/record_guide.py "$LAB" 34 34a "$current" "$now" "$prior" "$old"
 ```
 
-下一步以同一台符合要求的实装专机完成四项性能测量和连续八小时长稳。用本批源码内的驱动和专属用户资源组，先记录宿主与来宾状态。以下为复现流程，已有组名不得重用。
+四项性能测量按 Gallery、imv、万图目录、暂停枚举顺序完成。复核用 `python3 -B tools/record_performance.py "$LAB" 34 34a`。下一步是同一台实装专机连续八小时长稳。恢复时先核对原进程、启动标识、宿主采样、来宾日志及记录时间。不并行测量，不将中断前后的结果拼接。以下为复现流程，已有组名不得重用。
 
 第 33 批因 U6-20、U6-21 和 PKG-07 停止放行。第 33 批可识别新版目录身份，只能在隔离机上用新建的合成图库做整批升级、退回和重装对照。第 32 批单独用于验证旧图库升级。不要让它访问用新版建立的资料。请保留各轮的构建、签名、数据库和原图。不要用开发副本或手工修改数据库来补齐实装检查。
 

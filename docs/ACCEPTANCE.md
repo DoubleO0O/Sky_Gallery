@@ -1,10 +1,10 @@
 # Sky Gallery 逐项验收
 
-按 DEL-02 的构建 `bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c` 统计，共 424 项。通过 404，失败 0，阻塞 6，未测 14。
+按 DEL-02 的构建 `bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c` 统计，共 424 项。通过 411，失败 0，阻塞 6，未测 7。
 
 阻塞项包括 M1-08、I2-01、I2-10、I2-11、I3-07、PKG-11。
 
-未测项包括 M2-14、I2-02、I2-03、I2-04、PERF-01、PERF-02、PERF-03、PERF-04、PERF-05、PERF-06、PERF-07、PERF-08、DEL-05、DEL-06。
+未测项包括 M2-14、I2-02、I2-03、I2-04、PERF-08、DEL-05、DEL-06。
 
 下表保留历史记录，其他构建的通过项在上方统计中计为未测。通过仅适用于列明的提交、包摘要和环境。原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。
 
@@ -401,13 +401,13 @@
 | I4-05 | 可用服务真测，未来服务另列契约 | 离线后再继续 | 用户主动决定 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-34a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
 | I4-06 | 可用服务真测，未来服务另列契约 | 恢复网络多次 | 最多一次非打扰提醒 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-34a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
 | I4-07 | 可用服务真测，未来服务另列契约 | 检查首登所有权 | Gallery 不接管首登 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-34a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
-| PERF-01 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 记录渲染器和宿主负载 | 固定环境可复建 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 4 vCPU、8 GiB、NVMe SSD、1920×1080、Cairo 与 Pixman，宿主 CPU p50/p95 64/94% · bench-real-26a/host.csv | 通过 | 软件渲染，详见测试报告 |
-| PERF-02 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 30 次进程冷启记录原始数据 | 首幅正确可见 p95 ≤ 1500 ms，另记完整清晰 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 进程冷启 30 次 p50/p95 497.82/711.84 ms，完整清晰 p95 1069.08 ms · bench-real-26a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
-| PERF-03 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 区分文件冷缓存和热缓存 | 各报 p50、p95、CPU 与峰值内存 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 文件冷 15 次 p50/p95 514.95/757.02 ms，热 15 次 p50/p95 472.92/662.80 ms，各组核对 CPU 与峰值内存 · bench-real-26a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
-| PERF-04 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 至少 200 次翻图 | 预取命中 p95 ≤ 150 ms | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 共 240 次，预取命中 198 次 p50/p95 53.54/96.87 ms · bench-real-26a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
-| PERF-05 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 单列预取未命中 | 记录真实内容及完整清晰时间 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 未命中 21 次 p50/p95 228.70/352.75 ms，完整清晰 p95 994.71 ms · bench-real-26a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
-| PERF-06 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 万图目录指定一张 | 无需等待全扫描 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 万图目录首幅正确可见 672.36 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-26a/journey/events.json | 通过 | 软件渲染，详见测试报告 |
-| PERF-07 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 对照成熟查看器 | 同机同集同口径 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 同机同图 imv 首图 30 次 p50/p95 293.60/481.52 ms，翻图 240 次 p50/p95 182.45/281.87 ms，仅测首次正确可见 · bench-real-26a-imv/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
+| PERF-01 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 记录渲染器和宿主负载 | 固定环境可复建 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 4 vCPU、8 GiB、NVMe SSD、1920×1080、Cairo 与 Pixman，宿主 CPU p50/p95 13/34% · bench-real-34a/host.csv | 通过 | 软件渲染，详见测试报告 |
+| PERF-02 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 30 次进程冷启记录原始数据 | 首幅正确可见 p95 ≤ 1500 ms，另记完整清晰 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 进程冷启 30 次 p50/p95 362.65/572.25 ms，完整清晰 p95 923.41 ms · bench-real-34a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
+| PERF-03 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 区分文件冷缓存和热缓存 | 各报 p50、p95、CPU 与峰值内存 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 文件冷 15 次 p50/p95 368.81/973.59 ms，热 15 次 p50/p95 360.06/441.65 ms，各组核对 CPU 与峰值内存 · bench-real-34a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
+| PERF-04 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 至少 200 次翻图 | 预取命中 p95 ≤ 150 ms | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 共 240 次，预取命中 198 次 p50/p95 36.00/62.64 ms · bench-real-34a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
+| PERF-05 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 单列预取未命中 | 记录真实内容及完整清晰时间 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 未命中 21 次 p50/p95 141.02/161.48 ms，完整清晰 p95 417.50 ms · bench-real-34a-gallery/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
+| PERF-06 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 万图目录指定一张 | 无需等待全扫描 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 万图目录首幅正确可见 461.75 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-34a/journey/events.json | 通过 | 软件渲染，详见测试报告 |
+| PERF-07 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 对照成熟查看器 | 同机同集同口径 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 同机同图 imv 首图 30 次 p50/p95 185.39/226.77 ms，翻图 240 次 p50/p95 116.29/161.97 ms，仅测首次正确可见 · bench-real-34a-imv/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
 | PERF-08 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 连续 8 小时混合负载且至少一万次切换 | 每分钟记进程树内存、线程、句柄、缓存，无错图丢编辑崩溃或无界增长 | 252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415 | 单次连续 28803.49 秒，11520 次切换、97 轮混合操作，480 整分钟有采样，导出逐像素一致，空闲释放 · soak-full-25a/journey/report.json | 通过 | 已人工复核各时段稳定负载趋势及宿主日志，详见测试报告 |
 | PERF-09 | 独立 Arch Wayland，四张 9600 万像素样图 | 大图检查后保持空闲 | 保留当前画面，任务数和缓存字节数归零 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-34a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | PERF-10 | 独立 Arch Wayland，1920×1080，9600 万像素 JPEG、PNG、TIFF 和带方向的 JPEG | 逐张检查概览、原大细节、平移、并排与切换 | 受控降采样或分块，屏幕像素正确，过期结果不覆盖新图 | bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-34a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
