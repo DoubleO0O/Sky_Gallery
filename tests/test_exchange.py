@@ -1,11 +1,12 @@
+from concurrent.futures import Future
 import os
 from pathlib import Path
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from gallery import exchange
+from gallery import exchange, harbor_observer
 from gallery.engine import Frame, identity
 from gallery.model import View
 
@@ -110,3 +111,111 @@ class FileExchange(unittest.TestCase):
         view.revision += 1
         self.assertIsNone(watch.receive(view, 10, ident))
         self.assertNotEqual(watch.identifier(self.files[0]), exchange.FollowScope(view).identifier(self.files[0]))
+
+    def test_harbor_labels_are_matched_forward_without_interpreting_escape_text_as_a_path(self):
+        # Each right hand side is what the Harbor search row shows, not a URI.
+        names = [("picked\n.png", r"picked\n.png"), (r"picked\n.png", r"picked\\n.png"),
+                 (os.fsdecode(b"picked\xff.png"), r"picked\xFF.png"),
+                 (r"picked\xFF.png", r"picked\\xFF.png"), ("picked�.png", "picked�.png"),
+                 ("a\u202e\u200b\ufeff.png", r"a\u{202E}\u{200B}\u{FEFF}.png"),
+                 ("a\t\r\x01\x7f\x85.png", r"a\t\r\u{1}\u{7F}\u{85}.png"),
+                 ("👩‍💻.png", "👩‍💻.png")]
+        folders = [("dir\n", r"dir\n"), (r"dir\n", r"dir\\n"), (os.fsdecode(b"dir\xfe"), r"dir\xFE")]
+        paths, labels = [], []
+        for folder, shown in folders:
+            parent = self.root / folder
+            parent.mkdir()
+            for name, label in names:
+                path = parent / name
+                path.write_bytes(bytes([len(paths)]))
+                paths.append(path)
+                labels.append((str(self.root / shown), label))
+        view = exchange.prepare(paths).view()
+        scope = exchange.FollowScope(view)
+        self.assertEqual(len(scope.positions), len(paths))
+        for i, (parent, label) in enumerate(labels):
+            code = harbor_observer.selection_code(scope.salt, parent, label)
+            index = scope.receive(view, i+1, code)
+            self.assertEqual(index, i)
+            self.assertEqual(view.files[index].read_bytes(), bytes([i]))
+        # A selected name outside the explicit allowlist must not resolve to
+        # its literal escape twin inside it, even with no collision in the list.
+        literal = exchange.prepare([paths[1]]).view()
+        single = exchange.FollowScope(literal)
+        self.assertIsNone(single.receive(literal, 1, harbor_observer.selection_code(single.salt, *labels[0])))
+
+    def test_harbor_receipts_reject_noncanonical_labels_and_do_not_collapse_folders(self):
+        for parent, name in (("", "a"), ("//tmp", "a"), ("/a/../b", "file"), ("/tmp/.", "a"),
+                             ("/tmp/", "photo"), ("/tmp", ""), ("/tmp", "a/b"), ("/tmp", ".."),
+                             ("/tmp", "a\0b"), ("/tmp", "a\nb"), ("/tmp", "x"*2048)):
+            with self.subTest(parent=parent, name=name), self.assertRaises(ValueError):
+                harbor_observer.selection_code(b"x"*32, parent, name)
+        self.assertNotEqual(harbor_observer.selection_code(b"x"*32, "/a", "bc"),
+                            harbor_observer.selection_code(b"x"*32, "/ab", "c"))
+
+    def test_local_clipboard_preserves_escaped_linux_bytes_without_permitting_malformed_uris(self):
+        invalid = self.root / os.fsdecode(b"photo-\xff\xf0.png")
+        literal = self.root / r"photo-\xFF\xF0.png"
+        replacement = self.root / "photo-��.png"
+        paths = [invalid, literal, replacement]
+        for i, path in enumerate(paths):
+            path.write_bytes(bytes([i]))
+        uris = b"\r\n".join(p.as_uri().encode() for p in paths)
+        for copied in (True, False):
+            data = (b"copy\n" if copied else b"") + uris
+            parsed = exchange.parse_list(data, copied=copied, local_bytes=True)
+            self.assertEqual(exchange.prepare(parsed).files, paths)
+            self.assertEqual([p.read_bytes() for p in parsed], [b"\0", b"\1", b"\2"])
+        for bad in (b"%", b"%1", b"%FG", b"%2fescape", b"%00", b"%2e%2e/new", b"\xff", b"raw\nname"):
+            with self.subTest(bad=bad), self.assertRaises(exchange.ListError):
+                exchange.parse_list(uris + b"\nfile:///tmp/" + bad + b".png", local_bytes=True)
+
+    def test_follow_ignores_duplicate_entries_and_cancelled_preparation(self):
+        view = exchange.prepare(self.files).view()
+        view.files.append(view.files[0])
+        scope = exchange.FollowScope(view)
+        self.assertIsNone(scope.receive(view, 1, scope.identifier(view.files[0])))
+        self.assertEqual(scope.receive(view, 2, scope.identifier(view.files[1])), 1)
+        stop = threading.Event()
+        stop.set()
+        with self.assertRaises(exchange.ListError):
+            exchange.FollowScope(view, cancel=stop)
+
+    def test_only_an_unchanged_confirmed_tab_can_attach_the_observer(self):
+        from gallery.desktop import Desktop
+
+        self.enterContext(patch("gallery.desktop.GLib.idle_add", side_effect=lambda f, *args: f(*args)))
+        consent = self.enterContext(patch("gallery.desktop.confirm"))
+        for action in ("changed-before", "changed-after", "edited", "stop", "another-tab", "ready"):
+            with self.subTest(action=action):
+                view = exchange.prepare(self.files).view()
+                win = Mock(view=view, load_number=3, alive=True, saving=False)
+                win.editor.busy = False
+                result = Future()
+                win.app.io.submit.return_value = result
+                desktop = Desktop(win)
+                desktop.attach = Mock()
+                desktop.toggle_follow()
+                if action == "changed-before":
+                    view.revision += 1
+                consent.call_args.args[-1]()
+                if action == "changed-before":
+                    win.app.io.submit.assert_not_called()
+                    continue
+                win.app.io.submit.assert_called_once()
+                work, cancel, progress = win.app.io.submit.call_args.args
+                scope = work(cancel, progress)
+                if action == "stop":
+                    desktop.toggle_follow()
+                    self.assertTrue(cancel.is_set())
+                elif action == "changed-after":
+                    view.revision += 1
+                elif action == "another-tab":
+                    win.view = exchange.prepare(self.files).view()
+                elif action == "edited":
+                    view.edit(object())
+                result.set_result(scope)
+                if action == "ready":
+                    desktop.attach.assert_called_once_with(view, scope)
+                else:
+                    desktop.attach.assert_not_called()

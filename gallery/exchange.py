@@ -1,15 +1,15 @@
 """Bounded local file selections, independent of the desktop transport."""
 from dataclasses import dataclass, replace
-import hashlib
 import os
 from pathlib import Path
 import re
 import stat
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote_to_bytes, urlsplit
 
 from .catalog_scan import taken_at, version
 from .engine import DecodeError, decode
 from .formats import identify, matches
+from .harbor_observer import harbor_label, selection_code
 from .model import View
 from .raster import browse_options
 
@@ -29,7 +29,7 @@ def checked(path):
     return path
 
 
-def parse_list(data, *, copied=False):
+def parse_list(data, *, copied=False, local_bytes=False):
     if not 0 < len(data) <= MAX_BYTES:
         raise ListError("文件列表为空或超过 4 MiB")
     try:
@@ -46,7 +46,10 @@ def parse_list(data, *, copied=False):
             ref = urlsplit(uri)
             if ref.netloc not in ("", "localhost") or not ref.path.startswith("/") or ref.path.startswith("//"):
                 raise ListError("请先将远程目录挂载到本机")
-            paths.append(checked(Path(unquote(ref.path, errors="strict"))))
+            # Keep the URI stream itself strictly UTF-8. The Linux clipboard
+            # may percent-encode bytes that do not form Unicode filenames.
+            raw = unquote_to_bytes(ref.path)
+            paths.append(checked(Path(os.fsdecode(raw) if local_bytes else raw.decode("utf-8"))))
     except (ValueError, UnicodeError):
         raise ListError("无法识别文件列表的编码") from None
     if not paths:
@@ -129,16 +132,24 @@ def by_capture(selection, enabled, cancel, progress=None):
 
 class FollowScope:
     """A short-lived, tab-local allowlist. Drop stale or out-of-range receipts."""
-    def __init__(self, view):
+    def __init__(self, view, *, cancel=None):
         if not view.session or not view.files or len(view.files) > MAX_FILES:
             raise ListError("请先粘贴或拖入文件管理器的图片列表")
         self.session, self.revision = view.session, view.revision
         self.salt = os.urandom(32)
-        self.positions = {self.identifier(path): i for i, path in enumerate(view.files) if path in view.stamps}
+        self.positions = {}
+        for i, path in enumerate(view.files):
+            if cancel and cancel.is_set():
+                raise ListError("已取消跟随")
+            if path not in view.stamps:
+                continue
+            code = self.identifier(path)
+            # Never let a later row win if two entries share a receipt.
+            self.positions[code] = None if code in self.positions else i
         self.serial = 0
 
     def identifier(self, path):
-        return hashlib.blake2s(os.fsencode(path), key=self.salt).hexdigest()
+        return selection_code(self.salt, harbor_label(path.parent), harbor_label(path.name))
 
     def receive(self, view, serial, identifier):
         if (not view or self.session != view.session or self.revision != view.revision

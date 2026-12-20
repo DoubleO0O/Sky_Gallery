@@ -6,6 +6,7 @@ listen to keystrokes, change the selection, or forward filenames to the viewer.
 import hashlib
 import os
 from pathlib import Path
+import re
 import select
 import stat
 import sys
@@ -14,6 +15,31 @@ import sys
 HARBOR = "io.github.DoubleO0O.SkyHarbor"
 EVENT = "object:state-changed:selected"
 DBUS = "org.freedesktop.DBus"
+
+# Harbor search rows use human-readable labels, including for their parent
+# directory. Only project known file names into that representation. Never
+# parse an accessible label as a path or try the unescaped path as a fallback.
+_HIDDEN = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
+_DISPLAY = {i: f"\\u{{{i:X}}}" for i in (*range(32), *range(127, 160), 0x61c, 0x200b, 0x200e,
+                                           0x200f, *range(0x2028, 0x202f), *range(0x2066, 0x206a), 0xfeff)}
+_DISPLAY.update({9: r"\t", 10: r"\n", 13: r"\r", 92: r"\\"})
+_DISPLAY.update({0xdc00+i: f"\\x{i:02X}" for i in range(128, 256)})
+
+
+def harbor_label(value):
+    return os.fsdecode(value).translate(_DISPLAY)
+
+
+def selection_code(salt, parent, name):
+    # The longest per-byte expansion is a six-character escape for an ASCII
+    # control. Bound both incoming labels before constructing the receipt.
+    if (not isinstance(name, str) or not isinstance(parent, str)
+            or not name or name in (".", "..") or "/" in name or not parent.startswith("/")
+            or len(name) > 255*6 or len(parent) > 4095*6
+            or _HIDDEN.search(name) or _HIDDEN.search(parent)
+            or (parent != "/" and any(p in ("", ".", "..") for p in parent.split("/")[1:]))):
+        raise ValueError("invalid search row")
+    return hashlib.blake2s(parent.encode("utf-8")+b"\0"+name.encode("utf-8"), key=salt).hexdigest()
 
 
 def ensure(ok):
@@ -87,11 +113,11 @@ def observe():
             if len(labels) != 2:
                 return
             name, parent = labels
-            if (not name or name in (".", "..") or "/" in name or not parent.startswith("/")
-                    or ".." in Path(parent).parts or len(os.fsencode(parent))+len(os.fsencode(name)) > 4094):
+            try:
+                code = selection_code(salt, parent, name)
+            except ValueError:
                 return
             serial += 1
-            code = hashlib.blake2s(os.fsencode(Path(parent)/name), key=salt).hexdigest()
             print(serial, code, flush=True)
         except (OSError, ValueError, AttributeError, GLib.Error):
             loop.quit()

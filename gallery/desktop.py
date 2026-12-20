@@ -1,4 +1,5 @@
 """User-initiated file manager actions. No background clipboard access."""
+from dataclasses import replace
 from pathlib import Path
 import threading
 
@@ -13,12 +14,14 @@ class Desktop:
         self.transfer = None
         self.timeout = 0
         self.observer = None
+        self.preparing_follow = False
         self.watchdog = 0
         self.following = None
         self.indicator = None
         self.watch = None
 
     def reset(self):
+        self.preparing_follow = False
         if self.cancel:
             self.cancel.set()
             self.cancel = None
@@ -44,8 +47,9 @@ class Desktop:
             from .selection_watch import SelectionWatch
             self.watch = SelectionWatch(self.win, view)
 
-    def work(self, task, done):
+    def work(self, task, done, *, preparing_follow=False):
         self.reset()
+        self.preparing_follow = preparing_follow
         win = self.win
         origin, request = win.view, win.load_number
         self.cancel = cancel = threading.Event()
@@ -60,6 +64,7 @@ class Desktop:
             if cancel.is_set() or not win.alive or self.cancel is not cancel:
                 return
             self.cancel = None
+            self.preparing_follow = False
             if win.view is not origin or request != win.load_number:
                 return
             try:
@@ -124,7 +129,7 @@ class Desktop:
                 if not win.alive or request != win.load_number:
                     return
                 self.import_files(lambda: exchange.parse_list(
-                    data, copied=mime == "x-special/gnome-copied-files"))
+                    data, copied=mime == "x-special/gnome-copied-files", local_bytes=True))
             stream.read_bytes_async(65536, GLib.PRIORITY_DEFAULT, pending, chunk)
 
         self.timeout = GLib.timeout_add_seconds(8, expired)
@@ -231,7 +236,7 @@ class Desktop:
         self.work(verify, send)
 
     def toggle_follow(self):
-        if self.observer:
+        if self.observer or self.preparing_follow:
             self.stop("已停止跟随")
             return
         win, view = self.win, self.win.view
@@ -242,9 +247,26 @@ class Desktop:
             win.notify_user("请先处理当前编辑")
             return
 
+        revision, session, number = view.revision, view.session, win.load_number
+
+        def live():
+            return (win.alive and win.view is view and win.load_number == number
+                    and view.session == session and view.revision == revision
+                    and not view.edits and not win.saving and not win.editor.busy)
+
+        def attach_if_current(scope):
+            if live():
+                self.attach(view, scope)
+
         def start():
-            if win.alive and win.view is view:
-                self.start(view)
+            if not live():
+                return
+            # Copy the selection while GTK owns it. Encoding and hashing up
+            # to 20,000 search labels belongs on the I/O worker.
+            snapshot = replace(view, files=list(view.files), stamps=dict(view.stamps))
+            win.notify_user("正在核对跟随列表 · Esc 取消")
+            self.work(lambda cancel, _: exchange.FollowScope(snapshot, cancel=cancel),
+                      attach_if_current, preparing_follow=True)
 
         confirm(win, "跟随 Sky Harbor 的选择？",
                 "本次只读取当前登录会话中 Harbor 选中行的文件名和原目录。"
@@ -252,11 +274,11 @@ class Desktop:
                 "请在 Harbor 的搜索结果列表中使用方向键。切换标签、退出或点击停止会结束跟随。",
                 "开始跟随", start)
 
-    def start(self, view):
+    def attach(self, view, scope):
         win = self.win
         self.stop()
         self.reset()
-        self.following = scope = exchange.FollowScope(view)
+        self.following = scope
         flags = Gio.SubprocessFlags
         try:
             self.observer = child = Gio.Subprocess.new(
@@ -315,6 +337,8 @@ class Desktop:
         pipe.read_line_async(GLib.PRIORITY_DEFAULT, None, received)
 
     def stop(self, reason=None):
+        if self.preparing_follow:
+            self.reset()
         self.following = None
         if self.watchdog:
             GLib.source_remove(self.watchdog)
