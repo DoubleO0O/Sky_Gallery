@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -IB
 """Polkit entry. Trust only the system package database, never a path from the GUI."""
 import base64
+from contextlib import nullcontext
 import fcntl
 import hashlib
 import os
@@ -10,7 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, "/usr/lib/sky-gallery")
-from gallery.transactions import Failure, command_error, require_module, require_space, resolve
+from gallery.transactions import Failure, command_error, require_module, require_space, resolve, system_input
 
 
 def run_pacman(options):
@@ -21,15 +22,17 @@ def run_pacman(options):
         raise command_error(p)
 
 
-def install(plan, directory, src):
+def install(plan, directory, src, *, use_cache):
     require_space(((directory, plan.staging, "M-SPACE"), ("/usr", plan.installed, "M-SPACE")))
     for package in plan.packages:
         path = directory / package.filename
         remaining = package.size
         digest = hashlib.sha256()
-        with path.open("xb") as f:
+        # No filename, path or per-package instruction is accepted from the GUI.
+        source = system_input(package) if use_cache and package.system_cache else nullcontext(src)
+        with source as stream, path.open("xb") as f:
             while remaining:
-                chunk = src.read(min(131072, remaining))
+                chunk = stream.read(min(131072, remaining))
                 if not chunk:
                     raise Failure("M-TRUNCATED")
                 remaining -= len(chunk)
@@ -68,23 +71,23 @@ def main():
         except BlockingIOError:
             raise Failure("M-LOCK") from None
         plan = resolve(key, action)
-        if sys.stdin.buffer.readline(70) != ("SG2 " + plan.fingerprint + "\n").encode():
-            raise Failure("M-CHANGED")
+        use_cache = plan.use_system_cache(sys.stdin.buffer.readline(70))
         if action == "remove":
             print("SG-COMMIT", flush=True)
             run_pacman(["-R", "--", module.package])
         else:
             print("SG-VERIFY", flush=True)
             with tempfile.TemporaryDirectory(dir="/var/cache/pacman", prefix="sky-gallery-") as directory:
-                install(plan, Path(directory), sys.stdin.buffer)
+                install(plan, Path(directory), sys.stdin.buffer, use_cache=use_cache)
     print("OK")
 
 
-try:
-    main()
-except Failure as error:
-    print(error.code)
-    sys.exit(1)
-except Exception:
-    print("M-UNKNOWN")
-    sys.exit(1)
+if __name__ == "__main__":
+    try:
+        main()
+    except Failure as error:
+        print(error.code)
+        sys.exit(1)
+    except Exception:
+        print("M-UNKNOWN")
+        sys.exit(1)

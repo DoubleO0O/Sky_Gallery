@@ -1,5 +1,5 @@
 """Unprivileged module planning and resumable retrieval. Pacman owns installation."""
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 import errno
 import fcntl
@@ -183,6 +183,23 @@ class Plan:
         values = [(p.name, p.version, p.sha256) for p in self.packages]
         return hashlib.sha256(json.dumps([self.key, self.action, self.previous, values]).encode()).hexdigest()
 
+    @property
+    def request(self):
+        # An SG2 sender streams every package. SG3 omits only entries that
+        # both processes independently resolved to the system cache.
+        cached = bytes(p.system_cache for p in self.packages)
+        if any(cached):
+            digest = hashlib.sha256(self.fingerprint.encode("ascii")+cached).hexdigest()
+            return f"SG3 {digest}\n".encode("ascii")
+        return f"SG2 {self.fingerprint}\n".encode("ascii")
+
+    def use_system_cache(self, request):
+        if request == f"SG2 {self.fingerprint}\n".encode("ascii"):
+            return False
+        if request != self.request:
+            raise Failure("M-CHANGED")
+        return True
+
 
 def require_module(key, action):
     if key not in MODULES or action not in ("install", "remove"):
@@ -355,32 +372,35 @@ def cache_file(path, *, create=False, system=False, dir_fd=None):
         raise
 
 
-def cached_copy(package, directory):
+@contextmanager
+def system_input(package):
+    """Only the authorized helper reads the path derived from its own pacman plan."""
     if not package.system_cache:
-        try:
-            with user_files.directory(directory, private=True) as fd:
-                area = download_cache.Area(directory, fd)
-                return download_cache.Transfer(area, package.sha256).cached(package.size)
-        except user_files.UnsafeEntry:
-            raise Failure("M-CACHE-ENTRY") from None
+        raise Failure("M-CHANGED")
     try:
-        with cache_file(directory/package.filename, system=True) as stream:
-            return (os.fstat(stream.fileno()).st_size == package.size
-                    and hashlib.file_digest(stream, "sha256").hexdigest() == package.sha256)
+        source = cache_file(Path("/var/cache/pacman/pkg")/package.filename, system=True)
     except FileNotFoundError:
-        return False
+        raise Failure("M-CHANGED") from None
+    except PermissionError:
+        raise Failure("M-CACHE-ENTRY") from None
+    with source:
+        if os.fstat(source.fileno()).st_size != package.size:
+            raise Failure("M-HASH")
+        yield source
+
+
+def cached_copy(package, directory):
+    try:
+        with user_files.directory(directory, private=True) as fd:
+            area = download_cache.Area(directory, fd)
+            return download_cache.Transfer(area, package.sha256).cached(package.size)
+    except user_files.UnsafeEntry:
+        raise Failure("M-CACHE-ENTRY") from None
 
 
 def retrieve(package, directory, control, report, *, timeout=15, allow_network=True, area=None):
     """Only resume using a strong validator. A changed object starts at zero."""
     control.check()
-    if package.system_cache:
-        cached = Path("/var/cache/pacman/pkg") / package.filename
-        control.check()
-        report("校验中", package.size, 0)
-        if not cached_copy(package, cached.parent):
-            raise Failure("M-HASH")
-        return cached
     validate_url(package.url)
     try:
         if area is None:
@@ -505,7 +525,7 @@ class PackageInput:
     """Keep verified bytes open across the authorization prompt."""
     def __init__(self, package, path, handles):
         self.path = path
-        self.stream = handles.enter_context(cache_file(path, system=package.system_cache))
+        self.stream = handles.enter_context(cache_file(path))
         self.info = os.fstat(self.stream.fileno())
         if (self.info.st_size != package.size
                 or hashlib.file_digest(self.stream, "sha256").hexdigest() != package.sha256):
@@ -550,6 +570,8 @@ def _transaction(plan, control, report, helper, directory, folder):
         pass_files = []
         done = 0
         for package in plan.packages:
+            if package.system_cache:
+                continue
             network = plan.network(package)
             path = retrieve(package, directory, control,
                             lambda stage, n, rate: report(stage, done+(n if network else 0), rate),
@@ -599,7 +621,7 @@ def exchange(proc, plan, files, report, area):
 
     try:
         # An older helper rejects the versioned request before touching pacman.
-        proc.stdin.write(("SG2 "+plan.fingerprint+"\n").encode("ascii"))
+        proc.stdin.write(plan.request)
         proc.stdin.flush()
         if plan.action == "install":
             verified = read()
