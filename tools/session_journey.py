@@ -73,18 +73,27 @@ class Sessions(DesktopTest):
         r = node["rect"]
         return match(screenshot_pixel(r["x"]+r["width"]//2, r["y"]+r["height"]//2), self.rows[index]["rgb"])
 
+    def handoff_frame(self, start, index):
+        request = wait(lambda: self.event("request", start, index=index, count=2), "byte handoff request")
+        wait(lambda: self.event("paint", request["ns"], index=index, count=2, number=request["number"]),
+             "byte handoff paint")
+
     def byte_transfer(self, primary):
         with TemporaryDirectory(prefix="gallery-handoff-") as temporary:
             raw = Path(temporary)/os.fsdecode(b"02-\xff.jpg")
             literal = Path(temporary)/r"02-\xff.jpg"
             raw.write_bytes(self.paths[2].read_bytes())
             literal.write_bytes(self.paths[5].read_bytes())
+            start = time.monotonic_ns()
             second = self.start("byte-gallery", [self.viewer, "--", raw, literal])
             require(second.wait(timeout=10) == 0, "byte argument invocation")
+            self.handoff_frame(start, 0)
             wait(lambda: self.picture(primary, 2, r"02-\xff.jpg"), "byte filename")
             require(len(surfaces()) == 1 and surface(primary)["focused"], "handoff replaced viewer")
             self.capture("05-byte")
+            start = time.monotonic_ns()
             self.seat.key("Right")
+            self.handoff_frame(start, 1)
             wait(lambda: self.picture(primary, 5, r"02-\\xff.jpg"), "literal backslash")
             self.capture("06-literal")
             self.record("byte-open", reused=True, names=[os.fsencode(p.name).hex() for p in (raw, literal)],

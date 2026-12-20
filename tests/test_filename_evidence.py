@@ -71,7 +71,8 @@ class NameEvidence(unittest.TestCase):
 
     def test_authorized_handoff_order_and_foreign_rejection_are_both_required(self):
         rows = [{"sha256": sha256(bytes([i])).hexdigest()} for i in range(6)]
-        trace = [dict(event="request", index=i, count=2, ns=(30, 50)[i]) for i in (0, 1)]
+        trace = [dict(event=event, number=i+4, index=i, count=2, ns=30+20*i+offset)
+                 for i in (0, 1) for event, offset in (("request", 0), ("paint", 5))]
         ui = {"foreign-direct": dict(byte_rejected=True), "local-reveal": dict(ns=20),
               "05-byte": dict(ns=40), "06-literal": dict(ns=60),
               "byte-open": dict(reused=True, hashes=[rows[i]["sha256"] for i in (2, 5)],
@@ -84,6 +85,12 @@ class NameEvidence(unittest.TestCase):
             invalid[name].update(action)
             with self.subTest(name=name), self.assertRaises(ValueError):
                 byte_handoff(invalid, trace, rows)
-        for bad in (trace[:1], trace[::-1], trace+[trace[-1]], [trace[0], trace[1] | dict(count=3)]):
+        for bad in (trace[:1], trace[::-1], trace+[trace[-2]], trace[::2], trace[:-1]):
             with self.assertRaises(ValueError):
+                byte_handoff(ui, bad, rows)
+        for pos, changes in ((0, dict(index=False)), (1, dict(number=5)), (2, dict(number=4)),
+                             (2, dict(count=3)), (3, dict(index=0)), (3, dict(ns=61))):
+            bad = deepcopy(trace)
+            bad[pos].update(changes)
+            with self.subTest(pos=pos, changes=changes), self.assertRaises(ValueError):
                 byte_handoff(ui, bad, rows)

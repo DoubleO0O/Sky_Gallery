@@ -127,11 +127,18 @@ def byte_handoff(ui, trace, rows):
     require(ui["foreign-direct"].get("byte_rejected") is True and record["reused"] is True
             and record["names"] == [b"02-\xff.jpg".hex(), b"02-\\xff.jpg".hex()]
             and record["hashes"] == [rows[i]["sha256"] for i in (2, 5)], "unverified byte handoff")
-    steps = [(e["index"], e["count"], e["ns"]) for e in trace
-             if e["event"] == "request" and e["ns"] > ui["local-reveal"]["ns"]]
-    require(len(steps) == 2 and [s[:2] for s in steps] == [(0, 2), (1, 2)]
-            and steps[0][2] < ui["05-byte"]["ns"] < steps[1][2] < ui["06-literal"]["ns"] < record["ns"],
-            "wrong byte request order")
+    steps = [e for e in trace if e["event"] in ("request", "paint") and e["ns"] > ui["local-reveal"]["ns"]]
+    requests = [e for e in steps if e["event"] == "request"]
+    require(len(requests) == 2 and all(type(e.get(k)) is int for e in steps
+                                        for k in ("number", "index", "count", "ns"))
+            and 0 < requests[0]["number"] < requests[1]["number"]
+            and requests[0]["ns"] < ui["05-byte"]["ns"] < requests[1]["ns"]
+            < ui["06-literal"]["ns"] < record["ns"], "wrong byte request order")
+    for index, name in enumerate(("05-byte", "06-literal")):
+        request = requests[index]
+        paints = [e for e in steps if e["event"] == "paint" and request["ns"] < e["ns"] < ui[name]["ns"]]
+        require(paints and all((e["index"], e["count"], e["number"]) == (index, 2, request["number"])
+                               for e in [request, *paints]), "missing or stale byte handoff frame")
 
 
 def logins(root, folder, stamp):
