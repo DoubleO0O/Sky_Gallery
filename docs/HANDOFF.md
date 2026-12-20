@@ -5,15 +5,15 @@
 本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 44 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i/plan.json" arch-34i --verify
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i2/plan.json" arch-34i2 --verify
 ```
 
-要在本机按验收编号查原始记录，可在与计划对应的审核提交中执行下列命令。先从已核对的记录取得计划摘要。工具复读原始记录、比对分组结果与本批台账，再在实验目录生成 `index-arch-34i.html`。同名文件已有时只执行第二条复验命令。台账或核验工具更新后，旧索引请用原审核提交复验。
+要在本机按验收编号查原始记录，可在与计划对应的审核提交中执行下列命令。先从已核对的记录取得计划摘要。工具复读原始记录、比对分组结果与本批台账，再在实验目录生成 `index-arch-34i2.html`。同名文件已有时只执行第二条复验命令。台账或核验工具更新后，旧索引请用原审核提交复验。
 
 ```sh
-pin=cae0e9e7332cc7374d67d8df657c1bcdb64c0ba6a3f291c569fa40a0be1cd0df
-python3 -B tools/evidence_index.py "$LAB" arch-34i "$pin"
-python3 -B tools/evidence_index.py "$LAB" arch-34i "$pin" --verify
+pin=6ba31c576a52fbdc02f7182d1fd20a13f8c601a9fb35a05571a7140c115264b0
+python3 -B tools/evidence_index.py "$LAB" arch-34i2 "$pin"
+python3 -B tools/evidence_index.py "$LAB" arch-34i2 "$pin" --verify
 ```
 
 索引保留跨组检查的两份记录，列出各次重启和迁移的回执，并核对格式矩阵的 JSON 键。点击链接只打开主要记录，相关画面和其他输入仍按原层次留在实验目录。索引与原始材料仅供本机复核，不要加入交付包或公开仓库。DEL-05、DEL-06 须另外审阅。
@@ -22,19 +22,19 @@ python3 -B tools/evidence_index.py "$LAB" arch-34i "$pin" --verify
 
 第 34 批与第 33 批间的合成资料回退和重装、第 32 批升级七步、图形会话跨启动、三次安装中断重启、设备、低内存、大图和网络中断都已核过。KMS 采用复核工具 `329ef10` 的采集脚本，按顺序传入常规组 `34a2` 和独立外接介质组 `34b2`。首轮不含注销前进程记录的原件只作排查。重登后自动叠卡、拍摄时间顺序、跨应用标签与收藏、Sky Linux 的缺口见[联动矩阵](INTEGRATION.md)。
 
-独立复建和指南演练已完成。44 组计划摘要为 `cae0e9e7332cc7374d67d8df657c1bcdb64c0ba6a3f291c569fa40a0be1cd0df`，其中 `exports` 固定了两份演练材料。两台机器共用的是经过独立校验的源码和交付输入。复建包、原包和浏览器的原始记录分开保留。回退仅用隔离样本。以下命令不执行安装。
+独立复建和指南演练已完成。44 组计划摘要为 `6ba31c576a52fbdc02f7182d1fd20a13f8c601a9fb35a05571a7140c115264b0`，其中 `exports` 固定了两份演练材料。两台机器共用的是经过独立校验的源码和交付输入。复建包、原包和浏览器的原始记录分开保留。回退仅用隔离样本。以下命令不执行安装。
 
 ```sh
 set -eu
-current="$LAB/evidence/candidate-review-34a"
+current="$LAB/evidence/candidate-review-34c"
 prior="$LAB/evidence/candidate-review-33a"
-now=021c99a073b2ffc16b5d57854fa828f8bab97678f5e910a90289d36bcaacd95d
+now=c564184c154dd6c2647e767d5c810d47e9f043be42553cd397c3fab5f9511a70
 old=87ede8cb0bc61bd74d4918551b10f03b626ed28be9782e68efeadc899ff93311
-python3 -B tools/record_rebuild.py "$LAB" 34 34a "$current" "$now"
-python3 -B tools/record_guide.py "$LAB" 34 34a "$current" "$now" "$prior" "$old"
+python3 -B tools/record_rebuild.py "$LAB" 34 34c "$current" "$now"
+python3 -B tools/record_guide.py "$LAB" 34 34c "$current" "$now" "$prior" "$old"
 ```
 
-四项性能测量按 Gallery、imv、万图目录、暂停枚举顺序完成。复核用 `python3 -B tools/record_performance.py "$LAB" 34 34a`。下一步是同一台实装专机连续八小时长稳。恢复时先核对原进程、启动标识、宿主采样、来宾日志及记录时间。不并行测量，不将中断前后的结果拼接。以下为复现流程，已有组名不得重用。
+四项性能测量按 Gallery、imv、万图目录、暂停枚举顺序完成。复核用 `python3 -B tools/record_performance.py "$LAB" 34 34a`。上次宿主采样因开发盘余量不足而中断，`soak-full-34a-r2` 已排除。确认资源充足后，在同一台实装专机以新组名从头运行八小时。恢复时先核对原进程、启动标识、宿主采样、来宾日志及记录时间。不并行测量，不将中断前后的结果拼接。以下为复现流程，已有组名不得重用。
 
 宿主的 `host.json` 记录专机代号 `seat`、本次启动标签 `tag`、进程号、启动时间及 `probe: false`。试采数据单列。基准和长稳在同次开机时，核对上述启动信息和来宾内存完全一致。如果中途曾正常重启，两边必须有相同的专机代号。宿主样本要覆盖实际任务起止，等驱动正常结束并取得之后的样本再停止采集。
 
