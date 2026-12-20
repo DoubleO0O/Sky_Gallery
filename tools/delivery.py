@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, STATUS, current_cases, read_results, render
 from delivery_inputs import git, markdown, verify_source_set
 from offline_guide import create, integrity
-from payloads import manifest, require, verify
-from record_modules import digest
+from payloads import approved_bytes, manifest, require, verify
+from record_modules import decode, digest
 
 DOCS = {f"docs/{name}.md" for name in ("ACCEPTANCE", "DEPENDENCIES", "DEPENDENCY_LOCK", "GUIDE",
                                       "HANDOFF", "INTEGRATION", "TEST_REPORT")} | {"docs/results.json"}
@@ -235,6 +235,39 @@ def encoded(data):
     return (json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True)+"\n").encode()
 
 
+def manual_review(status):
+    """Report the two human decisions separately. Never infer sign-off from a replay."""
+    manual = {k: status["rows"][k][0] for k in ("DEL-05", "DEL-06")}
+    require(manual["DEL-06"] != "通过" or status["counts"]["通过"] == len(CASES),
+            "ledger claims final sign-off with outstanding cases")
+    return manual
+
+
+def compare_evidence(ledger, observed, candidate):
+    """Historic runs may stay in the guide, but must never become current evidence."""
+    manual = manual_review(current_cases(ledger, candidate))
+    current = {key: row for key, row in ledger.items() if row[0] == candidate and key not in manual}
+    changed = sorted(k for k in current.keys() | observed.keys() if current.get(k) != observed.get(k))
+    require(not changed, "ledger differs from independent replay: "+", ".join(changed))
+    return manual
+
+
+def replay_evidence(root, tag, pin, data):
+    """Re-read the named private evidence. Keep the plan and raw files outside the ZIP."""
+    import qualification
+
+    directory = qualification.review_path(root, tag)
+    plan = decode(approved_bytes(directory/"plan.json", pin, 65536))
+    qualification.config(plan)
+    require(plan["proof"] == sha256(data["BUILD.json"]).hexdigest(), "different export build")
+    build, groups, rows = qualification.evaluate(root, plan)
+    report = qualification.verify_review(root, tag, plan, build, groups, rows)
+    require(report["plan_sha256"] == pin and build == decode(data["BUILD.json"]), "different review inputs")
+    manual = compare_evidence(read_results(data["docs/results.json"]), rows, build["candidate"])
+    return dict(plan_sha256=pin, summary_sha256=sha256(qualification.encoded(report)).hexdigest(),
+                groups=len(groups), rows=len(rows), manual=manual)
+
+
 def collect(folder, proof, expected, revision):
     raw = fixed_file(proof)
     require(sha256(raw).hexdigest() == expected, "untrusted build manifest")
@@ -249,6 +282,7 @@ def collect(folder, proof, expected, revision):
     ref = " / ".join((build["source"][:10], build["version"], *sums))
     require(ref == build["candidate"], "different ledger key")
     status = current_cases(results, ref)
+    manual_review(status)
     require(status["rows"]["DEL-02"][0] == "通过", "dependency ledger belongs to a different build")
     status.update(review=revision, source=build["source"], version=build["version"])
     data.update(docs)
@@ -288,11 +322,17 @@ def main():
     p.add_argument("revision", help="full reviewed Git commit used for verification sources")
     p.add_argument("out", type=Path, help="new private directory outside this repository")
     p.add_argument("--verify", action="store_true", help="compare existing folder and ZIP without writing")
+    p.add_argument("--evidence", nargs=3, metavar=("LAB", "TAG", "PLAN_SHA256"),
+                   help="replay a pinned private qualification and match all current rows except manual sign-off")
     args = p.parse_args()
     root = args.out.resolve()
     require(args.out.name and not args.out.is_symlink() and not root.is_relative_to(ROOT)
             and not root.is_relative_to(args.folder.resolve()), "use a separate delivery location")
     data, epoch, status = collect(args.folder, args.proof, args.expected, args.revision)
+    checks = {}
+    if args.evidence:
+        lab, tag, pin = args.evidence
+        checks["evidence"] = replay_evidence(Path(lab).resolve(strict=True), tag, pin, data)
     bundle = root.with_name(root.name+".zip")
     if not args.verify:
         if root.exists() or bundle.exists() or bundle.is_symlink():
@@ -302,7 +342,7 @@ def main():
     inventory_directory(root, data)
     check_archive(bundle, data)
     print(json.dumps(dict(approved=False, counts=status["counts"], files=len(data),
-                          manifest=digest(root/"SHA256SUMS"), zip=digest(bundle)), ensure_ascii=False))
+                          manifest=digest(root/"SHA256SUMS"), zip=digest(bundle), **checks), ensure_ascii=False))
 
 
 if __name__ == "__main__":

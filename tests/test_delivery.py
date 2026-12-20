@@ -1,5 +1,6 @@
 """Candidate exports must not inherit historical passes or carry private material."""
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -9,11 +10,77 @@ import zipfile
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     from acceptance import CASES
+    import delivery
+    import qualification
     from delivery import (archive, case_page, check_archive, check_links, current_cases, digest_set, inventory_directory,
                           source_member, write_files)
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_replay_compares_every_current_row_including_notes_and_blocks(self):
+        observed = {"I3-07": ["this", "two windows", "阻塞", "manual stack"],
+                    "M4-15": ["this", "one transaction", "通过", "rebooted"]}
+        history = observed | {"PERF-01": ["older", "old run", "通过", "old"]}
+        delivery.compare_evidence(history, observed, "this")
+        for edit in ({"I3-07": ["this", "two windows", "通过", "manual stack"]},
+                     {"M4-15": ["this", "different event", "通过", "rebooted"]},
+                     {"M4-15": ["this", "one transaction", "通过", "different note"]},
+                     {"M4-15": ["older", "one transaction", "通过", "rebooted"]},
+                     {"PERF-01": ["this", "old run", "通过", "old"]},
+                     {"DEL-06": ["this", "approved", "通过", "untested"]}):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, "ledger"):
+                delivery.compare_evidence(history | edit, observed, "this")
+        with self.assertRaisesRegex(ValueError, "ledger"):
+            delivery.compare_evidence({"M4-15": observed["M4-15"]}, observed, "this")
+
+    def test_manual_reviews_cannot_substitute_for_incomplete_measurements(self):
+        row = ["this", "review", "通过", "checked"]
+        manual = {"DEL-05": row, "DEL-06": row}
+        observed = {key: row for key in CASES if key not in manual}
+        ledger = observed | manual
+        self.assertEqual(delivery.compare_evidence(ledger, observed, "this"),
+                         {"DEL-05": "通过", "DEL-06": "通过"})
+        self.assertEqual(delivery.compare_evidence({"DEL-05": row}, {}, "this"),
+                         {"DEL-05": "通过", "DEL-06": "未测"})
+        for key in ("DEL-05", "PERF-08"):
+            for state in ("失败", "阻塞", "未测"):
+                with self.subTest(key=key, state=state), self.assertRaisesRegex(ValueError, "sign-off"):
+                    delivery.compare_evidence(ledger | {key: ["this", "pending", state, "retry"]},
+                                              observed, "this")
+        with self.assertRaisesRegex(ValueError, "ledger"):
+            delivery.compare_evidence(ledger, observed | manual, "this")
+
+    def test_private_replay_is_pinned_and_never_exports_the_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/"evidence").mkdir()
+            build = dict(candidate="this", source="1"*40, version="0.1.0-32", packages={})
+            proof = qualification.encoded(build)
+            plan = dict(schema=1, build="32", source=build["source"], proof=sha256(proof).hexdigest(),
+                        inputs="32a", repositories="private-snapshot", runs={}, inspected={}, sky_linux="unknown")
+            observed = {"DEL-02": ["this", "manifest", "通过", "verified"]}
+            reviewed = qualification.save_review(root, "one", plan, build, {}, observed)
+            data = {"BUILD.json": proof, "docs/results.json": qualification.encoded(observed)}
+            args = (root, "one", reviewed["plan_sha256"], data)
+            with patch.object(qualification, "evaluate", return_value=(build, {}, observed)) as replay:
+                result = delivery.replay_evidence(*args)
+                replay.assert_called_once_with(root, plan)
+                self.assertEqual(result["groups"], 0)
+                self.assertEqual(result["rows"], 1)
+                self.assertEqual(result["manual"], {"DEL-05": "未测", "DEL-06": "未测"})
+                self.assertEqual(result["plan_sha256"], reviewed["plan_sha256"])
+                self.assertNotIn("private-snapshot", json.dumps(result))
+                self.assertNotIn(str(root), json.dumps(result))
+                replay.reset_mock()
+                for other in ((root, "../one", args[2], data), (root, "one", "f"*64, data),
+                              (*args[:3], data | {"BUILD.json": proof+b" "})):
+                    with self.assertRaises(ValueError):
+                        delivery.replay_evidence(*other)
+                replay.assert_not_called()
+                (root/"evidence/qualification-one/results.json").write_bytes(b"{}")
+                with self.assertRaisesRegex(ValueError, "changed review receipt"):
+                    delivery.replay_evidence(*args)
+
     def test_historical_pass_counts_as_open_and_never_approves_a_build(self):
         results = {case: ["old", "old receipt", "通过", "—"] for case in CASES}
         results["I2-01"] = ["current", "unavailable", "阻塞", "needs peer"]

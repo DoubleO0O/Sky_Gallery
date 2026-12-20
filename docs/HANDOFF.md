@@ -469,6 +469,16 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 
 工具重新读取原包，核对源码号、配方、载荷与版本。复核提交须是实装源码的后继，不能包含运行代码或安装内容变化。只取明确列出的文件，拒绝链接和跨平台重名。重复核对时使用同一工具环境，程序重新生成数据并逐字节核对目录及 ZIP。不在交付目录中放置日志、截图、签名仓、私钥、其他项目安装包或旧版本。
 
+在保有原始证据的隔离实验区，可在生成或复核时加上 `--evidence`。准备相同的图像解码依赖及验收工具，使用审查时独立保存的计划摘要。第 32 批三次重启后的入口如下，`lab` 指向含 evidence 和 artifacts 的实验根目录。
+
+```sh
+plan_sha=d4d608e892f134086528d2845f51325e1ec9f9e943e4952a0b00bbad8cd5b1e2
+python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" "$out" \
+  --verify --evidence "$lab" arch-32i "$plan_sha"
+```
+
+该命令按计划复读原始数据，核对全部分组、结果与摘要，再按编号比对本批验收表的实测、状态及备注。计划、原件和本机目录不写入交付包。保留历史演练包与其当时的清单，每次增补结果后另选新目录和匹配的计划。输出中的 `manual` 单列 DEL-05、DEL-06 的登记状态。程序不替代人工审阅，其他项目缺测、失败或阻塞时也不接受 DEL-06 通过。
+
 交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对该次清单中所有项目的状态、归类、链接和返回操作。
 
 此工具只制作开发候选，没有批准放行或发布的能力。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
