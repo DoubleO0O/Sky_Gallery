@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, current_cases, read_results
 from delivery import compare_evidence
+from endurance_plot import STYLE, plot
 from offline_guide import integrity
 from payloads import approved_bytes, regular_bytes, require
 from qualification import JOINT, evaluate, review_path, verify_review
@@ -64,7 +65,7 @@ def receipt_links(root, groups, rows):
     return refs, pins
 
 
-def page(tag, pin, ledger, candidate, refs, pins):
+def page(tag, pin, ledger, candidate, refs, pins, trend=""):
     state = current_cases(ledger, candidate)
     style = (HERE/"offline_guide.css").read_text(encoding="utf-8") + """
 body {max-width: 62rem; padding-block: 2rem}
@@ -74,6 +75,8 @@ nav {gap: 1.2rem; flex-wrap: wrap; padding: 1rem 0}
 li {margin-block: .6rem}
 li code {display: block; color: var(--muted); font-size: .8rem}
 """
+    if trend:
+        style += STYLE
     out = [f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src '{integrity(style)}'; base-uri 'none'">
@@ -86,7 +89,11 @@ li code {display: block; color: var(--muted); font-size: .8rem}
     sections = [s for s in ("阻塞", "失败", "未测", "通过") if state["counts"][s]]
     for index, status in enumerate(sections):
         out.append(f'<a href="#part-{index}">{status} {state["counts"][status]}</a>')
+    if trend:
+        out.append('<a href="#trend">内存趋势</a>')
     out.append("</nav>")
+    if trend:
+        out.append(trend)
     for index, status in enumerate(sections):
         out.append(f'<section id="part-{index}"><h2>{status}</h2>')
         for key, (value, actual, note) in state["rows"].items():
@@ -115,7 +122,8 @@ def create(root, tag, pin, verify=False):
     ledger = read_results((ROOT/"docs/results.json").read_bytes())
     compare_evidence(ledger, rows, build["candidate"])
     refs, pins = receipt_links(root, groups, rows)
-    content = page(tag, pin, ledger, build["candidate"], refs, pins).encode()
+    trend = plot(root, build, plan["runs"]["endurance"][0], pins) if "endurance" in groups else ""
+    content = page(tag, pin, ledger, build["candidate"], refs, pins, trend).encode()
     path = root/("index-"+tag+".html")
     if not verify:
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
