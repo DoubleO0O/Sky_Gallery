@@ -103,11 +103,10 @@ def _directory(path, *, create=False):
 
 
 def _mount(fd):
-    # File IDs can be identical across different bind mounts of one volume.
-    for line in Path(f"/proc/self/fdinfo/{fd}").read_text().splitlines():
-        if line.startswith("mnt_id:"):
-            return line.split()[1]
-    raise SaveError("WRITE-UNSAFE")
+    try:
+        return atomic.mount_id(fd)
+    except OSError as error:
+        raise _error(error) from None
 
 
 def _same_handles(a, b):

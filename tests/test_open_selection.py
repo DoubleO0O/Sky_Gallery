@@ -177,9 +177,12 @@ class LibraryActivation(unittest.TestCase):
             with self.subTest(change=change):
                 before = self.lib.selection_identity()
                 lookup = Future()
-                self.host.app.io.submit.return_value = lookup
+                binding = Future()
+                self.host.app.io.submit.side_effect = [lookup, binding]
                 self.lib.toggle_favorite()
                 lookup.set_result(None)
+                choice = SimpleNamespace(path=before[0].parent, favorite=before)
+                binding.set_result(choice)
                 confirm = buttons.call_args.args[2]
                 if change == "path":
                     self.host.view.step(1)
@@ -187,6 +190,7 @@ class LibraryActivation(unittest.TestCase):
                     self.host.canvas.frame.identity = (1, 2, 3, 4, 6)
                 confirm()
                 if change == "none":
-                    self.assertEqual(self.lib.scan.call_args.kwargs["favorite"], before)
+                    self.assertIs(self.lib.scan.call_args.kwargs["selection"], choice)
+                    self.assertEqual(self.lib.scan.call_args.kwargs["selection"].favorite, before)
                 else:
                     self.lib.scan.assert_not_called()

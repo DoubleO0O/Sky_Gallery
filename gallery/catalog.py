@@ -188,7 +188,7 @@ class Catalog:
                 self._state(path, state)
         return self.roots()
 
-    def scan(self, path, formats, *, videos=False, recursive=False, cancel=None, report=None):
+    def scan(self, path, formats, *, videos=False, recursive=False, cancel=None, report=None, selection=None):
         """Build a bounded per-file summary off the UI thread, then atomically reconcile presence."""
         path = Path(path).absolute()
         if path == Path("/") or ".." in path.parts:
@@ -198,7 +198,7 @@ class Catalog:
             raise CatalogError("LIB-FORMATS")
         check(cancel)
         try:
-            with directory(path) as fd, catalog_db.scan_lock(self.path) as bound:
+            with directory(path, selection) as fd, catalog_db.scan_lock(self.path) as bound:
                 token, dev = root_token(fd)
                 with self.connect(create=True, expected=bound) as db:
                     for row in db.execute("SELECT * FROM roots"):
@@ -210,27 +210,26 @@ class Catalog:
                         elif ((recursive and path in other.parents) or
                               (row["recursive"] and other in path.parents)):
                             raise CatalogError("LIB-OVERLAP")
-                    db.execute("INSERT OR IGNORE INTO roots(path,token,state) VALUES(?,?,'recheck')",
-                               (stored_path(path), token))
                     root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
-                    folder = root["id"]
-                    old = [path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (folder,))]
+                    old = [] if root is None else [
+                        path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (root["id"],))]
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
                 records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
                                                          previous, cancel, report)
                 check(cancel)
                 bound.check()
-                with directory(path) as again:
+                with directory(path, selection) as again:
                     if root_token(again)[0] != token:
                         self._state(path, "changed")
                         raise CatalogError("LIB-VOLUME")
-                self.reconcile(root, old, records, recursive, videos, cancel, bound)
+                folder = self.reconcile(root, old, records, recursive, videos, cancel, bound,
+                                        path=path, token=token, selection=selection)
             return Report(folder, len(records), reused, errors)
         except OSError:
             self._state(path, "offline")
             raise CatalogError("LIB-OFFLINE") from None
 
-    def reconcile(self, root, old, records, recursive, videos, cancel, bound):
+    def reconcile(self, root, old, records, recursive, videos, cancel, bound, *, path, token, selection):
         by_path, by_object = defaultdict(list), defaultdict(list)
         for row in old:
             by_path[row["rel"]].append(row)
@@ -243,6 +242,12 @@ class Catalog:
         live_objects = Counter((r.signature, r.digest) for r in records if r.signature)
         with self.connect(expected=bound) as db:
             db.execute("BEGIN IMMEDIATE")
+            if root is None:
+                # Never leave a newly opted-in path behind after cancellation,
+                # replacement of a mount, or an incomplete first scan.
+                db.execute("INSERT INTO roots(path,token,state) VALUES(?,?,'recheck')",
+                           (stored_path(path), token))
+                root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
             changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?
                                     WHERE id=? AND generation=? AND token=?""",
                                  (int(recursive), int(videos), root["id"], root["generation"], root["token"]))
@@ -275,6 +280,10 @@ class Catalog:
                                :version,:digest,:visual,:taken,:kind,:size,:width,:height)""", values)
                 used.add(values["id"])
             check(cancel)
+            if selection is not None:
+                with directory(path, selection):
+                    check(cancel)
+        return root["id"]
 
     def query(self, *, name="", taken="", rating=0, favorite=False, album=None, tag=None, root=None,
               include_offline=False, videos=False, order="name", limit=None, offset=0):

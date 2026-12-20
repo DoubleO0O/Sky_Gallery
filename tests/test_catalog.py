@@ -41,6 +41,80 @@ class CatalogueTest(unittest.TestCase):
     def scan(self, **kw):
         return self.catalog.scan(self.root, choices(1), **kw)
 
+    def test_approval_cannot_be_reused_after_replacing_the_chosen_folder(self):
+        from gallery.catalog_scan import DirectoryChoice
+        for favorite in (None, (self.path, identity(self.path.stat()))):
+            selected = DirectoryChoice(self.root, favorite)
+            old = self.base/"selected"
+            self.root.rename(old)
+            self.root.mkdir()
+            photo(self.path, shade=30)
+            try:
+                with patch("gallery.catalog.enumerate_files") as listing:
+                    with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+                        self.scan(selection=selected)
+                    listing.assert_not_called()
+                self.assertFalse(self.db.exists())
+                self.assertEqual(self.catalog.roots(), [])
+            finally:
+                self.path.unlink()
+                self.root.rmdir()
+                old.rename(self.root)
+        self.scan(selection=DirectoryChoice(self.root))
+        self.assertEqual([r.path for r in self.catalog.query()], [self.path])
+
+    def test_first_favorite_requires_the_viewed_file_before_any_indexing(self):
+        from gallery.catalog_scan import DirectoryChoice
+        old = self.path, identity(self.path.stat())
+        selected = DirectoryChoice(self.root, old)
+        other = self.root/"other.png"
+        photo(other)
+        other.replace(self.path)
+        with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+            DirectoryChoice(self.root, old)
+        with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+            self.scan(selection=selected)
+        self.assertFalse(self.db.exists())
+
+    def test_replacing_the_folder_at_last_scan_update_rolls_back_a_new_registration(self):
+        from gallery.catalog_scan import DirectoryChoice
+        selected = DirectoryChoice(self.root)
+
+        def replace(*_):
+            self.root.rename(self.base/"former")
+            self.root.mkdir()
+            photo(self.path)
+
+        with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+            self.scan(selection=selected, report=replace)
+        self.assertEqual(self.catalog.roots(), [])
+        self.assertEqual(self.catalog.query(include_offline=True), [])
+
+    def test_scan_cannot_cross_a_remount_of_the_same_inode(self):
+        from gallery.catalog_scan import DirectoryChoice
+        selected = DirectoryChoice(self.root)
+        with patch("gallery.atomic.mount_id", side_effect=["17", "18"]):
+            with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+                self.scan(selection=selected)
+        self.assertFalse(self.db.exists())
+
+    def test_swap_during_database_insert_rolls_back_the_whole_first_scan(self):
+        from gallery.catalog_scan import DirectoryChoice
+        import uuid
+        selected = DirectoryChoice(self.root)
+        next_id = uuid.uuid4()
+
+        def swap():
+            self.root.rename(self.base/"original")
+            self.root.mkdir()
+            return next_id
+
+        with patch("gallery.catalog.uuid.uuid4", side_effect=swap):
+            with self.assertRaisesRegex(CatalogError, "LIB-SELECTION"):
+                self.scan(selection=selected)
+        self.assertEqual(self.catalog.roots(), [])
+        self.assertEqual(self.catalog.query(include_offline=True), [])
+
     def test_linked_data_home_never_creates_a_database_or_parent(self):
         target = self.base/"elsewhere"
         target.mkdir()

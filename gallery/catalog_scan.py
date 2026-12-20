@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 import stat
 from struct import unpack_from
+import weakref
 
+from . import atomic
 from .engine import DecodeError, MAX_INPUT, decode, identity
 from .formats import VIDEO, identify, matches
 from .raster import browse_options
@@ -83,8 +85,39 @@ def version(st):
     return ",".join(map(str, identity(st)))
 
 
+class DirectoryChoice:
+    """Pin an explicit directory choice until the accepted scan has committed."""
+    def __init__(self, path, favorite=None):
+        self.path = Path(path).absolute()
+        if self.path == Path("/") or ".." in self.path.parts:
+            raise CatalogError("LIB-SCOPE")
+        self.favorite = favorite
+        try:
+            with directory(self.path) as fd:
+                self._fd = os.dup(fd)
+                weakref.finalize(self, os.close, self._fd)
+                self.check(self.path, fd)
+        except OSError:
+            raise CatalogError("LIB-OFFLINE") from None
+
+    def check(self, path, fd):
+        if (path != self.path or not os.path.samestat(os.fstat(self._fd), os.fstat(fd))
+                or atomic.mount_id(self._fd) != atomic.mount_id(fd)):
+            raise CatalogError("LIB-SELECTION")
+        if self.favorite:
+            source, expected = self.favorite
+            if source.absolute().parent != path:
+                raise CatalogError("LIB-SELECTION")
+            try:
+                item = os.stat(source.name, dir_fd=fd, follow_symlinks=False)
+            except OSError:
+                raise CatalogError("LIB-SELECTION") from None
+            if not stat.S_ISREG(item.st_mode) or identity(item) != expected:
+                raise CatalogError("LIB-SELECTION")
+
+
 @contextmanager
-def directory(path):
+def directory(path, selection=None):
     if not path.is_absolute() or ".." in path.parts:
         raise CatalogError("LIB-SCOPE")
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW
@@ -94,6 +127,8 @@ def directory(path):
             child = os.open(part, flags, dir_fd=fd)
             os.close(fd)
             fd = child
+        if selection is not None:
+            selection.check(path, fd)
         yield fd
     finally:
         os.close(fd)

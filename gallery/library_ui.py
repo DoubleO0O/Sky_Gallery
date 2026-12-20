@@ -3,6 +3,7 @@ from pathlib import Path
 import threading
 
 from .catalog import Catalog, CatalogError
+from .catalog_scan import DirectoryChoice
 from .filenames import display_name
 from .gtk import Gdk, Gio, GLib, Gtk, box, button, label, Dialog, on, release
 from .gtk import note
@@ -11,6 +12,7 @@ from .gtk import note
 ERRORS = {
     "LIB-OFFLINE": "目录不可读或设备已离线。原有记录仍然保留。",
     "LIB-VOLUME": "已连接的目录身份不匹配。请接回原设备并重新扫描。",
+    "LIB-SELECTION": "所选目录或图片已更换，已停止添加。请核对后重新选择。",
     "LIB-OVERLAP": "选择的目录与现有递归范围重叠。",
     "LIB-FORMATS": "请先选择需要索引的格式。",
     "LIB-CANCEL": "扫描已取消，上次完整记录保留。",
@@ -171,7 +173,7 @@ class Library:
             self.dialog.destroy()
 
     def hide(self):
-        for name in ("query", "choices", "activate"):
+        for name in ("query", "choices", "activate", "favorite", "consent"):
             job = self.jobs.pop(name, None)
             if job:
                 job.cancel()
@@ -234,7 +236,17 @@ class Library:
         if self.busy:
             self.host.notify_user("请等待当前图库任务完成")
             return
-        dialog = Dialog(title="添加到本地图库", transient_for=self.host, modal=True, default_width=425)
+        # Retain the selected inode and mount across the modal prompt. Opening
+        # an external directory or checking the viewed file may block.
+        self.run("consent", lambda: DirectoryChoice(folder, favorite), self.confirm_choice)
+
+    def confirm_choice(self, choice):
+        folder, favorite = choice.path, choice.favorite
+        if self.busy or (favorite and self.selection_identity() != favorite):
+            self.host.notify_user("图库任务或当前图片已变化，请重新选择")
+            return
+        dialog = Dialog(title="添加到本地图库", transient_for=self.host, modal=True, default_width=425,
+                        destroy_with_parent=True)
         area = box(True, 12, 18)
         dialog.set_child(area)
         area.append(note("仅在本机保存路径、摘要、尺寸、拍摄时间和个人标记。不会修改原图。"))
@@ -260,7 +272,7 @@ class Library:
                 return
             if include:
                 self.video.set_active(True)
-            self.scan([(folder, recurse, include)], favorite=favorite)
+            self.scan([(folder, recurse, include)], selection=choice)
         on(yes, "clicked", scan)
         row.append(yes)
         area.append(row)
@@ -294,12 +306,13 @@ class Library:
                 self.scan(pending)
         self.run("changed", self.catalog.roots, apply)
 
-    def scan(self, folders, *, favorite=None):
+    def scan(self, folders, *, selection=None):
         if self.busy:
             return
         self.set_busy(True)
         self.status.set_text("正在准备图库…")
         token = self.cancel
+        favorite = selection.favorite if selection is not None else None
         formats = self.host.app.registry.active_formats
         allow_video = self.host.app.registry.enabled("video")
 
@@ -314,6 +327,7 @@ class Library:
                 try:
                     reports.append(self.catalog.scan(
                         path, formats, recursive=recursive, videos=allow_video and videos, cancel=token,
+                        selection=selection,
                         report=lambda count, bad: GLib.idle_add(update, count, bad)))
                 except CatalogError as error:
                     if str(error) == "LIB-CANCEL" or len(folders) == 1:
@@ -334,6 +348,8 @@ class Library:
             if errors:
                 details += f"。{len(errors)} 个目录未更新，" + ERRORS.get(errors[0], "请重新检查")
             self.status.set_text(details)
+            if selection is not None:
+                self.host.notify_user(details)
             self.host.app.library_changed()
 
         def failed(error):

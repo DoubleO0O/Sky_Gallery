@@ -1,7 +1,19 @@
-"""Linux directory-relative moves which never silently replace a destination."""
+"""Linux mount identities and directory-relative moves."""
 import ctypes
 import errno
 import os
+from pathlib import Path
+
+
+def mount_id(fd):
+    """Device and inode can be identical across distinct bind mounts."""
+    for line in Path(f"/proc/self/fdinfo/{fd}").read_text().splitlines():
+        if line.startswith("mnt_id:"):
+            value = line.partition(":")[2].strip()
+            if value.isascii() and value.isdecimal():
+                return value
+            break
+    raise OSError(errno.ENOTSUP, "Mount identity unavailable")
 
 
 def rename(directory, before, after, *, exchange=False, target_dir=None):
