@@ -429,6 +429,68 @@ os._exit(77)
         with self.assertRaisesRegex(CatalogError, "PRIVATE"):
             self.catalog.query()
 
+    def test_separate_nested_root_is_never_reimported_by_parent(self):
+        child = self.root/"outer"/"volume"
+        child.mkdir(parents=True)
+        nested = child/"独立.png"
+        photo(nested)
+        self.catalog.scan(child, choices(1))
+        with self.assertRaisesRegex(CatalogError, "LIB-OVERLAP"):
+            self.scan(recursive=True)
+        with patch("gallery.catalog.require_separate_root") as proof:
+            self.assertEqual(self.scan(recursive=True).indexed, 1)
+            self.assertEqual(proof.call_count, 2)
+        self.assertEqual({r.path for r in self.catalog.query()}, {self.path, nested})
+        child.rename(self.base/"unmounted")
+        child.mkdir()
+        photo(child/"不在原卷.png")
+        self.catalog.probe()
+        self.assertEqual(self.scan(recursive=True).indexed, 1)
+        self.assertEqual([r.path for r in self.catalog.query()], [self.path])
+        with self.assertRaisesRegex(CatalogError, "LIB-VOLUME"):
+            self.catalog.scan(child, choices(1))
+
+    def test_new_nested_scope_must_remain_separate_until_commit(self):
+        child = self.root/"volume"
+        child.mkdir()
+        self.scan(recursive=True)
+        photo(child/"新图.png")
+        original = self.catalog.roots()
+        with patch("gallery.catalog.require_separate_root", side_effect=[None, CatalogError("LIB-OVERLAP")]), \
+                self.assertRaisesRegex(CatalogError, "LIB-OVERLAP"):
+            self.catalog.scan(child, choices(1))
+        self.assertEqual(self.catalog.roots(), original)
+        with patch("gallery.catalog.require_separate_root"):
+            self.assertEqual(self.catalog.scan(child, choices(1)).indexed, 1)
+        self.assertEqual(self.scan(recursive=True).indexed, 1)
+        self.assertEqual(len(self.catalog.query()), 2)
+
+    def test_registered_child_replaced_by_file_remains_out_of_scope(self):
+        child = self.root/"volume.png"
+        child.mkdir()
+        self.catalog.scan(child, choices(1))
+        with patch("gallery.catalog.require_separate_root"):
+            self.scan(recursive=True)
+        child.rmdir()
+        photo(child)
+        self.assertEqual(self.scan(recursive=True).indexed, 1)
+        self.assertEqual([row.path for row in self.catalog.query()], [self.path])
+
+    def test_replaced_first_root_reports_volume_change_with_multiple_roots(self):
+        self.scan()
+        second = self.base/"另一个目录"
+        second.mkdir()
+        photo(second/"另一张.png")
+        self.catalog.scan(second, choices(1))
+        self.root.rename(self.base/"detached")
+        self.root.mkdir()
+        photo(self.path)
+        with self.assertRaisesRegex(CatalogError, "LIB-VOLUME"):
+            self.scan()
+        self.assertEqual({r["path"]: r["state"] for r in self.catalog.roots()},
+                         {str(self.root): "changed", str(second): "ready"})
+        self.assertEqual([r.path for r in self.catalog.query()], [second/"另一张.png"])
+
     def test_root_offline_and_replacement_do_not_inherit(self):
         self.scan()
         original, = self.catalog.query()

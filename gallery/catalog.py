@@ -10,7 +10,7 @@ import uuid
 
 from . import catalog_db
 from .catalog_scan import (CatalogError, LegacyKeys, Record, check, directory, enumerate_files,
-                           object_key, opened, root_token, version, volume_key)
+                           object_key, opened, require_separate_root, root_token, version, volume_key)
 from .engine import DecodeError
 from .filenames import display_name
 from .formats import FORMATS, VIDEO
@@ -219,21 +219,30 @@ class Catalog:
                 with self.connect(create=True, expected=bound) as db:
                     root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
                     token, dev, legacy = root_token(fd, previous=root["token"] if root else None)
+                    if root and root["token"] != token and not legacy:
+                        # _state commits on a separate connection. No streaming
+                        # SELECT may hold a read lock during that update.
+                        self._state(path, "changed")
+                        raise CatalogError("LIB-VOLUME")
+                    boundaries, excluded = {}, set()
                     for row in db.execute("SELECT * FROM roots"):
                         other = Path(local_path(row["path"]))
-                        if other == path:
-                            if row["token"] != token and not legacy:
-                                self._state(path, "changed")
-                                raise CatalogError("LIB-VOLUME")
-                        elif ((recursive and path in other.parents) or
-                              (row["recursive"] and other in path.parents)):
-                            raise CatalogError("LIB-OVERLAP")
+                        if ((recursive and path in other.parents) or
+                                (row["recursive"] and other in path.parents)):
+                            child = path in other.parents
+                            if child:
+                                excluded.add(other.relative_to(path))
+                            # Once registered, keep the child outside the parent
+                            # even when it is offline or another tree appears.
+                            if not root or (child and not root["recursive"]):
+                                require_separate_root(fd, other, row["token"])
+                                boundaries[other] = row["token"]
                     old = [] if root is None else [
                         path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (root["id"],))]
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
                 migration = LegacyKeys.for_scan(fd, dev, legacy, old)
                 records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
-                                                         previous, cancel, report, migration)
+                                                         previous, cancel, report, migration, excluded)
                 # Only this boot can prove the old key. Reconcile still requires
                 # the same digest and an unambiguous path or rename.
                 if migration:
@@ -247,6 +256,8 @@ class Catalog:
                     if root_token(again)[0] != token:
                         self._state(path, "changed")
                         raise CatalogError("LIB-VOLUME")
+                    for other, expected in boundaries.items():
+                        require_separate_root(again, other, expected)
                 folder = self.reconcile(root, old, records, recursive, videos, cancel, bound,
                                         path=path, token=token, selection=selection)
             return Report(folder, len(records), reused, errors)

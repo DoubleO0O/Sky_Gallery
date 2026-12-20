@@ -182,6 +182,19 @@ def root_token(fd, *, previous=None):
     return token, dev, None
 
 
+def require_separate_root(fd, other, expected):
+    """Nested roots are allowed only across a boundary skipped by the walk."""
+    try:
+        with directory(other) as parent:
+            if os.fstat(parent).st_dev == os.fstat(fd).st_dev:
+                raise CatalogError("LIB-OVERLAP")
+            token, _, legacy = root_token(parent, previous=expected)
+            if token != expected and not legacy:
+                raise CatalogError("LIB-VOLUME")
+    except OSError:
+        raise CatalogError("LIB-OFFLINE") from None
+
+
 def opened(parent, name):
     fd = os.open(name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
     st = os.fstat(fd)
@@ -284,7 +297,7 @@ def read_record(parent, name, rel, dev, kind, formats, cancel, old):
                       kind, st.st_size, width, height), False
 
 
-def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, report, migration=None):
+def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, report, migration=None, excluded=()):
     result = []
     reused = errors = 0
     device = os.fstat(root).st_dev
@@ -297,10 +310,11 @@ def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, rep
         if os.fstat(parent).st_dev != device:
             folders.clear()
             continue
-        folders[:] = sorted(d for d in folders if not d.startswith(".")) if recursive else []
+        folders[:] = sorted(d for d in folders if not d.startswith(".")
+                            and (not excluded or Path(name)/d not in excluded)) if recursive else []
         for entry in sorted(files):
             check(cancel)
-            if entry.startswith("."):
+            if entry.startswith(".") or (excluded and Path(name)/entry in excluded):
                 continue
             if migration:
                 try:
