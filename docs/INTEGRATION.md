@@ -35,7 +35,7 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 | I3-07 | Mirror 重登时跳过三个旧窗口。新开的画廊窗口分居两格，需手动叠卡并选择可见卡。 | 由桌面在用户确认后重新绑定新窗口和已存卡组，按会话恢复布局、可见卡和焦点。复测离线照片，不重放旧命令。 |
 | M1-08、PKG-11 | 尚无可用的 Sky Linux 发行候选与核准矩阵。 | 提供对应系统镜像和仓库批次后，独立验证安装、升级和错源拒绝。Welcome、Modules 与设置的结果限于本地只读契约。 |
 
-另做了公开源码核对。[Harbor 列表](https://github.com/DoubleO0O/Sky_Harbor/blob/e351ca4d5b31f93958adff13d20ff55c248ae93d/src/ui/listing.rs#L337-L350)、[文件定位](https://github.com/DoubleO0O/Sky_Harbor/blob/e351ca4d5b31f93958adff13d20ff55c248ae93d/src/ui/file_manager.rs#L10-L23)和[本地标签](https://github.com/DoubleO0O/Sky_Harbor/blob/e351ca4d5b31f93958adff13d20ff55c248ae93d/src/ui/labels.rs#L163-L198)中未见上述完整的排序与双向标记接口。[Mirror 的窗口恢复](https://github.com/DoubleO0O/Sky_Mirror/blob/da9bf3223dc4f1265da1028318bcce51ed5c82b3/src/bin/sky_mirror_nested.rs#L1032-L1061)仍依赖存活的窗口。这两份源码与本轮实装版本不同，未计入实测结果。
+另做了公开源码核对。[Harbor 列表](https://github.com/DoubleO0O/Sky_Harbor/blob/c42eca88bb9c1f40c4ea66ea93ffd48f41a17b53/src/ui/listing.rs#L337-L350)、[文件定位](https://github.com/DoubleO0O/Sky_Harbor/blob/c42eca88bb9c1f40c4ea66ea93ffd48f41a17b53/src/ui/file_manager.rs#L10-L23)和[本地标签](https://github.com/DoubleO0O/Sky_Harbor/blob/c42eca88bb9c1f40c4ea66ea93ffd48f41a17b53/src/ui/labels.rs#L163-L198)中未见上述完整的排序与双向标记接口。[Mirror 的窗口恢复](https://github.com/DoubleO0O/Sky_Mirror/blob/da9bf3223dc4f1265da1028318bcce51ed5c82b3/src/bin/sky_mirror_nested.rs#L1032-L1061)仍依赖存活的窗口。这两份源码与本轮实装版本不同，未计入实测结果。
 
 **使用提示**　在受测 Mirror KMS 桌面上，保存和继续浏览对话框的中文标题在桌面顶栏显示为方框。窗口内标题、正文和按钮可读。请以窗口内提示为准，注销前另存草稿并关闭窗口。详见[注销记录](TEST_REPORT.md#第-34-批独立桌面注销)。
 

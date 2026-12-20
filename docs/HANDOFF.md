@@ -5,18 +5,18 @@
 本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 44 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i2/plan.json" arch-34i2 --verify
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-34i3/plan.json" arch-34i3 --verify
 ```
 
-要在本机按验收编号查原始记录，可在与计划对应的审核提交中执行下列命令。先从已核对的记录取得计划摘要。工具复读原始记录、比对分组结果与本批台账，再在实验目录生成 `index-arch-34i2.html`。同名文件已有时只执行第二条复验命令。台账或核验工具更新后，旧索引请用原审核提交复验。
+要在本机按验收编号查原始记录，可在与计划对应的审核提交中执行下列命令。先从已核对的记录取得计划摘要。工具复读原始记录、比对分组结果与本批台账，再在实验目录生成 `index-arch-34i3.html`。同名文件已有时只执行第二条复验命令。台账或核验工具更新后，旧索引请用原审核提交复验。
 
 ```sh
 pin=6ba31c576a52fbdc02f7182d1fd20a13f8c601a9fb35a05571a7140c115264b0
-python3 -B tools/evidence_index.py "$LAB" arch-34i2 "$pin"
-python3 -B tools/evidence_index.py "$LAB" arch-34i2 "$pin" --verify
+python3 -B tools/evidence_index.py "$LAB" arch-34i3 "$pin"
+python3 -B tools/evidence_index.py "$LAB" arch-34i3 "$pin" --verify
 ```
 
-索引保留跨组检查的两份记录，列出各次重启和迁移的回执，并核对格式矩阵的 JSON 键。点击链接只打开主要记录，相关画面和其他输入仍按原层次留在实验目录。索引与原始材料仅供本机复核，不要加入交付包或公开仓库。DEL-05、DEL-06 须另外审阅。
+索引保留跨组检查的两份记录，列出各次重启和迁移的回执，并核对格式矩阵的 JSON 键。点击链接只打开主要记录，相关画面和其他输入仍按原层次留在实验目录。索引与原始材料仅供本机复核，不要加入交付包或公开仓库。[第 34 批交付复核](TEST_REPORT.md#第-34-批交付复核)单列两项人工审阅。DEL-05 已确认材料可追溯，DEL-06 阻塞。本批 412 项通过、7 项阻塞、5 项未测，禁止稳定版放行。长稳重跑后须用新计划同时复核两项，保留本次的 44 组原件与索引。
 
 计划含已复核的正式长稳组时，索引另绘制进程树内存。曲线按单调时钟显示混合阶段的每个采样点，排除开始前及结束后的空闲阶段。各段圆点只比较相同缓存量下的样本，点开明细可查看样本数、内存范围及线程和句柄中位数。总报告还包含启动和空闲回收期间的读数，两处采样数和峰值可能不同。不要用曲线替代原始日志和退出检查。
 
