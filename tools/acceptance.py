@@ -1,10 +1,12 @@
 """Generate a reviewable release ledger. A new artifact cannot inherit past passes."""
+from collections import Counter
 from pathlib import Path
 import json
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {}
+STATUS = ("失败", "阻塞", "未测", "通过")
 
 
 def add(key, setup, step, expect):
@@ -373,30 +375,78 @@ group("DEL", "最终同一候选", """核对源码提交与构建说明→可复
 复核所有必测→无 P0/P1 且必测同候选通过，公开发布另授权""")
 
 
-def render(results):
+def validate(results):
+    if not isinstance(results, dict):
+        raise ValueError("验收记录须按编号索引")
     unknown = results.keys() - CASES.keys()
     if unknown:
         raise ValueError(unknown)
-    lines = ["# Sky Gallery 逐项验收", "",
-             "通过仅适用于列明的提交、包摘要和环境。未测项没有实测结论。原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。", "",
+    for key, result in results.items():
+        if (not isinstance(result, list) or len(result) != 4
+                or not all(isinstance(v, str) and not any(c in v for c in "|\n\r") for v in result)
+                or result[2] not in STATUS):
+            raise ValueError(key)
+        if result[2] == "通过" and any(v.strip() in ("", "—") for v in result[:2]):
+            raise ValueError(key)
+
+
+def read_results(raw):
+    def unique(pairs):
+        rows = dict(pairs)
+        if len(pairs) != len(rows):
+            raise ValueError("验收记录含重复编号")
+        return rows
+
+    results = json.loads(raw, object_pairs_hook=unique)
+    validate(results)
+    return results
+
+
+def current_cases(results, candidate):
+    validate(results)
+    rows = {}
+    for key in CASES:
+        ref, observed, state, note = results.get(key, ["—", "—", "未测", "—"])
+        if ref != candidate:
+            state, observed = "未测", "本批无通过证据"
+            note = "请在本批复测，历史记录见逐项验收表" if ref != "—" else "待验证"
+        rows[key] = [state, observed, note]
+    counts = Counter(r[0] for r in rows.values())
+    return dict(schema=1, approved=False, candidate=candidate, counts={s: counts[s] for s in STATUS}, rows=rows)
+
+
+def summary(results):
+    """Use the reviewed dependency row, never the largest or most recent-looking batch."""
+    validate(results)
+    lock = results.get("DEL-02")
+    if not lock or lock[2] != "通过":
+        return "缺少已核对的构建标识，暂不汇总跨批结果。"
+    status = current_cases(results, lock[0])
+    counts = "，".join(f"{s} {status['counts'][s]}" for s in ("通过", "失败", "阻塞", "未测"))
+    lines = [f"按 DEL-02 的构建 `{lock[0]}` 统计，共 {len(CASES)} 项。{counts}。"]
+    for state in ("失败", "阻塞", "未测"):
+        ids = [key for key, row in status["rows"].items() if row[0] == state]
+        if ids:
+            suffix = f" 等 {len(ids)} 项" if len(ids) > 20 else ""
+            lines.append(f"{state}项包括 "+"、".join(ids[:20])+suffix+"。")
+    return "\n\n".join(lines)
+
+
+def render(results):
+    lines = ["# Sky Gallery 逐项验收", "", summary(results), "",
+             "下表保留历史记录，其他构建的通过项在上方统计中计为未测。通过仅适用于列明的提交、包摘要和环境。"
+             "原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。", "",
              "| 编号 | 前置与输入 | 命令或操作 | 通过条件 | 候选及包摘要 | 实测及证据 | 状态 | 缺陷或复测 |",
              "|---|---|---|---|---|---|---|---|"]
     for key, details in CASES.items():
         result = results.get(key, ["—", "—", "未测", "—"])
-        if (not isinstance(result, list) or len(result) != 4
-                or not all(isinstance(v, str) and not any(c in v for c in "|\n\r") for v in result)
-                or result[2] not in ("未测", "通过", "失败", "阻塞")):
-            raise ValueError(key)
-        if result[2] == "通过" and ("—" in result[:2] or not all(result[:2])):
-            raise ValueError(key)
         lines.append("| " + " | ".join((key, *details, *result)) + " |")
     return "\n".join(lines) + "\n"
 
 
 def require_candidate(results, candidate):
-    render(results)
-    outstanding = [key for key in CASES if key not in results or results[key][2] != "通过"
-                   or results[key][0] != candidate]
+    status = current_cases(results, candidate)
+    outstanding = [key for key, row in status["rows"].items() if row[0] != "通过"]
     if outstanding:
         raise ValueError(f"{len(outstanding)} 项缺少该候选通过证据，首项 {outstanding[0]}")
 
@@ -408,17 +458,16 @@ if __name__ == "__main__":
     parser.add_argument("--candidate", help="Require every row to pass on this exact build identifier")
     args = parser.parse_args()
     report = ROOT / "docs/ACCEPTANCE.md"
-    results = json.loads((ROOT / "docs/results.json").read_text(encoding="utf-8"))
+    results = read_results((ROOT / "docs/results.json").read_bytes())
     current = render(results)
-    if args.check or args.candidate:
+    if args.check or args.candidate is not None:
         if report.read_text(encoding="utf-8") != current:
             sys.exit("验收表未更新")
-        if args.candidate:
+        if args.candidate is not None:
             try:
                 require_candidate(results, args.candidate)
             except ValueError as exc:
                 sys.exit(str(exc))
     else:
         report.write_text(current, encoding="utf-8")
-    print(f"{len(CASES)} 项", *(f"{s} {sum(row[2] == s for row in results.values())}"
-          for s in ("通过", "失败", "阻塞")), f"未测 {len(CASES)-sum(r[2] != '未测' for r in results.values())}")
+    print(summary(results))

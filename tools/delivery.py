@@ -1,6 +1,5 @@
 """Build a local, unapproved candidate from audited inputs and a pinned public review revision."""
 import argparse
-from collections import Counter
 from datetime import datetime, timezone
 import gzip
 from hashlib import sha256
@@ -18,7 +17,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from acceptance import CASES, ROOT, render
+from acceptance import CASES, ROOT, STATUS, current_cases, read_results, render
 from delivery_inputs import git, markdown, verify_source_set
 from offline_guide import create, integrity
 from payloads import manifest, require, verify
@@ -26,7 +25,6 @@ from record_modules import digest
 
 DOCS = {f"docs/{name}.md" for name in ("ACCEPTANCE", "DEPENDENCIES", "DEPENDENCY_LOCK", "GUIDE",
                                       "HANDOFF", "INTEGRATION", "TEST_REPORT")} | {"docs/results.json"}
-STATUS = ("失败", "阻塞", "未测", "通过")
 CI_WORKFLOW = ".github/workflows/linux.yml"
 
 
@@ -36,19 +34,6 @@ def source_member(name):
         r"|(?:gallery|tests|tools)/[a-zA-Z0-9_-]+\.(?:py|sh|css|rs)|tools/offline_guide\.(?:js|html)"
         r"|tests/guide_browser\.cjs|packaging/arch/(?:PKGBUILD.in|source.sh|package-helper"
         r"|io\.github\.DoubleO0O\.SkyGallery\.(?:desktop|svg|policy)))", name))
-
-
-def current_cases(results, candidate):
-    render(results)
-    rows = {}
-    for key in CASES:
-        ref, observed, state, note = results.get(key, ["—", "—", "未测", "—"])
-        if ref != candidate:
-            state, observed = "未测", "本批无通过证据"
-            note = "请在本批复测，历史记录见逐项验收表" if ref != "—" else "待验证"
-        rows[key] = [state, observed, note]
-    counts = Counter(r[0] for r in rows.values())
-    return dict(schema=1, approved=False, candidate=candidate, counts={s: counts[s] for s in STATUS}, rows=rows)
 
 
 def case_page(status, revision):
@@ -257,14 +242,14 @@ def collect(folder, proof, expected, revision):
     data, payload = packable_inputs(build, folder)
     docs, snapshot = review_tree(revision, build["source"])
     require(docs["docs/DEPENDENCY_LOCK.md"].decode() == markdown(build), "different dependency report")
-    results = json.loads(docs["docs/results.json"])
+    results = read_results(docs["docs/results.json"])
     require(render(results) == docs["docs/ACCEPTANCE.md"].decode(), "ledger out of date")
     pins = manifest(build)
     sums = [build["packages"][pins[name]][:12] for name in ("sky-gallery", "sky-gallery-extra")]
     ref = " / ".join((build["source"][:10], build["version"], *sums))
     require(ref == build["candidate"], "different ledger key")
     status = current_cases(results, ref)
-    require(any(row[0] == ref for row in results.values()), "no matching ledger entries")
+    require(status["rows"]["DEL-02"][0] == "通过", "dependency ledger belongs to a different build")
     status.update(review=revision, source=build["source"], version=build["version"])
     data.update(docs)
     data.update({"BUILD.json": raw, "PAYLOADS.json": encoded(payload), "docs/CANDIDATE.json": encoded(status),
