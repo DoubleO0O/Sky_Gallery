@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from offline_guide import create, install, names, plain, rollback_notice, sections
+    from offline_guide import create, install, names, plain, rollback_notice, sections, volume_notice
 
 
 def example():
@@ -50,10 +50,22 @@ class GuideTests(unittest.TestCase):
             for instructions in (section, (out/"README.txt").read_text()):
                 with self.subTest(instructions=instructions[:30]):
                     self.assertIn(warning, instructions)
-                    for phrase in ("0.1.0-31", "意外索引", "复合图片", "暂停回退", "注销前", "草稿"):
+                    for note in volume_notice(manual):
+                        self.assertIn(note, instructions)
+                    for phrase in ("0.1.0-32", "Btrfs", "0.1.0-31", "意外索引", "复合图片", "暂停回退", "注销前", "草稿"):
                         self.assertIn(phrase, instructions)
             for instructions in (page.split('<section id="manual">')[1], (out/"README.txt").read_text()):
                 self.assertIn("入库后才能评分或整理", instructions)
+                self.assertIn("旧记录来自上一次开机", instructions)
+
+    def test_both_upgrade_paths_are_required_in_their_original_order(self):
+        manual = (Path(__file__).resolve().parents[1]/"docs/GUIDE.md").read_text()
+        first, second = volume_notice(manual)
+        for bad in (manual.replace(first, ""), manual.replace(second, ""),
+                    manual.replace(second, second+"\n\n"+second),
+                    manual.replace(first+"\n\n"+second, second+"\n\n"+first)):
+            with self.assertRaisesRegex(ValueError, "volume"):
+                volume_notice(bad)
 
     def test_rollback_notice_requires_one_complete_warning_in_the_right_section(self):
         heading = "## 升级、回退与卸载\n"

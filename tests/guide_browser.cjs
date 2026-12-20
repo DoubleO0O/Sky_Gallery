@@ -75,9 +75,10 @@ async function run() {
       const warning = page.locator("#remove .warning");
       assert.ok(await warning.isVisible());
       const rollback = await warning.innerText();
-      assert.match(rollback, /0\.1\.0-31.*意外索引.*复合图片.*隔离测试机/);
+      assert.match(rollback, /0\.1\.0-32.*Btrfs.*重启.*0\.1\.0-31.*意外索引.*复合图片.*隔离测试机/);
       assert.ok(fs.readFileSync(path.join(folder, "README.txt"), "utf8").includes(rollback));
       assert.match(await page.locator("#remove").innerText(), /注销前.*草稿/);
+      assert.ok((await page.locator("#remove").innerText()).includes("旧记录来自上一次开机"));
       assert.ok((await page.locator("#manual").innerText()).includes("入库后才能评分或整理"));
       if (scripting) {
         await page.locator("#pic1").focus();

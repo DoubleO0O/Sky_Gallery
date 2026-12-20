@@ -1,6 +1,12 @@
 # 开发验证说明
 
-## 第 32 批整理图片专项
+## 第 33 批准备
+
+第 32 批在正常关机后误判 Btrfs 原目录和会话，停止放行。历史汇总未包含这次失败，见[独立复现](TEST_REPORT.md)。先用 `PYTHONPATH=tests python3 -B -m unittest test_volume_identity test_resume test_catalog` 检查稳定身份、旧键升级、快照隔离与中止回滚。用两个不同启动标识的普通账号图形会话复查新包，保留原图、目录及文件身份、会话、数据库、按键和画面。旧键不匹配时保留原记录，禁止用相同文件名或内容推断所有权。
+
+新批需从干净系统重新打包，全部使用新目录和同批摘要。旧批记录只复读，重放原计划时使用该次记录对应的工具版本。正式性能和八小时长稳必须留给同一套新包。两个阶段的宿主采样分别完整覆盖来宾任务。
+
+## 第 32 批整理图片专项（历史）
 
 第 31 批不再放行。读写失败及双窗冲突的复现与修复见[实装验证记录](TEST_REPORT.md)。第 32 批原包已从 `e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727` 构建，包含 `e2bdb00` 的修复和整理专项脚本。首装和独立复建用了两套干净的 Arch 系统。新批所有流程需实装重跑，不得把旧批通过项累加。
 
@@ -14,7 +20,7 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/organizer
 
 保留会话日志、桌面信息与整个 journey 目录。可用 `python3 -B tools/record_organizer.py "$LAB" 32 32a` 复查两张原图、四次截图、已安装模块摘要、事件次序和最终图库。向新计划添加 `"organizer": ["32a"]`。若只做开发目录演练，请单列为开发验证。
 
-继续验收时，以 `qualification-arch-32i/plan.json` 为起点，在独立目录中增加证据。41 组中 transfer 使用 `32b`，生命周期使用 `["31", "32a"]`，KMS 使用 `["32a", "32b"]`。写入、设备、联动文件及断连组的各项参数均使用 `32a`，保留布局与中文打开的人工复查标识。先在原证据环境运行下列命令，确认 398 项通过、6 项阻塞、14 项未测。测试时需要支持 AVIF 的 Pillow 和 FFmpeg。
+历史计划为 `qualification-arch-32i/plan.json`。41 组中 transfer 使用 `32b`，生命周期使用 `["31", "32a"]`，KMS 使用 `["32a", "32b"]`。写入、设备、联动文件及断连组的各项参数均使用 `32a`，保留布局与中文打开的人工复查标识。在原证据环境运行下列命令可复核当时的 398 项通过、6 项阻塞、14 项未测。测试时需要支持 AVIF 的 Pillow 和 FFmpeg。
 
 ```sh
 python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-32i/plan.json" arch-32i --verify
@@ -24,7 +30,7 @@ python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-32i/p
 
 重启验证已完成。按顺序复读 `restart-32a-15-desktop`、`restart-32a-16-desktop` 和 `restart-32a-17-desktop`。保留第 15 组的客户端退出记录、第 16 组的偏移和请求、第 17 组的整机离线回执。原始请求、包事务及重启后的图形会话要能相互核对。
 
-下一步在第一套装好 13 个原包的系统上，使用 4 vCPU、8 GiB、SSD 和 1920×1080 Wayland 会话。先验证宿主余量和采样完整性，再完成 Gallery 与 imv 对照、万图目录和延迟枚举。基准和八小时长稳共用同一套 12 MP 样本，分别采样。先检查短时混合演练的画面和回收情况。正式测试期间不得在同一来宾运行其他任务，历史 PERF-01 至 PERF-08 和 M2-14 不计入本批通过数。
+该批只在两核来宾完成取证演练，未进行正式基准和长稳。正式验证须使用 4 vCPU、8 GiB、SSD 和 1920×1080 Wayland 会话。先验证宿主余量和采样完整性，再完成 Gallery 与 imv 对照、万图目录和延迟枚举。基准和八小时长稳共用同一套 12 MP 样本，分别采样。先检查短时混合演练的画面和回收情况。正式测试期间不得在同一来宾运行其他任务。
 
 ## 第 31 批历史验证入口
 

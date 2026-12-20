@@ -1,6 +1,14 @@
 # 实装验证记录
 
-## 第 32 批正在实装复测
+## 第 32 批停止放行
+
+**P1，Btrfs 重启后丢失图库可用性与浏览位置。** 在装有 13 个原包的 Arch 来宾，以普通账号为两张样图建库，给首图添加收藏、四星和标签，保存第二张的两倍缩放及平移。正常关机后在同盘启动，两张原件摘要不变，图库可见数从 2 变为 0，扫描报 LIB-VOLUME，继续浏览时两项都是 SG-CHANGED。旧标记仍在数据库中。原始记录为 `btrfs-whpx-3212-installed-before.log`、`btrfs-whpx-3213-installed-after.log`。原有三次重启只核对了安装事务恢复，未覆盖这个场景。
+
+Btrfs 的匿名设备号不能对应磁盘分区号，旧实现退回到随开机变化的身份。开发修复从已打开的目录读取文件系统与子卷身份。用同一来宾的独立开发副本配合实装解码进程复测，`btrfs-whpx-3213-fixed-before.log` 至 `btrfs-whpx-3214-fixed-after.log` 两张都能显示，记录编号、标记、位置和原件摘要不变。将同一子卷的真实快照换到原路径，文件编号、创建时间、内容均一致，仍拒绝接管。换回原子卷重新扫描可恢复，见 `btrfs-snapshot-whpx-3214-b.log`。
+
+升级演练先用旧包写入，再于同一次开机中用修复版重新扫描并保存会话，下一次启动后原记录仍可用。见 `btrfs-migrate-whpx-3214-seed.log`、`btrfs-migrate-whpx-3214-migrate.log`、`btrfs-migrate-whpx-3215-after.log`。来自更早启动且无法核实的旧记录只能保留。上述验证不计入新批实装通过数。
+
+### 发现问题前的历史记录
 
 源码 `e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727`，版本 `0.1.0-32`，构建清单 `delivery-inputs-32a/BUILD.json` 的 SHA-256 为 `82496260f4549bab0e9e73f9320dc8f49067679c9cf8de70ba6eca4ab4229c66`。原包和 42 项依赖或后端的版本及摘要见[依赖锁定表](DEPENDENCY_LOCK.md)。
 

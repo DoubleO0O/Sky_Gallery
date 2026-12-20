@@ -33,12 +33,24 @@ def names():
     return [CORE, *(m.package for m in MODULES.values())]
 
 
-def rollback_notice(manual):
-    """Use the packaged guide as the source for both visible rollback warnings."""
+def upgrade_blocks(manual):
     section = manual.split("## 升级、回退与卸载\n")
     require(len(section) == 2, "missing or ambiguous rollback section")
-    blocks = section[1].split("\n## ")[0].strip().split("\n\n")
-    warnings = [p.strip() for p in blocks if p.strip().startswith("请勿回退到")]
+    return [p.strip() for p in section[1].split("\n## ")[0].strip().split("\n\n")]
+
+
+def volume_notice(manual):
+    """Keep the same boot and previous boot instructions in both formats."""
+    blocks = upgrade_blocks(manual)
+    notes = [p for p in blocks if p.startswith(("从旧开发包升级时", "如果旧记录来自上一次开机"))]
+    require(len(notes) == 2 and "Btrfs" in notes[0] and "Ctrl+Shift+S" in notes[0]
+            and "SG-CHANGED" in notes[1], "missing or ambiguous volume instructions")
+    return notes
+
+
+def rollback_notice(manual):
+    """Use the packaged guide as the source for both visible rollback warnings."""
+    warnings = [p for p in upgrade_blocks(manual) if p.startswith("请勿回退到")]
     require(len(warnings) == 1 and "暂停回退" in warnings[0], "missing or ambiguous rollback warning")
     return warnings[0]
 
@@ -57,6 +69,7 @@ def repair(build):
 def plain(build):
     command = install(build, ["raster"])
     manual = (ROOT/"docs/GUIDE.md").read_text(encoding="utf-8")
+    volume = "\n\n".join(volume_notice(manual))
     return f"""天空画廊 {build['version']} 离线使用说明（Arch Linux x86_64）
 
 {CONDITION}
@@ -127,6 +140,9 @@ def plain(build):
 升级或回退时，在目标版本目录重新执行校验。用同一条 sudo pacman -U 命令指定
 该批核心与每个已装组件的完整文件名。缺包或版本不一致时先停止。
 此目录仅有一个候选。回退需要另存的可信完整旧批次，没有旧批次时不要混用版本。
+
+{volume}
+
 {rollback_notice(manual)}
 若只装了第 2 步的两个包，核对移除列表后再确认
 
@@ -198,6 +214,7 @@ def render(build, images):
                    install=install(build, ["raster"]), start=OPEN, check=CHECK, recheck=RECHECK, remove=REMOVE,
                    listing=LIST, instructions=sections(marker+after), source=build["source"],
                    repair=repair(build), older=escape(rollback_notice(text)), logout=escape(LOGOUT),
+                   volume="".join("<p>"+escape(note)+"</p>" for note in volume_notice(text)),
                    library=escape(LIBRARY))
     require(set(re.findall(r"%%([a-z_]+)%%", template)) == content.keys(), "guide template fields")
     return re.sub(r"%%([a-z_]+)%%", lambda m: content[m[1]], template)

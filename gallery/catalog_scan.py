@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 import ctypes
+import fcntl
 import hashlib
 import os
 from pathlib import Path
@@ -71,7 +72,40 @@ def volume(device):
         boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
     except OSError:
         boot = ""
+    if not boot:
+        raise CatalogError("LIB-OFFLINE")
     return f"local-{device}-{boot}"
+
+
+def btrfs_identity(directory_fd):
+    """Use the mounted tree, not its boot-local anonymous device or a mount path."""
+    # Linux x86_64 UAPI, linux/btrfs.h. Only query an open directory on Btrfs.
+    fs_type = ctypes.create_string_buffer(256)
+    statfs = getattr(ctypes.CDLL(None), "fstatfs", None)
+    if (not statfs or statfs(directory_fd, fs_type) != 0
+            or unpack_from("=I", fs_type)[0] != 0x9123683E):
+        return None
+    info, subvol = bytearray(1024), bytearray(504)
+    try:
+        if (fcntl.ioctl(directory_fd, 0x8400941F, info) != 0      # BTRFS_IOC_FS_INFO
+                or fcntl.ioctl(directory_fd, 0x81F8943C, subvol) != 0):  # BTRFS_IOC_GET_SUBVOL_INFO
+            return None
+    except OSError:
+        return None
+    fsid, tree, uuid = info[16:32], subvol[:8], subvol[296:312]
+    if not any(fsid) or not any(tree) or not any(uuid):
+        return None
+    # Snapshots can share inode numbers, creation times and bytes. Their tree
+    # and UUID must differ. The transaction generation changes on normal writes.
+    return "btrfs-"+hashlib.sha256(fsid+tree+uuid).hexdigest()
+
+
+def volume_key(directory_fd, device):
+    if os.fstat(directory_fd).st_dev == device:
+        stable = btrfs_identity(directory_fd)
+        if stable:
+            return stable
+    return volume(device)
 
 
 def object_key(fd, dev):
@@ -134,14 +168,18 @@ def directory(path, selection=None):
         os.close(fd)
 
 
-def root_token(fd):
+def root_token(fd, *, previous=None):
     st = os.fstat(fd)
-    dev = volume(st.st_dev)
+    dev = volume_key(fd, st.st_dev)
     token = object_key(fd, dev)
+    if previous and token and previous != token and dev.startswith("btrfs-"):
+        legacy = volume(st.st_dev)
+        if previous == object_key(fd, legacy):
+            return token, dev, legacy
     if not token:
         # No birth time: do not use this value to identify individual files.
         token = hashlib.sha256(f"root:{dev}:{st.st_ino}".encode()).hexdigest()
-    return token, dev
+    return token, dev, None
 
 
 def opened(parent, name):
@@ -174,11 +212,14 @@ def signature(frame):
     return f"{bits:016x}" + means.hex()
 
 
-def read_record(parent, name, rel, dev, kind, formats, cancel, old):
+def read_record(parent, name, rel, dev, kind, formats, cancel, old, migration=None):
     with opened(parent, name) as source:
         fd = source.fileno()
         st = os.fstat(fd)
         key = object_key(fd, dev)
+        if migration and key:
+            previous, aliases = migration
+            aliases[object_key(fd, previous)] = key
         stamp = version(st)
         if old and old.signature == key and old.version == stamp and old.kind in (formats | VIDEO):
             return old, True
@@ -203,7 +244,7 @@ def read_record(parent, name, rel, dev, kind, formats, cancel, old):
                       kind, st.st_size, width, height), False
 
 
-def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, report):
+def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, report, migration=None):
     result = []
     reused = errors = 0
     device = os.fstat(root).st_dev
@@ -231,7 +272,7 @@ def enumerate_files(root, dev, formats, videos, recursive, previous, cancel, rep
                 st = os.stat(entry, dir_fd=parent, follow_symlinks=False)
                 if not stat.S_ISREG(st.st_mode) or st.st_dev != device:
                     continue
-                record, cached = read_record(parent, entry, rel, dev, kind, formats, cancel, previous.get(rel))
+                record, cached = read_record(parent, entry, rel, dev, kind, formats, cancel, previous.get(rel), migration)
                 result.append(record)
                 reused += int(cached)
             except (OSError, DecodeError, UnicodeError):

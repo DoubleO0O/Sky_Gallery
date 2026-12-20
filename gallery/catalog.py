@@ -10,7 +10,7 @@ import uuid
 
 from . import catalog_db
 from .catalog_scan import (CatalogError, Record, check, directory, enumerate_files,
-                           opened, root_token, version)
+                           object_key, opened, root_token, version, volume_key)
 from .engine import DecodeError
 from .filenames import display_name
 from .formats import FORMATS, VIDEO
@@ -62,6 +62,7 @@ class Entry:
     width: int
     height: int
     revision: int
+    signature: str
 
     @property
     def video(self):
@@ -113,7 +114,8 @@ def entry(row):
         raise CatalogError("LIB-SCOPE")
     return Entry(row["id"], row["folder"], Path(row["path"])/row["rel"], row["kind"], row["taken"],
                  row["rating"], bool(row["favorite"]), bool(row["present"] and row["state"] == "ready"),
-                 row["version"], row["digest"], row["visual"], row["width"], row["height"], row["revision"])
+                 row["version"], row["digest"], row["visual"], row["width"], row["height"], row["revision"],
+                 row["signature"])
 
 
 def same_contents(left, right, cancel=None):
@@ -179,9 +181,24 @@ class Catalog:
             path = Path(row["path"])
             try:
                 with directory(path) as fd:
-                    token, _ = root_token(fd)
-                state = "changed" if token != row["token"] else (
-                    "ready" if row["state"] == "ready" else "recheck")
+                    token, dev, legacy = root_token(fd, previous=row["token"])
+                    device = os.fstat(fd).st_dev
+                if legacy:
+                    state = "recheck"
+                elif token != row["token"]:
+                    state = "changed"
+                elif row["state"] != "ready":
+                    state = "recheck"
+                else:
+                    state = "ready"
+                    if dev.startswith("btrfs-"):
+                        # Every live record belongs to the same device as its
+                        # root. A new anonymous number invalidates cached stamps.
+                        with self.connect() as db:
+                            item = db.execute("SELECT version FROM pictures WHERE folder=? AND present=1 LIMIT 1",
+                                              (row["id"],)).fetchone()
+                        if item and item["version"].split(",", 1)[0] != str(device):
+                            state = "recheck"
             except (OSError, CatalogError):
                 state = "offline"
             if state != row["state"]:
@@ -199,23 +216,30 @@ class Catalog:
         check(cancel)
         try:
             with directory(path, selection) as fd, catalog_db.scan_lock(self.path) as bound:
-                token, dev = root_token(fd)
                 with self.connect(create=True, expected=bound) as db:
+                    root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
+                    token, dev, legacy = root_token(fd, previous=root["token"] if root else None)
                     for row in db.execute("SELECT * FROM roots"):
                         other = Path(local_path(row["path"]))
                         if other == path:
-                            if row["token"] != token:
+                            if row["token"] != token and not legacy:
                                 self._state(path, "changed")
                                 raise CatalogError("LIB-VOLUME")
                         elif ((recursive and path in other.parents) or
                               (row["recursive"] and other in path.parents)):
                             raise CatalogError("LIB-OVERLAP")
-                    root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
                     old = [] if root is None else [
                         path_row(r) for r in db.execute("SELECT * FROM pictures WHERE folder=?", (root["id"],))]
                     previous = {r["rel"]: Record(*(r[k] for k in RECORD_FIELDS)) for r in old if r["present"]}
+                aliases = {}
                 records, reused, errors = enumerate_files(fd, dev, formats, videos, recursive,
-                                                         previous, cancel, report)
+                                                         previous, cancel, report, (legacy, aliases) if legacy else None)
+                # Only this boot can prove the old key. Reconcile still requires
+                # the same digest and an unambiguous path or rename.
+                if aliases:
+                    for row in old:
+                        if row["signature"] and row["signature"] in aliases:
+                            row["signature"] = aliases[row["signature"]]
                 check(cancel)
                 bound.check()
                 with directory(path, selection) as again:
@@ -248,9 +272,9 @@ class Catalog:
                 db.execute("INSERT INTO roots(path,token,state) VALUES(?,?,'recheck')",
                            (stored_path(path), token))
                 root = db.execute("SELECT * FROM roots WHERE path=?", (stored_path(path),)).fetchone()
-            changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?
+            changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?,token=?
                                     WHERE id=? AND generation=? AND token=?""",
-                                 (int(recursive), int(videos), root["id"], root["generation"], root["token"]))
+                                 (int(recursive), int(videos), token, root["id"], root["generation"], root["token"]))
             if changed.rowcount != 1:
                 raise CatalogError("LIB-BUSY")
             db.execute("UPDATE pictures SET present=0 WHERE folder=?", (root["id"],))
@@ -270,7 +294,7 @@ class Catalog:
                 existing = [r["id"] for r in candidates if r["id"] not in used]
                 if len(existing) == 1:
                     values["id"] = existing[0]
-                    db.execute("""UPDATE pictures SET present=1,rel=:rel,folded=:folded,version=:version,
+                    db.execute("""UPDATE pictures SET present=1,rel=:rel,folded=:folded,version=:version,signature=:signature,
                                taken=:taken,visual=:visual,kind=:kind,width=:width,height=:height WHERE id=:id""",
                                values)
                 else:
@@ -331,10 +355,19 @@ class Catalog:
 
     @staticmethod
     def current(item):
+        if not item.available:
+            return False
         try:
             with directory(item.path.parent) as parent:
-                st = os.stat(item.path.name, dir_fd=parent, follow_symlinks=False)
-                return item.available and stat.S_ISREG(st.st_mode) and version(st) == item.stamp
+                fd = os.open(item.path.name, os.O_PATH | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
+                try:
+                    st = os.fstat(fd)
+                    if not stat.S_ISREG(st.st_mode) or version(st) != item.stamp:
+                        return False
+                    # Anonymous device numbers may be reused on a later boot.
+                    return not item.signature or object_key(fd, volume_key(parent, st.st_dev)) == item.signature
+                finally:
+                    os.close(fd)
         except (OSError, CatalogError):
             return False
 

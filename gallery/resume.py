@@ -9,8 +9,8 @@ from pathlib import Path
 import re
 import stat
 
-from . import user_files
-from .catalog_scan import CatalogError, directory, object_key, version, volume
+from . import catalog_scan, user_files
+from .catalog_scan import CatalogError, directory, object_key, version, volume_key
 from .formats import identify
 from .model import View
 
@@ -117,15 +117,23 @@ def freeze(windows):
     return groups
 
 
-def fingerprint(file, volumes):
+def fingerprint(file, volumes, previous=None):
     with directory(file.parent) as parent:
         fd = os.open(file.name, os.O_PATH | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
         try:
             info = os.fstat(fd)
             require(stat.S_ISREG(info.st_mode), OFFLINE)
-            if info.st_dev not in volumes:
-                volumes[info.st_dev] = volume(info.st_dev)
-            return version(info), object_key(fd, volumes[info.st_dev])
+            cache_key = info.st_dev, os.fstat(parent).st_dev
+            if cache_key not in volumes:
+                volumes[cache_key] = volume_key(parent, info.st_dev)
+            active = volumes[cache_key]
+            key = object_key(fd, active)
+            if previous and key and key != previous and active.startswith("btrfs-"):
+                if info.st_dev not in volumes:
+                    volumes[info.st_dev] = catalog_scan.volume(info.st_dev)
+                if object_key(fd, volumes[info.st_dev]) == previous:
+                    return version(info), previous
+            return version(info), key
         finally:
             os.close(fd)
 
@@ -241,7 +249,7 @@ def restore(record=None):
                 view.stamps[file] = stamp
                 if file not in known:
                     try:
-                        known[file] = fingerprint(file, volumes)
+                        known[file] = fingerprint(file, volumes, key)
                     except (FileNotFoundError, NotADirectoryError, PermissionError):
                         known[file] = "SG-OFFLINE"
                     except (Error, CatalogError, OSError):
