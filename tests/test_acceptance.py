@@ -31,6 +31,27 @@ class Ledger(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_candidate(rows, ref)
 
+    def test_each_current_row_matches_the_candidate_summary_and_retains_history_separately(self):
+        results = {
+            "DEL-02": ["current", "reviewed packages", "通过", "check"],
+            "I3-07": ["current", "awaiting peer", "阻塞", "recheck"],
+            "PERF-08": ["previous", "eight hours", "通过", "archive"],
+            "U2-09": ["previous", "unresolved", "失败", "repeat"],
+            "U2-01": ["previous", "not ready", "未测", "pending"],
+        }
+        report = render(results)
+        current, separator, history = report.partition("## 其他批次记录")
+        self.assertTrue(separator)
+        self.assertNotIn("previous", current)
+        rows = [line.strip("|").split(" | ") for line in current.splitlines() if line.startswith("| ")]
+        observed = {row[0].strip(): row[6] for row in rows[1:]}
+        self.assertEqual(len(rows), len(CASES)+1)
+        self.assertEqual(observed, {k: v[0] for k, v in acceptance.current_cases(results, "current")["rows"].items()})
+        self.assertIn("PERF-08 | previous | eight hours | 通过 | archive", history)
+        self.assertIn("U2-09 | previous | unresolved | 失败 | repeat", history)
+        self.assertNotIn("I3-07", history)
+        self.assertNotIn("其他批次记录", render({"DEL-02": results["DEL-02"]}))
+
     def test_summary_requires_a_verified_dependency_row(self):
         for state in ("失败", "阻塞", "未测"):
             rows = {"DEL-02": ["unverified", "no lock", state, "test"]}

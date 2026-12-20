@@ -457,14 +457,28 @@ def summary(results):
 
 
 def render(results):
-    lines = ["# Sky Gallery 逐项验收", "", summary(results), "",
-             "下表保留历史记录，其他构建的通过项在上方统计中计为未测。通过仅适用于列明的提交、包摘要和环境。"
+    headline = summary(results)
+    lock = results.get("DEL-02")
+    current = current_cases(results, lock[0]) if lock and lock[2] == "通过" else None
+    history = []
+    scope = "下表状态与上方本批统计一致。" if current else "尚未确定本批构建，下表仅列各项原记录。"
+    lines = ["# Sky Gallery 逐项验收", "", headline, "",
+             scope + "通过仅适用于列明的提交、包摘要和环境。"
              "原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。", "",
              "| 编号 | 前置与输入 | 命令或操作 | 通过条件 | 候选及包摘要 | 实测及证据 | 状态 | 缺陷或复测 |",
              "|---|---|---|---|---|---|---|---|"]
     for key, details in CASES.items():
         result = results.get(key, ["—", "—", "未测", "—"])
+        if current and result[0] != current["candidate"]:
+            if result[0] != "—":
+                history.append((key, *result))
+            status, actual, note = current["rows"][key]
+            result = ["—", actual, status, note]
         lines.append("| " + " | ".join((key, *details, *result)) + " |")
+    if history:
+        lines.extend(["", "## 其他批次记录", "", "以下记录只供追溯，不计入本批结果。", "",
+                      "| 历史编号 | 原构建及包摘要 | 当时实测及证据 | 当时状态 | 当时备注 |", "|---|---|---|---|---|"])
+        lines.extend("| " + " | ".join(row) + " |" for row in history)
     return "\n".join(lines) + "\n"
 
 
