@@ -89,6 +89,43 @@ class ManualRefresh(unittest.TestCase):
         self.assertIn("重新检测完成", self.response())
         self.assertEqual(self.submit.call_count, 4)
 
+    def test_late_sample_during_install_queues_one_fresh_verification(self):
+        self.request()
+        delayed = Future()
+        self.submit.side_effect = [done((self.inv, None)), delayed, done((self.inv, None)), done(None)]
+        self.watch.refresh()
+        self.assertEqual(self.reg.checking, {"raster"})
+        self.watch.invalidate()
+        self.reg.running = ("extra", "install")
+        with patch.object(self.watch, "request", wraps=self.watch.request) as retry:
+            delayed.set_exception(Failure("M-LOADER"))
+            retry.assert_called_once_with(500, verify=True)
+        self.assertIs(self.watch.recheck, True)
+        self.assertFalse(self.watch.active)
+        self.assertFalse(self.reg.checking)
+        self.assertFalse(self.reg.problems)
+        self.assertFalse(self.reg.verified)
+        self.watch.refresh()
+        self.assertEqual(self.submit.call_count, 2)
+        self.reg.running = None
+        self.watch.refresh()
+        self.assertEqual(self.submit.call_count, 4)
+        self.assertIs(self.watch.recheck, False)
+        self.assertIn("1 个通过样本验证", self.response())
+
+    def test_closed_watch_discards_verification_without_scheduling_another(self):
+        self.request()
+        delayed = Future()
+        self.submit.side_effect = [done((self.inv, None)), delayed]
+        self.watch.refresh()
+        self.watch.stop()
+        with patch.object(self.watch, "request") as retry:
+            delayed.set_result(None)
+            retry.assert_not_called()
+        self.assertFalse(self.reg.verified)
+        self.assertFalse(self.reg.checking)
+        self.assertFalse(self.watch.active)
+
     def test_busy_defers_and_unknown_or_restart_never_announce_success(self):
         self.request()
         self.submit.side_effect = [done(error=Failure("M-LOCK")), done(error=RuntimeError()), done((None, None))]

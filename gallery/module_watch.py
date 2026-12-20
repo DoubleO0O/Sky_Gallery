@@ -77,8 +77,9 @@ class ModuleWatch:
         outcome = reg.reconcile()
         return reg.snapshot(), outcome
 
-    def stale(self, generation):
-        return self.closed or self.registry.running or self.generation != generation
+    def stale(self, generation) -> bool:
+        # running holds the (module, action) pair until the foreground operation ends.
+        return self.closed or self.registry.running is not None or self.generation != generation
 
     def scanned(self, future, generation, check):
         if self.closed:
