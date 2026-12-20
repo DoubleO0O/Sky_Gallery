@@ -121,6 +121,37 @@ def single_jpeg(fd):
     return False
 
 
+def single_tiff(fd):
+    """Check the primary directory without loading layer data or following child IFDs."""
+    head = os.pread(fd, 16, 0)
+    order = {b"II": "little", b"MM": "big"}.get(head[:2])
+    if len(head) != 16 or not order:
+        return False
+    magic = int.from_bytes(head[2:4], order)
+    if magic == 42:
+        count_size, entry_size, pointer_size = 2, 12, 4
+    elif magic == 43 and int.from_bytes(head[4:6], order) == 8 and head[6:8] == b"\0\0":
+        count_size, entry_size, pointer_size = 8, 20, 8
+    else:
+        return False
+    offset = int.from_bytes(head[pointer_size:2*pointer_size], order)
+    size = os.fstat(fd).st_size
+    if not 2*pointer_size <= offset <= size-count_size:
+        return False
+    raw = os.pread(fd, count_size, offset)
+    count = int.from_bytes(raw, order)
+    if len(raw) != count_size or not 1 <= count <= 4096:
+        return False
+    length = count*entry_size+pointer_size
+    entries = os.pread(fd, length, offset+count_size)
+    if len(entries) != length or any(entries[-pointer_size:]):
+        return False
+    # Pillow counts next-IFD pages only, and may silently skip field types
+    # such as IFD8. Read tag IDs directly for SubIFDs and ImageSourceData.
+    return all(int.from_bytes(entries[i:i+2], order) not in (330, 37724)
+               for i in range(0, count*entry_size, entry_size))
+
+
 def standard(stream, request, header):
     kind = request.get("kind", "")
     allowed = (PICTURES[kind],) if kind else tuple(dict.fromkeys(PICTURES.values()))
@@ -201,6 +232,11 @@ def standard(stream, request, header):
             header["jpeg_single"] = single_jpeg(stream.fileno())
         except OSError:
             header["jpeg_single"] = False
+    if im.format == "TIFF" and pages == 1 and not request["edge"]:
+        try:
+            header["tiff_single"] = single_tiff(stream.fileno())
+        except OSError:
+            header["tiff_single"] = False
     header["delay"] = int(im.info.get("duration", 0) or 0)
     if exif_orientation not in (0, 1):
         im = ImageOps.exif_transpose(im)

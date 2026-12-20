@@ -525,8 +525,9 @@ class ExportDialog(Dialog):
         self.name.set_text(previous+"."+fmt)
         self.quality.get_parent().set_visible(fmt in ("jpeg", "webp"))
         notes = loss_notes(self.frame, fmt)
-        if overwrite_issue(self.source, self.frame) == "WRITE-COMPOUND":
-            notes.insert(0, MESSAGES["WRITE-COMPOUND"])
+        issue = overwrite_issue(self.source, self.frame)
+        if issue in ("WRITE-COMPOUND", "WRITE-TIFF-COMPOUND"):
+            notes.insert(0, MESSAGES[issue])
         self.notes.set_text("\n".join(notes) or "保留当前画面的像素。")
         self.error.set_text("")
 

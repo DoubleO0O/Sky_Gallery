@@ -33,6 +33,7 @@ MESSAGES = {
     "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
     "WRITE-DEPTH": "当前画面的精度低于原图，不能覆盖。请另存为 8 位副本。",
     "WRITE-COMPOUND": "此 JPEG 可能含有视频或其他附加内容，不能覆盖原图。另存副本只保留当前画面。",
+    "WRITE-TIFF-COMPOUND": "此 TIFF 可能含有子图或图层，不能覆盖原图。另存副本只保留当前画面。",
     "WRITE-CANCEL": "操作已取消。",
     "WRITE-TRASH": "回收站不可用，已停止删除。",
     "WRITE-MOVE-CONFLICT": "改名时文件或目录发生变化。请核对原位置和预览中的新名称，暂勿重复操作。",
@@ -332,6 +333,8 @@ def overwrite_issue(source, frame):
         return "WRITE-UNSAFE"
     if frame.info["format"] == "JPEG" and frame.info.get("jpeg_single") is not True:
         return "WRITE-COMPOUND"
+    if frame.info["format"] == "TIFF" and frame.info.get("tiff_single") is not True:
+        return "WRITE-TIFF-COMPOUND"
     return None
 
 
