@@ -6,14 +6,14 @@
     "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选"
   ],
   "DEL-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-34a/BUILD.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-35a/BUILD.json",
     "通过",
     "项目许可未定，系统包不捆绑，见依赖锁定表"
   ],
   "DEL-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-34a/after.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-35a/after.json",
     "通过",
     "包归属、完整性、私有目录、起止安装清单和事务日志均已核对"
   ],
@@ -840,50 +840,50 @@
     "真实三方实装，30 份合成原件摘要不变"
   ],
   "I4-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-35a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "M1-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "启动前用户与系统总线、进程均无 Sky 服务，普通用户可独立打开与切换图片 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -924,8 +924,8 @@
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
   "M1-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-35a/results.json",
     "阻塞",
     "缺少 Sky Linux 候选及发行版核准矩阵，未验发行版事务"
   ],
@@ -1278,8 +1278,8 @@
     "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选。另核 12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-34.log"
   ],
   "PKG-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1326,26 +1326,26 @@
     "独立 KMS，分别核对合成器和客户端的退出状态，详见报告"
   ],
   "PKG-11": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-34a/results.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-35a/results.json",
     "阻塞",
     "无可用的 Sky Linux 候选。未在发行版上执行安装或升级"
   ],
   "PKG-12": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-35a.log",
     "通过",
-    "另核对默认特性及 Arch 上 549 项 Python 测试"
+    "另核对默认特性及 Arch 上 590 项 Python 测试"
   ],
   "PKG-13": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-35a.log",
     "通过",
-    "另核对默认特性及 Arch 上 549 项 Python 测试"
+    "另核对默认特性及 Arch 上 590 项 Python 测试"
   ],
   "PKG-14": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-34a.log",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-35a.log",
     "通过",
     "无互斥特性组合，如新增特性需重新审查"
   ],
@@ -1662,50 +1662,50 @@
     "普通 TIFF 取消覆盖，原件与附属样本逐一核对"
   ],
   "U1-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "右键第三行，通过打开方式启动天空画廊，屏幕为第三张紫图，默认仍为 imv · manager-real-35a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "普通用户从中文相册按相对路径打开，标题和图像一致 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "传入第一、三、二张，双向遍历不混入第四张 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "传入第一、三、二张，双向遍历不混入第四张 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "选中前两行跨窗口拖至画布，顺序、两端、中心色和原件正确 · manager-real-35a/journey/events.json",
     "通过",
     "thunar 4.20.11-1"
   ],
   "U1-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "点击顶部打开，通过系统选择器打开原多选以外的第四张 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "空格目录和文件名在键盘与桌面入口均完整保留 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "首个相对文件名含前导短横线、引号、井号和百分号，命中原图，无额外文件 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U1-08": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "目录 0555，四张图 0444，选择与翻图成功，目录及原件摘要不变 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -1812,8 +1812,8 @@
     "开发实装，最终候选重跑"
   ],
   "U3-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -2064,8 +2064,8 @@
     "开发实装，最终候选重跑"
   ],
   "U5-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "首个进程全程键盘，Ctrl+O 选择后翻图，Ctrl+W 正常退出 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
@@ -2076,14 +2076,14 @@
     "开发实装，最终候选重跑"
   ],
   "U5-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "AT-SPI 实际枚举 14 个可见按钮，名称唯一且均能聚焦 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
   "U5-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "检查中文标题、系统文件选择器、打开方式菜单和文件名，未见缺字方框 · open-real-35a/journey/events.json",
     "通过",
     "独立中文 Wayland 会话，原 PNG 关联保持 imv"
   ],
