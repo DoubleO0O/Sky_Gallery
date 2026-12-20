@@ -2,7 +2,7 @@
 
 面向 Arch Linux x86_64 桌面的本地图片查看器。支持按需安装图像格式、并排浏览、轻编辑和本地图库。可独立运行。与 Sky Harbor 和 Sky Mirror 的联动仍在验证中。
 
-**第 28 批正在验证，尚未放行。** 请在隔离桌面用新账号和样图试用。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。验收表同时列有历史批次，须按每行标明的版本判断。
+**第 28 批在组件下载失败后重试时出现异常，尚未放行。** 请在隔离桌面用新账号和样图试用。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。验收表同时列有历史批次，须按每行标明的版本判断。
 
 ## 第一次看图
 

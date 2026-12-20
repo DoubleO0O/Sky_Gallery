@@ -1,8 +1,8 @@
 # 开发验证说明
 
-## 第 28 批复测入口
+## 第 28 批失败现场
 
-当前安装验证使用 `be01137c1e4245b3f7fa539978d1108bbd1294f1` 的 0.1.0-28。交接时先看 [实装验证记录](TEST_REPORT.md) 和 [本批依赖摘要](DEPENDENCY_LOCK.md)。第一轮可用 `python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-28b/plan.json" arch-28b --verify` 复读。下一轮沿用已审核的构建输入与实际证据组，在新目录继续核对格式、存储故障、模块、联动、性能与生命周期。切勿向已完成的证据目录写入。
+`be01137c1e4245b3f7fa539978d1108bbd1294f1` 的 0.1.0-28 在组件重试时出现后台回调异常。先查 [实装验证记录](TEST_REPORT.md)、[依赖摘要](DEPENDENCY_LOCK.md) 与 `transfer-real-28a/test.log`。异常前的记录可用 `python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-28d/plan.json" arch-28d --verify` 复读。修复后用新批次独立构建并优先运行 `tools/transfer_journey.py` 验证 HTTP 503、手动重试、暂停、取消及续传。切勿向已完成的证据目录写入或跨批继承结论。
 
 第 27 批及以前的运行代码不用于真实用户资料。第 28 批需同时复验混合多选、切图后迟到的图库请求、收藏确认、原始文件名字节和 Harbor 跟随。构建前请核对源码号与打包输入，安装后再运行各项实测。历史记录不能代替当前版本的证据。
 
