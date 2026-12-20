@@ -14,9 +14,9 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/organizer
 
 保留会话日志、桌面信息与整个 journey 目录。可用 `python3 -B tools/record_organizer.py "$LAB" 32 32a` 复查两张原图、四次截图、已安装模块摘要、事件次序和最终图库。向新计划添加 `"organizer": ["32a"]`。若只做开发目录演练，请单列为开发验证。
 
-## 第 31 批验证入口
+## 第 31 批历史验证入口
 
-已用 `dd5230be2d186c8b9adbcae2f9f3dccf4991fb14` 构建，包摘要与复建命令见下文。在新装 Polkit 的隔离桌面，若授权失败，可先核对 `polkit-agent-helper.socket` 和系统包完整性。第 31 批在构建前正常重启后，原服务自行就绪。
+已用 `dd5230be2d186c8b9adbcae2f9f3dccf4991fb14` 构建，历史包摘要见该批的依赖锁定表。在新装 Polkit 的隔离桌面，若授权失败，可先核对 `polkit-agent-helper.socket` 和系统包完整性。第 31 批在构建前正常重启后，原服务自行就绪。
 
 从 `qualification-arch-31j/plan.json` 新建后续计划，保留原目录及 40 组来源。该次复读为 396 项通过、6 项阻塞、14 项未测，仍不可放行。保留真实客户端输入，并先核对[联动记录](INTEGRATION.md)中的版本和限制。布局及打开两组已人工核对，标识均为 `31a`。生命周期使用 `["30", "31a"]`，写入使用 `["31a", "31a"]`。先核对旧包和新包的每个摘要与签名，保持活动测试仓指向新批。仅在专用来宾和合成用户资料中执行 `arch_lifecycle.py "$run/journey" 31 30`，不得把旧版作为日常回退建议。
 
@@ -395,20 +395,20 @@ python3 -B tools/record_catalogue.py "$LAB" 26 26a "$proof" "$approved"
 
 从本项目可信的历史提交生成输入，使用支持 `git archive --add-virtual-file` 的 Git、gzip、tar、Python 3.12 或更新版本及 zstd。新候选用默认参数，SOURCE_COMMIT 在归档中固定为普通文本文件，不继承输出盘的可执行位。不要在已有文件的目录重新生成。
 
-第 31 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
+第 32 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
 
 ```bash
-source_id=dd5230be2d186c8b9adbcae2f9f3dccf4991fb14
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-31" "$source_id" 31
-cd "$HOME/gallery-rebuild-31"
+source_id=e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-32" "$source_id" 32
+cd "$HOME/gallery-rebuild-32"
 sha256sum -c SHA256SUMS
 export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
 makepkg -s
 ```
 
-源包 SHA-256 为 `c5cc28e0f4b9bdd93979bbc1150eceee0debe1f015ae240433b9f07b64255678`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
+源包 SHA-256 为 `b4a7dc46485aae0ada7e55eb9ec0001a632fc54dceeb0dcf94b20f234fe2e6df`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
 
-回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 31 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 31 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
+回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 32 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 32 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
 
 ## 长稳最终复核
 

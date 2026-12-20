@@ -62,6 +62,17 @@ class DeliveryInputs(unittest.TestCase):
                 self.assertEqual(args[3:], ["$source_id", version.rsplit("-", 1)[1]])
                 self.assertIn(f'cd "{args[2]}"', body)
 
+    def test_handoff_archive_digest_and_review_command_match_the_locked_build(self):
+        docs = Path(__file__).resolve().parents[1]/"docs"
+        lock = (docs/"DEPENDENCY_LOCK.md").read_text(encoding="utf-8")
+        handoff = (docs/"HANDOFF.md").read_text(encoding="utf-8")
+        (version, release), = re.findall(r"Arch x86_64 版本 `([0-9.]+)-(\d+)`", lock)
+        archive = re.escape(f"sky-gallery-{version}.tar.gz")
+        digest, = re.findall(rf"^\| {archive} \| `([a-f0-9]{{64}})` \|$", lock, re.M)
+        self.assertEqual(re.findall(r"源包 SHA-256 为 `([a-f0-9]{64})`", handoff), [digest])
+        review, = re.findall(r"`(python3 -IB tools/delivery_inputs\.py [^`\n]+)`", handoff)
+        self.assertEqual(shlex.split(review)[3:6], ["$LAB", release, "$source_id"])
+
     def test_dependency_must_match_the_actual_installed_version(self):
         row = dict(name="test-lib", version="2:1.2-3", licenses=["MIT"], sha256="b"*64, repo="extra")
         roles = {"test-lib": {"raster", "core"}}
