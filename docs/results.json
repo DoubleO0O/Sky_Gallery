@@ -6,14 +6,14 @@
     "原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选"
   ],
   "DEL-02": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-31a/BUILD.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "复查 13 包、42 项系统依赖或后端的构建版本、使用位置、许可和包摘要 · delivery-inputs-32a/BUILD.json",
     "通过",
     "项目许可未定，系统包不捆绑，见依赖锁定表"
   ],
   "DEL-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-31a/after.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "13 个原包与 86 个实装文件一致，另从来宾复读字节、长度、权限与属主 · installed-real-32a/after.json",
     "通过",
     "包归属、完整性、私有目录、起止安装清单和事务日志均已核对"
   ],
@@ -828,44 +828,44 @@
     "真实三方实装，30 份合成原件摘要不变"
   ],
   "I4-01": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-02": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-03": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-04": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "选择跳过后离线再联网均不提示，不触发安装 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-05": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "两次离线均保留稍后继续状态，仅主动继续时提供目录 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-06": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "重复离线和联网，只在首次恢复时返回一次内嵌提示 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
   "I4-07": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "四次目录响应和 11 次状态转换均不接管首登，无包操作，偏好不变 · catalogue-real-32a/results.json",
     "通过",
     "仅实装本机契约，外部服务待联调"
   ],
@@ -912,8 +912,8 @@
     "独立 Arch 来宾，yay 13.1.0，仅使用签名测试仓"
   ],
   "M1-08": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "Arch 临时签名仓同批计划通过，错源、错摘要、版本与依赖冲突被拒 · catalogue-real-32a/results.json",
     "阻塞",
     "缺少 Sky Linux 候选及发行版核准矩阵，未验发行版事务"
   ],
@@ -1314,26 +1314,26 @@
     "独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告"
   ],
   "PKG-11": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-31a/results.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "仅有 Arch 系统和本机批次预检记录 · catalogue-real-32a/results.json",
     "阻塞",
     "无可用的 Sky Linux 候选。未在发行版上执行安装或升级"
   ],
   "PKG-12": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-32a.log",
     "通过",
-    "另核对默认特性及 Arch 上 469 项 Python 测试"
+    "另核对默认特性及 Arch 上 487 项 Python 测试"
   ],
   "PKG-13": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-32a.log",
     "通过",
-    "另核对默认特性及 Arch 上 469 项 Python 测试"
+    "另核对默认特性及 Arch 上 487 项 Python 测试"
   ],
   "PKG-14": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-31a.log",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "Cargo 元数据仅 desktop 一个开关，默认开启，关闭与全开均通过 · logs/features-real-32a.log",
     "通过",
     "无互斥特性组合，如新增特性需重新审查"
   ],
@@ -1632,20 +1632,20 @@
     "核对改名前后五份文件、预览、确认和逐项结果"
   ],
   "SAFE-50": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-31a/journey/events.json、scope-favorite-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "手动添加及首次收藏均拒绝同名替换，重选前未建库 · scope-manual-real-32a/journey/events.json、scope-favorite-real-32a/journey/events.json",
     "通过",
     "逐库核对唯一目录和两张原图，未选图无记录，仅收藏入口标记首图"
   ],
   "SAFE-51": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "动态 JPEG 拒绝覆盖，旋转副本逐像素复查，原件附带的五帧视频完整 · compound-real-32a/journey/events.json",
     "通过",
     "核对渐进单图对照、动态照片偏移及 MP4 解码摘要"
   ],
   "SAFE-52": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "大小端子图、隐藏图层和 BigTIFF 子图均拒绝覆盖，五张静态副本逐像素复查 · tiff-real-32a/journey/events.json",
     "通过",
     "普通 TIFF 取消覆盖，原件与附属样本逐一核对"
   ],
@@ -1896,8 +1896,8 @@
     "开发实装，最终候选重跑"
   ],
   "U3-20": [
-    "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",
-    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-31a/journey/events.json",
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素 · load-real-32a/journey/events.json",
     "通过",
     "开发实装，最终候选重跑"
   ],
@@ -2218,6 +2218,18 @@
     "授权入库和重新扫描后，六个标识保持，逐名搜索命中，只有目标图被收藏 · filenames-real-31a/journey/events.json",
     "通过",
     "真实 SQLite 临时图库"
+  ],
+  "U6-16": [
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-32a/journey/events.json",
+    "通过",
+    "核对两份原件、图库记录和两次写入失败后的版本号"
+  ],
+  "U6-17": [
+    "e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f",
+    "另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-32a/journey/events.json",
+    "通过",
+    "冲突保留输入，最终首图仍为四星和收藏，次图无标记"
   ],
   "U7-01": [
     "dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4",

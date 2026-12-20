@@ -1,6 +1,6 @@
 # 本次构建的依赖与许可核对
 
-源码 `dd5230be2d186c8b9adbcae2f9f3dccf4991fb14`，Arch x86_64 版本 `0.1.0-31`。
+源码 `e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727`，Arch x86_64 版本 `0.1.0-32`。
 项目许可尚未指定。LicenseRef-Undeclared 表示尚无发行授权。下表使用 Arch 软件仓的包声明，没有代替上游法律文本，也未授予再分发权。
 
 直接依赖来自各包的 .PKGINFO。所有条目均以同批 .BUILDINFO 中的版本和配套 core 与 extra 数据库交叉核对。core 表示必需运行库，optional 表示系统可选依赖，build 和 check 表示构建或测试，backend 表示另核对的图形或解码后端。其余标识为可选包的短名。此表不等同于系统内所有传递依赖。
@@ -60,21 +60,21 @@
 |---|---|
 | core.db | `14324250d60351fb0d50f936704c28c8c146b51d7dfea3b7f9e8ae0767fc3448` |
 | extra.db | `e9dd2a8fc5aa7139a7129cc09913ef63d00d5ea4ee28267afa7f945decebec81` |
-| PKGBUILD | `8b525691b88b355ba3fe41155d7a9bd6d83e9e59d2462d93d9fa4caf37b07f23` |
-| SHA256SUMS | `48c2358781386678bc5c8f1cfabfd89fb317b41fd7063e85e4eaea27ffd09942` |
-| SOURCE_COMMIT | `16848734f326ed97e6d3ae9ebf944e4d31e287fd454b79373f842a2170f19404` |
-| SOURCE_DATE_EPOCH | `3e4d2ccc36ea0b75683502998dfcb3ac987882cb450df2d35ea0aa199f416507` |
-| sky-gallery-0.1.0.tar.gz | `c5cc28e0f4b9bdd93979bbc1150eceee0debe1f015ae240433b9f07b64255678` |
-| sky-gallery-0.1.0-31-x86_64.pkg.tar.zst | `8483f82477029784f4379d95c2ec106c77329bbb8fee879c17a95f60becadb20` |
-| sky-gallery-archives-0.1.0-31-x86_64.pkg.tar.zst | `3d7ab539250b8069a30c4917e5c7958024a076e9c0036438113f71cd615edb6d` |
-| sky-gallery-design-0.1.0-31-x86_64.pkg.tar.zst | `dfb3709ecb3294e07f9b07f2cbb01094b8f9dc68509d25961c27273d4640916e` |
-| sky-gallery-editor-0.1.0-31-x86_64.pkg.tar.zst | `c533388364b134f758cbadfe8f6b19fdd0e06a611004bff2f32f5b9ce5ad31ef` |
-| sky-gallery-extra-0.1.0-31-x86_64.pkg.tar.zst | `780b8ecd78c4b1537322650c5fd9dcd61dc123ac0c3898a8e80181a9b39457ff` |
-| sky-gallery-hdr-0.1.0-31-x86_64.pkg.tar.zst | `871824c906edbbd62948f5ea2eae8cd49941b4246e20e7ec431a1776d4a9d56e` |
-| sky-gallery-library-0.1.0-31-x86_64.pkg.tar.zst | `d23deb8d047977cc2c81df1980a91c11ed8389a7dfce877e44fd3cb02d24aaf6` |
-| sky-gallery-metadata-0.1.0-31-x86_64.pkg.tar.zst | `97fed07fc722b06c3a12ff105b87bca692aad11289b8d698eecd63ccf768a9ea` |
-| sky-gallery-modern-0.1.0-31-x86_64.pkg.tar.zst | `b96d509b759491eb9af4706aeb253d1352262f5a07384bfa8f4b3929bc16739b` |
-| sky-gallery-pages-0.1.0-31-x86_64.pkg.tar.zst | `e0da4be635449d60a98e0a76150dc92f45adea51b0e9a5106b723396ae2ea20f` |
-| sky-gallery-raster-0.1.0-31-x86_64.pkg.tar.zst | `997fc54fd120fbccd782d058d11e247743af15d59c98d3844024d3bb92627f78` |
-| sky-gallery-raw-0.1.0-31-x86_64.pkg.tar.zst | `46ad44963fd992d69b1cb1f7fcdd8fdb5d03e978f44748abe24cc9f866a6b715` |
-| sky-gallery-video-0.1.0-31-x86_64.pkg.tar.zst | `9e5aa4598be8ba9b610c082ea501a0ae45bf95a23dbfafc11796a0f6635fda00` |
+| PKGBUILD | `1aa843d093831085a82624bca51a07d4c2320d5ce8e2f68037cf267bd929a871` |
+| SHA256SUMS | `2da9f83b84d91d3921358d0349312e486cbf8389917c18eca095801227ec9dd0` |
+| SOURCE_COMMIT | `7bf59f442c6ae584e9494bdad4b8dab85d6df6d74689712efb934978cabb67b6` |
+| SOURCE_DATE_EPOCH | `032622c737175027a12b63d16058052e236ebaf316f65cc1a491492f485a5eff` |
+| sky-gallery-0.1.0.tar.gz | `b4a7dc46485aae0ada7e55eb9ec0001a632fc54dceeb0dcf94b20f234fe2e6df` |
+| sky-gallery-0.1.0-32-x86_64.pkg.tar.zst | `c8ad38820959d8e3bf22671be736907115b9b89d5aafcd40ecb8f9746a4d8a27` |
+| sky-gallery-archives-0.1.0-32-x86_64.pkg.tar.zst | `dcc88bf38bd2b38b74582adc3bdd4056e1bfe88ddd99ded9e20eb30dd833caff` |
+| sky-gallery-design-0.1.0-32-x86_64.pkg.tar.zst | `2d37c77d6aea5446e13299ed879f174055d5e771c26eed49259a87b3688eab8a` |
+| sky-gallery-editor-0.1.0-32-x86_64.pkg.tar.zst | `0df67c987330ecc2d3f49c687248532fdf99e70266079697f3f958c765e482fe` |
+| sky-gallery-extra-0.1.0-32-x86_64.pkg.tar.zst | `d71f22a4b45f5d900ed90b842724cfe7c36d7685c779dcb8c758dfcc5e649648` |
+| sky-gallery-hdr-0.1.0-32-x86_64.pkg.tar.zst | `a7a49f90029f047768822f7c3b3ba9b50b5f299771cd0ee86aad67587480d9b8` |
+| sky-gallery-library-0.1.0-32-x86_64.pkg.tar.zst | `52148dbc9a2df7c748e78a70247c3dd693730c2345bb4607bfb8320c156cbe00` |
+| sky-gallery-metadata-0.1.0-32-x86_64.pkg.tar.zst | `a44ba778ede1cc912686b867fb369f4e1862625b0a7ebc1a1b880f143837df27` |
+| sky-gallery-modern-0.1.0-32-x86_64.pkg.tar.zst | `2e63d4228d940a36ebfe1417375742f8dc4af1cd3c67e734916ca7adefeb0f21` |
+| sky-gallery-pages-0.1.0-32-x86_64.pkg.tar.zst | `ec3d769489ed51f5934ecb61685284e93724f41c5242fd55342af4b29c95b67c` |
+| sky-gallery-raster-0.1.0-32-x86_64.pkg.tar.zst | `407f32549c88b127a19b6fb1f7e10f842276877495a0b77804d44cf21d544583` |
+| sky-gallery-raw-0.1.0-32-x86_64.pkg.tar.zst | `4b5359fee53123f4420a878b9154527751e508278d7ec25a98fc58550902ef6b` |
+| sky-gallery-video-0.1.0-32-x86_64.pkg.tar.zst | `f50d7207efff85b78189632b74e7ab0eb8de861417a63b5c03f473150f5ac78e` |
