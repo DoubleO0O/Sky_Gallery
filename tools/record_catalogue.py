@@ -8,6 +8,7 @@ import sys
 
 from acceptance import ROOT, render
 from record_modules import original_packages, read, require
+from suite_receipts import python_tests, rust_tests
 
 sys.path.insert(0, str(ROOT))
 from gallery.formats import CORE_DEPENDENCIES, MODULES
@@ -96,30 +97,7 @@ def check_report(data, commit, version, core, extra, dependencies):
 
 
 def python_results(trace):
-    """Count unique verbose unittest successes, including the archived helper trace."""
-    summaries = list(re.finditer(r"^Ran ([1-9][0-9]*) tests in [0-9.]+s\n\nOK$", trace, re.M))
-    require(len(summaries) == 1 and len(re.findall(r"^Ran ", trace, re.M)) == 1, "incomplete suite")
-    summary, = summaries
-    # The first mixed-cache test emitted the helper's commit marker on stdout
-    # between unittest's prefix and status. Only that exact pair is admissible.
-    name = "test_mixed_batch_checks_cached_and_streamed_packages_before_install"
-    header = f"{name} (test_pacman_cache.SystemCache.{name}) ... "
-    lines = trace[:summary.start()].splitlines()
-    seen = set()
-    for i, line in enumerate(lines):
-        if line == "ok":
-            require(i > 0 and lines[i-1] == header+"SG-COMMIT", "unmatched test status")
-        if not line.startswith("test_"):
-            continue
-        if line == header+"SG-COMMIT":
-            require(i+1 < len(lines) and lines[i+1] == "ok", "incomplete helper test")
-            line = header+"ok"
-        result = re.fullmatch(r"(test_\w+) \(([\w.]+)\.\1\) \.\.\. ok", line)
-        require(result and line not in seen, "duplicate or incomplete test")
-        seen.add(line)
-    require(len(seen) == int(summary[1]) and not re.search(r"^(?:test_|ok$)", trace[summary.end():], re.M),
-            "incomplete suite")
-    return len(seen)
+    return len(python_tests(trace))
 
 
 def feature_matrix(trace, commit, version):
@@ -140,13 +118,14 @@ def feature_matrix(trace, commit, version):
     require(marker < start < stop and [s for s in lines[start:stop] if s.startswith("+ cargo ")] == commands,
             "feature command sequence")
     indices = [lines.index(c) for c in commands] + [stop]
+    suites = []
     for i, (a, b) in enumerate(zip(indices[1:], indices[2:])):
         block = lines[a+1:b]
         kind = "test" if i % 3 == 1 else "dev"
         require(sum(f"Finished `{kind}` profile" in line for line in block) == 1, "incomplete build")
         if kind == "test":
-            require(sum(line.startswith("test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")
-                        for line in block) == 1, "incomplete Rust tests")
+            suites.append(rust_tests("\n".join(block)))
+    require(len(suites) == 3 and len(set(suites)) == 1 and len(suites[0]) == 2, "different Rust suites")
     python = trace[trace.index("+ python3 -m unittest discover -s tests -v"):]
     require(not re.search(r"^(error[:\[]|FAILED|FAIL:|ERROR:)", trace, re.M), "incomplete suite")
     return python_results(python)

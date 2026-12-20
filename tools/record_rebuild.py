@@ -14,6 +14,7 @@ from arch_rebuild import clean_packages, export_build, export_json, inputs, sour
 from delivery_inputs import audit_snapshot, verify_source_set
 from payloads import NAMES, approved_bytes, inventory, manifest, require, verify
 from record_modules import decode, read, verified_archives
+from suite_receipts import python_tests, rust_tests
 
 
 def environment_matches(packages, listed):
@@ -23,7 +24,7 @@ def environment_matches(packages, listed):
             and expected == recorded, "makepkg recorded a different installation")
 
 
-def build_log(text, version):
+def build_suites(text, version):
     require(not re.search(r"^(?:==> ERROR:|OK \(|FAILED|test result: FAILED)", text, re.M), "failed or skipped checks")
     required = [*(re.escape(name)+": OK" for name in sorted(source_names(version)-{"SHA256SUMS"})),
                 "==> Making package: sky-gallery "+re.escape(version)+r" \(.+\)",
@@ -42,7 +43,25 @@ def build_log(text, version):
     packages = list(re.finditer(r'^==> Creating package "([^"]+)"\.\.\.$', text, re.M))
     require(sorted(p[1] for p in packages) == NAMES and steps[-2].start() < packages[0].start()
             and packages[-1].start() < steps[-1].start(), "unexpected split packages")
-    return int(steps[-4][1]), int(steps[-3][1])
+    begin, rust_end, end = steps[-5].end(), steps[-4].end(), steps[-2].end()
+    outside = text[:begin]+"\n"+text[end:]
+    require(not re.search(r"^(?:test[_ ]|running [0-9]|ok$|Ran )", outside, re.M),
+            "test receipt outside check stage")
+    rust, python = text[begin:rust_end], text[rust_end:end]
+    require(not re.search(r"^test_", rust, re.M) and not re.search(r"^(?:test |running [0-9])", python, re.M),
+            "unexpected test order")
+    return rust_tests(rust), python_tests(python)
+
+
+def build_log(text, version):
+    rust, python = build_suites(text, version)
+    return len(rust), len(python)
+
+
+def compare_checks(original, rebuilt, version):
+    suites = build_suites(original, version)
+    require(suites == build_suites(rebuilt, version), "different test identities")
+    return tuple(map(len, suites))
 
 
 def source_audit(work, proof, rebuilt):
@@ -83,9 +102,7 @@ def review(root, number, tag, folder, approval):
                         makepkg=end["makepkg"], report=end["report"], status=0),
             "system or receipt changed")
     require(verify_source_set(work, source, version, proof["epoch"]) == source_hashes, "different inputs at rebuild")
-    counts = build_log(trace.decode(), version)
-    require(build_log((root/"logs"/f"makepkg-{number}.log").read_text(), version) == counts,
-            "different number of tests")
+    counts = compare_checks((root/"logs"/f"makepkg-{number}.log").read_text(), trace.decode(), version)
     report = verify(proof, original, rebuilt=work)
     require(report == decode(comparison), "local comparison differs")
     new_audit = source_audit(work, proof, report["rebuilt"])
