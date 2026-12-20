@@ -354,20 +354,20 @@ python3 -B tools/record_catalogue.py "$LAB" 26 26a "$proof" "$approved"
 
 从本项目可信的历史提交生成输入，使用支持 `git archive --add-virtual-file` 的 Git、gzip、tar、Python 3.12 或更新版本及 zstd。新候选用默认参数，SOURCE_COMMIT 在归档中固定为普通文本文件，不继承输出盘的可执行位。不要在已有文件的目录重新生成。
 
-第 28 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
+第 30 批使用常规文件标识。也可直接使用随包提供的原始五份构建输入。在独立 Arch 系统先核对 PKGBUILD，保持软件源一致，以普通用户执行 makepkg。仅在复查第 25 批旧档时，按当时的源码和版本号另加 `--legacy-executable-stamp` 还原当时的 0775 文件权限。
 
 ```bash
-source_id=be01137c1e4245b3f7fa539978d1108bbd1294f1
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-28" "$source_id" 28
-cd "$HOME/gallery-rebuild-28"
+source_id=a1e467731f8e51b2aa68a6f6c55801e2a2d632ef
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-30" "$source_id" 30
+cd "$HOME/gallery-rebuild-30"
 sha256sum -c SHA256SUMS
 export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
 makepkg -s
 ```
 
-源包 SHA-256 为 `c6b64c3e35056a2aaa95b150f580424b608292901ca633d9fb62cf41ca882ba5`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
+源包 SHA-256 为 `d38e4877483cfbbd79c639e54da90821f592b448c55e6dd244aff8b3113d4db1`。PKGBUILD、13 份包和软件仓快照摘要均见[依赖锁定表](DEPENDENCY_LOCK.md)。先由可信渠道核对摘要再使用，不能仅信任随文件提供的校验值。构建机上已装包清单和路径可进入 .BUILDINFO，不能以新压缩包的摘要代替原候选的摘要。可复建性还须对照程序、资源、依赖和可执行权限。
 
-回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 28 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 28 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
+回到有独立实验资料的源码树，执行 `python3 -IB tools/delivery_inputs.py "$LAB" 30 "$source_id" "$LAB/evidence/delivery-inputs-新组名" --repositories "$LAB/cache/arch-live-25a"`。第 30 批使用的仓库快照保留原目录名。工具要求已核准的完整源码号、当批 makepkg 输出、包审核记录及配套的 core.db、extra.db。它在全新临时目录复建源码输入，使用归档本身的指南和审核工具核对全部安装包，再交叉检查每个包头、实际构建版本、直接依赖及选定后端的许可声明。输出目录必须不存在，交付时只选择审核过的清单。
 
 ## 长稳最终复核
 

@@ -2,7 +2,7 @@
 
 面向 Arch Linux x86_64 桌面的本地图片查看器。支持按需安装图像格式、并排浏览、轻编辑和本地图库。可独立运行。与 Sky Harbor 和 Sky Mirror 的联动仍在验证中。
 
-**第 29 批存在下载暂停丢失和系统包缓存权限问题，尚未放行。** 请在隔离桌面用新账号和样图试用。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。验收表同时列有历史批次，须按每行标明的版本判断。
+**第 30 批未放行。** 请在隔离桌面用新账号和样图试用。目录确认期间换入同名文件夹，旧包可能把它加入图库。旧包还可能在覆盖 TIFF 时丢失子图或隐藏图层。修复正在新批次验证。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。验收表同时列有历史批次，须按每行标明的版本判断。
 
 ## 第一次看图
 
@@ -14,7 +14,7 @@
 
 ## 旧版数据风险
 
-**0.1.0-29 及更早的开发包仅供隔离机用样图演练读取。请勿回退到这些版本处理个人文件。**
+**0.1.0-30 及更早的开发包仅供隔离机用样图演练读取。请勿回退到这些版本处理个人文件。**
 
 - 旧版可能把带视频附件的 JPEG 识别成普通单张照片，覆盖后会丢失附属视频。请保留原件。第 28 批手动重试曾抛出回调异常，第 29 批下载最后一段时按暂停仍可能继续安装。
 - 第 27 批可能把混合多选中的文档和视频列入批量改名，跟随 Harbor 时还可能混淆含有换行的文件名和字面转义。第 26 批在遇到非 UTF-8 文件名时可能已切换选中项，屏幕却仍显示上一张。
@@ -38,14 +38,14 @@ cargo run --locked -- "$PWD/target/天空 图集/01 云海 #1.png"
 
 用普通用户运行完整检查。高位深图片和归档测试还需要 libvips、pyvips 与 libarchive。覆盖权限测试需要 acl 包的 getfacl 和 setfacl，在支持 POSIX ACL 的 Linux 本地文件系统上使用私有临时目录。
 
-## 从源码复建第 28 批
+## 从源码复建第 30 批
 
 请从包含下列提交的 Git 检出目录执行。需要支持 `git archive --add-virtual-file` 的 Git、gzip、tar 和独立的 Arch 构建环境。输出目录必须尚不存在。每一步成功后再继续。
 
 ```sh
-source_id=be01137c1e4245b3f7fa539978d1108bbd1294f1
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-28" "$source_id" 28
-cd "$HOME/gallery-rebuild-28"
+source_id=a1e467731f8e51b2aa68a6f6c55801e2a2d632ef
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-30" "$source_id" 30
+cd "$HOME/gallery-rebuild-30"
 sha256sum -c SHA256SUMS
 ```
 
