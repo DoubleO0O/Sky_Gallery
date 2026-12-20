@@ -25,8 +25,7 @@ class HostReceipts(unittest.TestCase):
         names = ["sky-gallery"] + ["sky-gallery-"+suffix for suffix in
                                    "raster modern raw design hdr extra pages archives metadata editor library video".split()]
         guest = [self.setup["kernel"], "1000", self.setup["boot"], "4", self.setup["memory"],
-                 self.setup["source"], self.setup["manifest"]+"  fixtures/photos01/manifest.json",
-                 "a"*64+"  fixtures/large01/manifest.json"]
+                 self.setup["source"], self.setup["manifest"]+"  fixtures/photos01/manifest.json"]
         self.names = names
         self.checks = [f"{name}: 4 total files, 0 altered files" for name in names]
         self.guest = "\n".join(guest)+"\n"
@@ -193,10 +192,90 @@ class HostReceipts(unittest.TestCase):
                 target.write_text(original+extra+"\n")
                 with self.subTest(soak=soak, extra=extra), self.assertRaises(ValueError):
                     self.review(soak)
-            target.write_text(original.replace(env["manifest"], "a"*64).replace(
-                "a"*64+"  fixtures/large01", env["manifest"]+"  fixtures/large01"))
+            target.write_text(original.replace(env["manifest"], "a"*64)
+                              +env["manifest"]+"  fixtures/large01/manifest.json\n")
             with self.subTest(soak=soak, swapped=True), self.assertRaises(ValueError):
                 self.review(soak)
+
+    def paired_inspections(self):
+        config = self.folder/"host.json"
+        config.write_text(json.dumps(json.loads(config.read_text()) | dict(seat="seat-1", probe=False)))
+        versions = ["sway 1:1.12-4", "gtk4 1:4.24.2-1", "imv 5.0.1-3", "grim 1.5.0-2", "wtype 0.4-2"]
+        self.setup["versions"] = versions.copy()
+        large = "a"*64+"  fixtures/large01/manifest.json"
+        for name, time, percent in [("guest.txt", "00:00:00", 48), ("guest-after.txt", "08:00:01", 49)]:
+            stamp = f"Thu Jan  1 {time} UTC 1970"
+            rows = self.guest.splitlines()
+            lines = [stamp, *rows[:5], f"/dev/sda3 9.8G 4.7G 4.7G {percent}% /", rows[5],
+                     *self.checks, *versions, "python-pillow 13.0.0-1", rows[6], large, stamp]
+            (self.folder/name).write_text("\n".join(lines)+"\n")
+
+    def test_post_run_guest_inspection_cannot_change_the_measured_installation(self):
+        self.paired_inspections()
+        post = self.folder/"guest-after.txt"
+        original = post.read_text()
+        for soak in (False, True):
+            self.write_samples(soak)
+            post.write_text(original)
+            self.review(soak)
+            for key, value in (("0 altered", "1 altered"), ("4 total", "9 total"),
+                               ("large01", "other01"), ("a"*64, "0"*64),
+                               (self.setup["source"], "2"*40), (self.setup["manifest"], "3"*64),
+                               ("imv 5.0.1-3", "imv 5.0.1-4"), ("test-kernel", "other-kernel"),
+                               (self.setup["boot"], "682f74b9-4493-43dc-a099-e6f414b3c77f"),
+                               ("08:00:01", "00:00:49")):
+                with self.subTest(soak=soak, field=key), self.assertRaises(ValueError):
+                    post.write_text(original.replace(key, value, 1))
+                    self.review(soak)
+            post.unlink()
+            with self.assertRaises((FileNotFoundError, ValueError)):
+                self.review(soak)
+
+    def test_guest_inspections_must_surround_the_run_and_match_the_viewer_versions(self):
+        self.paired_inspections()
+        self.write_samples(False)
+        pre = self.folder/"guest.txt"
+        original = pre.read_text()
+        for stamp in ("00:01:00", "01:00:00", "not a time"):
+            with self.subTest(stamp=stamp), self.assertRaises(ValueError):
+                pre.write_text(original.replace("00:00:00", stamp))
+                self.review(False)
+        pre.write_text(original)
+        self.setup["versions"][0] = "sway 1:1.12-5"
+        with self.assertRaises(ValueError):
+            self.review(False)
+
+    def test_paired_inventory_cannot_be_downgraded_to_a_single_legacy_reading(self):
+        self.paired_inspections()
+        self.write_samples(False)
+        config = self.folder/"host.json"
+        old = json.loads(config.read_text())
+        config.write_text(json.dumps({k: v for k, v in old.items() if k not in ("seat", "probe")}))
+        (self.folder/"guest-after.txt").unlink()
+        with self.assertRaises(ValueError):
+            self.review(False)
+        (self.folder/"guest.txt").write_text(self.guest+"\n".join(self.checks)+"\n")
+        self.setup["cpu_source"] = "cgroup-v2/cpu.stat:usage_usec"
+        with self.assertRaises(ValueError):
+            self.review(False)
+
+    def test_matching_pre_and_post_records_must_also_match_the_actual_large_images(self):
+        self.paired_inspections()
+        self.write_samples(True)
+
+        def review():
+            return host_samples(self.folder, 0, 28800, self.setup, self.setup["manifest"], "a"*64)
+
+        self.assertEqual(review()["samples"], 961)
+        targets = [self.folder/name for name in ("guest.txt", "guest-after.txt")]
+        originals = [p.read_text() for p in targets]
+        for field, changed in (("a"*64, "b"*64), ("large01/", "large02/"), ("large01/", "large01//"),
+                               ("  fixtures/large01", "  ignored  fixtures/large01"),
+                               ("1:4.24.2-1", "1:4.24.3-1"), ("wtype 0.4-2\n", "")):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                for target, original in zip(targets, originals):
+                    target.write_text(original.replace(field, changed))
+                review()
 
     def test_probe_or_invalid_host_pid_does_not_count_as_a_measurement(self):
         target = self.folder/"host.json"

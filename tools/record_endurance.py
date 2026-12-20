@@ -15,7 +15,7 @@ from acceptance import ROOT, render
 from endurance_report import review as recheck
 from payloads import NAMES, approved_bytes, decompress, package_files, regular_bytes
 from record_modules import decode, digest, read, require, screenshots, verified_archives
-from record_performance import guest_checks, host_config, package_checks, read_host_samples, stats
+from record_performance import guest_checks, guest_window, host_config, package_checks, read_host_samples, stats
 from record_ui import session
 
 SECOND = 10**9
@@ -202,7 +202,7 @@ def image_checks(folder, activity, inputs, manifest):
     return dict(exports=len(exports), pixels_per_export=640*960, large=dict(Counter(e["name"] for e in blocks)))
 
 
-def journey_checks(folder, result, manifest, driver_log):
+def journey_checks(folder, result, manifest, driver_log, inputs):
     activity = rows(folder/"activity.jsonl")
     samples = rows(folder/"resources.jsonl")
     events = read(folder/"events.json")
@@ -226,7 +226,7 @@ def journey_checks(folder, result, manifest, driver_log):
             "module choices not restored")
     return dict(release=release_state(activity), coverage=minute_samples(samples, activity, result["mixed"]),
                 comparable=comparable_windows(samples, result["mixed"]),
-                images=image_checks(folder, activity, read(folder/"inputs.json"), manifest))
+                images=image_checks(folder, activity, inputs, manifest))
 
 
 def driver(log, setup, names, result):
@@ -252,9 +252,8 @@ def driver(log, setup, names, result):
     return start, end
 
 
-def host_samples(path, start, end, setup, sample_hash):
-    host_config(path)
-    guest_checks(path, setup, sample_hash)
+def host_samples(path, start, end, setup, sample_hash, large_hash=None):
+    guest_window(path, setup, sample_hash, start, end, large_hash)
     samples, free_disk_min, times = read_host_samples(path)
     require(len(samples) >= 480 and times[0] <= start and times[-1] >= end
             and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:])),
@@ -312,10 +311,15 @@ def collect(root, build, run, bench):
     manifest = regular_bytes(benchmark/"manifest.json", 1024*1024)
     sample_hash = hashlib.sha256(manifest).hexdigest()
     monitor = evidence/("soak-host-"+run)
-    match_machine(evidence/("bench-real-"+bench), monitor, read(benchmark/"environment.json"), setup, sample_hash)
-    extra = journey_checks(folder, result, decode(manifest), driver_log)
+    env = read(benchmark/"environment.json")
+    match_machine(evidence/("bench-real-"+bench), monitor, env, setup, sample_hash)
+    inputs = read(folder/"inputs.json")
+    extra = journey_checks(folder, result, decode(manifest), driver_log, inputs)
     start, end = driver(driver_log, setup, names, result)
-    extra["host"] = host_samples(monitor, start, end, setup, sample_hash)
+    # large_photos.py writes this exact object with two-space indentation.
+    large_hash = hashlib.sha256(json.dumps(inputs["large"], indent=2).encode()).hexdigest()
+    measured = setup | {key: env[key] for key in ("kernel", "versions", "cpu_source") if key in env}
+    extra["host"] = host_samples(monitor, start, end, measured, sample_hash, large_hash)
     return ref, name, result | extra
 
 

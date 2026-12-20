@@ -2,7 +2,7 @@
 import argparse
 from collections import defaultdict
 import csv
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 import json
 import math
@@ -234,10 +234,10 @@ def host_config(path):
     return cfg
 
 
-def guest_checks(path, setup, sample_hash):
+def guest_checks(path, setup, sample_hash, filename="guest.txt"):
     """Bind the measured run to one guest inspection and the named 12 MP input."""
-    lines = regular_bytes(path/"guest.txt", 65536).decode().splitlines()
-    package_checks(lines)
+    lines = regular_bytes(path/filename, 65536).decode().splitlines()
+    start, = package_checks(lines)
     boots = [i for i, line in enumerate(lines)
              if re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", line)]
     require(len(boots) == 1 and boots[0] >= 2, "ambiguous guest boot")
@@ -256,12 +256,53 @@ def guest_checks(path, setup, sample_hash):
     name = "fixtures/photos01/manifest.json"
     require(re.fullmatch("[0-9a-f]{64}", sample_hash)
             and [line for line in lines if name in line] == [sample_hash+"  "+name], "guest photo manifest")
+    return lines, pos, start
+
+
+def guest_window(path, setup, sample_hash, start, end, large_hash=None):
+    """Check the two pacman inspections on either side of a timed guest run."""
+    cfg = host_config(path)
+    before = guest_checks(path, setup, sample_hash)
+    large = "fixtures/large01/manifest.json"
+    post = path/"guest-after.txt"
+    # The original, single-boot captures predate seat IDs and the large manifest.
+    if ("cpu_source" not in setup and not {"seat", "probe", "startedUtc", "startedFileTime"}.intersection(cfg)
+            and not post.exists() and not post.is_symlink()
+            and not any(large in line for line in before[0])):
+        return
+    require("seat" in cfg and isinstance(cfg["seat"], str) and cfg["seat"].strip(), "missing measurement seat")
+    require(post.is_file(), "missing final guest inspection")
+    after = guest_checks(path, setup, sample_hash, "guest-after.txt")
+
+    def timestamp(line):
+        return datetime.strptime(line, "%a %b %d %H:%M:%S UTC %Y").replace(tzinfo=timezone.utc).timestamp()
+
+    def identity(lines, boot, packages):
+        # Disk usage and the observation times can change. The kernel, installed
+        # packages, measured tools and both named sets of images must not.
+        require(boot == 3 and lines[packages-1] == setup["source"], "guest inspection order")
+        offset = packages+len(NAMES)
+        versions = lines[offset:offset+6]
+        require([v.partition(" ")[0] for v in versions] == ["sway", "gtk4", "imv", "grim", "wtype", "python-pillow"]
+                and all(re.fullmatch(r"\S+ \S+", v) for v in versions)
+                and ("versions" not in setup or sorted(versions[:5]) == sorted(setup["versions"])),
+                "guest tool versions")
+        require(len(lines) == offset+9 and lines[-3] == sample_hash+"  fixtures/photos01/manifest.json"
+                and re.fullmatch("[0-9a-f]{64}  "+re.escape(large), lines[-2])
+                and [line for line in lines if large in line] == [lines[-2]]
+                and (large_hash is None or lines[-2] == large_hash+"  "+large), "guest large manifest")
+        return lines[boot-2], lines[packages:-1]
+
+    require(identity(*before) == identity(*after), "guest installation or inputs changed")
+    # date -u has whole-second resolution. Accept a check in the same second.
+    first, last = before[0], after[0]
+    require(timestamp(first[0]) <= timestamp(first[-1]) <= start < end
+            and math.floor(end) <= timestamp(last[0]) <= timestamp(last[-1]), "guest inspection window")
 
 
 def host(path, env, finish):
-    host_config(path)
     require(isinstance(env.get("kernel"), str) and env["kernel"].strip(), "missing measured kernel")
-    guest_checks(path, env, env["manifest"])
+    guest_window(path, env, env["manifest"], env["utc_ns"]/1e9, finish/1e9)
     rows, _, times = read_host_samples(path)
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 < finish/1e9 <= times[-1]
             and all(0 < b-a <= 20 for a, b in zip(times, times[1:])), "host coverage")

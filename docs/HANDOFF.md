@@ -38,7 +38,29 @@ python3 -B tools/record_guide.py "$LAB" 34 34c "$current" "$now" "$prior" "$old"
 
 宿主的 `host.json` 记录专机代号 `seat`、本次启动标签 `tag`、进程号、启动时间及 `probe: false`。试采数据单列。基准和长稳在同次开机时，核对上述启动信息和来宾内存完全一致。如果中途曾正常重启，两边必须有相同的专机代号。宿主样本要覆盖实际任务起止，等驱动正常结束并取得之后的样本再停止采集。
 
-`guest.txt` 保留原始行序。依次记录内核版本、普通用户编号、启动标识、处理器数和 `/proc/meminfo` 首行。源码号独占一行。样本摘要在来宾测试账号主目录用 `sha256sum fixtures/photos01/manifest.json fixtures/large01/manifest.json` 记录。两组图的用途不同，复核时按路径匹配摘要。不要手工重排记录或补填缺失字段。
+每次计时前后各采集一次，分别存为 `guest.txt`、`guest-after.txt`。从宿主把下列命令的标准输出与错误输出一起保存到新的私有文件。由同一台专机的普通账号在测试样本所在的主目录执行。检查退出状态，保留原始行序，不补填字段。
+
+```bash
+set -euo pipefail
+export LC_ALL=C
+date -u
+uname -r
+id -u
+cat /proc/sys/kernel/random/boot_id
+nproc
+head -1 /proc/meminfo
+df -h /
+lsblk -d -o NAME,ROTA,SIZE
+cat /usr/share/doc/sky-gallery/SOURCE_COMMIT
+mapfile -t names < <(pacman -Qq | grep -E '^sky-gallery(-[a-z]+)?$')
+[[ ${#names[@]} == 13 ]]
+pacman -Qkk "${names[@]}"
+pacman -Q sway gtk4 imv grim wtype python-pillow
+sha256sum fixtures/photos01/manifest.json fixtures/large01/manifest.json
+date -u
+```
+
+复核时，两次检查必须覆盖实测时段，内核、开机标识、源码、13 包检查、工具版本与两份样本摘要要一致。允许磁盘占用变化。长稳另从本次操作的输入记录重算大图清单摘要。早期没有专机编号和大图摘要的单次检查只用于复读历史材料。
 
 第 33 批因 U6-20、U6-21 和 PKG-07 停止放行。第 33 批可识别新版目录身份，只能在隔离机上用新建的合成图库做整批升级、退回和重装对照。第 32 批单独用于验证旧图库升级。不要让它访问用新版建立的资料。请保留各轮的构建、签名、数据库和原图。不要用开发副本或手工修改数据库来补齐实装检查。
 
