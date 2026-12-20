@@ -1,10 +1,10 @@
 # Sky Gallery 逐项验收
 
-按 DEL-02 的构建 `e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f` 统计，共 418 项。通过 359，失败 0，阻塞 2，未测 57。
+按 DEL-02 的构建 `e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f` 统计，共 418 项。通过 386，失败 0，阻塞 6，未测 26。
 
-阻塞项包括 M1-08、PKG-11。
+阻塞项包括 M1-08、I2-01、I2-10、I2-11、I3-07、PKG-11。
 
-未测项包括 U1-10、U5-16、SAFE-06、M2-12、M2-14、M2-15、M4-15、M4-16、M4-17、I1-01、I1-02、I1-03、I1-04、I2-01、I2-02、I2-03、I2-04、I2-05、I2-06、I2-07 等 57 项。
+未测项包括 U1-10、U5-16、M2-12、M2-14、M2-15、M4-15、M4-16、M4-17、I2-02、I2-03、I2-04、PERF-01、PERF-02、PERF-03、PERF-04、PERF-05、PERF-06、PERF-07、PERF-08、PKG-01 等 26 项。
 
 下表保留历史记录，其他构建的通过项在上方统计中计为未测。通过仅适用于列明的提交、包摘要和环境。原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。
 
@@ -262,7 +262,7 @@
 | SAFE-03 | 隔离测试副本，保存前后 SHA-256 | 批量中途取消 | 未处理项记录取消，原图完好 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 十项中完成 1 项后取消剩余项，复核原件及实际输出 · destination-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-04 | 隔离测试副本，保存前后 SHA-256 | 只读目标 | 无写入，保留草稿 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 目标无写权限时明确提示，旋转草稿保留，恢复权限后正确另存 · destination-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-05 | 隔离测试副本，保存前后 SHA-256 | 目标文件系统写满 | 报告不足且源未变 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 实际 256 KiB 临时卷写满，报告 WRITE-SPACE，原图未变 · store-real-32a/events.json | 通过 | 开发实装，最终候选重跑 |
-| SAFE-06 | 隔离测试副本，保存前后 SHA-256 | 断开外盘 | 无误写或静默丢失 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 断开后单张和两项批量保存均失败，重连后旧目标仍拒绝，重选后旋转草稿和两份副本逐像素正确 · usb-real-31a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
+| SAFE-06 | 隔离测试副本，保存前后 SHA-256 | 断开外盘 | 无误写或静默丢失 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 断开后单张和两项批量保存均失败，重连后旧目标仍拒绝，重选后旋转草稿和两份副本逐像素正确 · usb-real-32a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
 | SAFE-07 | 隔离测试副本，保存前后 SHA-256 | 写入中终止 | 原文件完整，残留可说明 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 复开后交换前写入进程退出，原件完整，残留临时文件逐像素为旋转副本 · store-real-32a/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-08 | 隔离测试副本，保存前后 SHA-256 | 并发重名目标 | 不覆盖既有数据 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 预览后另一个写入者抢占目标，原有文件字节不变 · destination-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | SAFE-09 | 隔离测试副本，保存前后 SHA-256 | 占用或锁定目标 | 提示并保护旧内容 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 独立文件描述符占用原件，拒绝覆盖，草稿保留 · destination-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
@@ -360,34 +360,34 @@
 | M4-17 | 本地隔离签名仓与已装格式 | 注入事务后重启并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图，对账无重复安装和假成功 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | extra 验证中 M-RESTART，对账 verified，一次安装，两样本可读 · tx-32a/M4-17/result.json | 未测 | 尚缺 restarts 组 · 客户端中断，未终止包管理器，整机重启与剪贴板另验 |
 | M4-18 | 本地隔离签名仓与已装格式 | 注入已装解码器加载失败并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | extra 验证中 M-LOADER，对账 verified，一次安装，两样本可读，剪贴板读回一致 · tx-32a/M4-18/result.json | 通过 | 开发实装，最终候选重跑 |
 | M4-19 | 本地隔离签名仓与已装格式 | 注入未知错误并修复条件 | 脱敏错误码、阶段、原因、下一步可复制。保留已装功能，恢复后手动重试并实开两种图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | extra 等待授权 M-UNKNOWN，对账 unconfirmed，一次安装，两样本可读，剪贴板读回一致 · tx-32a/M4-19/result.json | 通过 | 开发实装，最终候选重跑 |
-| I1-01 | 核对三仓版本 | 检查 Harbor 源码和运行接口 | 记录有序列表、当前项和会话能力 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I1-02 | 核对三仓版本 | 检查 Mirror 源码和运行接口 | 记录放置及焦点能力 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I1-03 | 核对三仓版本 | 非本会话客户端请求 | 不接收私密内容 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 同 UID 两次 PAM 登录共享总线，定位、启动转交与异会话直调全部隔离，核对两窗口像素 · session-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I1-04 | 核对三仓版本 | 迟到旧身份或 PID 复用 | 不错误绑定 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 对端退出后拒绝旧连接，重新启动两次均定位至新连接。另测失效进程描述符和换主 · session-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-01 | 真实 Harbor，两个目录 30 张图 | 跨目录筛出 20 张按拍摄时间倒序 | 记录完整基准顺序 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-31a/journey/events.json | 阻塞 | 当前受测 Harbor 未提供拍摄时间倒序的有序选择 |
-| I2-02 | 真实 Harbor，两个目录 30 张图 | 打开第 7 张再前进 | 精确第 8 张 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-31a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
-| I2-03 | 真实 Harbor，两个目录 30 张图 | 后退一步 | 精确第 7 张 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-31a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
-| I2-04 | 真实 Harbor，两个目录 30 张图 | 前后完整遍历 | 不越界不混入其他图 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 两种顺序各遍历 20 张且边界不越界 · trip-real-31a/journey/events.json | 未测 | 日期倒序来自 Gallery，待对端传入 |
-| I2-05 | 真实 Harbor，两个目录 30 张图 | 从 Gallery 反向定位 | 复用正确标签并选中原文件 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 两次反向定位均选中原件并保持两个目录标签 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I2-06 | 真实 Harbor，两个目录 30 张图 | 重命名后双向核对 | 身份保持，无循环 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Harbor 改名后同一文件编号与摘要，Gallery 改名并反向定位到正确行 · change-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-07 | 真实 Harbor，两个目录 30 张图 | 跨目录移动后核对 | 双方指向相同文件 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 跨目录剪切粘贴，画面未变，反向定位命中目标文件夹且只收到一次移动 · change-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-08 | 真实 Harbor，两个目录 30 张图 | 删除后核对 | 不再展示已删内容 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 确认回收并核对恢复信息与原摘要，旧图撤下，可继续翻图 · change-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-09 | 真实 Harbor，两个目录 30 张图 | 同名替换后核对 | 不误认原文件 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 同名替换不自动显示，离开再返回仍拒绝，Harbor 重新选择后才显示新内容 · change-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-10 | 真实 Harbor，两个目录 30 张图 | 修改标签 | 双向一致，无循环 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Harbor 新建和撤下紫色标签，Gallery 新建蓝色标签，两边只保留本地标记 · marks-real-31a/journey/events.json | 阻塞 | P1 · 缺少带文件身份、版本和冲突回执的双向标签接口 |
-| I2-11 | 真实 Harbor，两个目录 30 张图 | 切换收藏 | 双向一致，无循环 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Gallery 收藏、取消和恢复，复查本机修改计数，Harbor 定位接口无收藏操作 · marks-real-31a/journey/events.json | 阻塞 | P1 · 未发现当前对端的收藏同步入口，无法核对双向一致与循环抑制 |
-| I2-12 | 真实 Harbor，两个目录 30 张图 | 对方离线 | 保留本地数据并提示 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 退出 Harbor 后定位保持原图与列表，未自动启动对方，提示路径未发出 · session-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I2-13 | 真实 Harbor，两个目录 30 张图 | 冲突事件 | 保留本地数据并提示 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 替换原图后保留旋转草稿并提示，拒绝两个已有名称，另选目录保存新文件并逐像素复开 · conflict-real-31a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
-| I3-01 | 真实 Mirror 四格与 Harbor | 主格打开 Harbor，指定另一格放 Gallery | 布局匹配 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-02 | 真实 Mirror 四格与 Harbor | 连续方向键 30 次 | Harbor 输入回执完整 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-03 | 真实 Mirror 四格与 Harbor | 核对最终图和焦点 | 主格保焦，旧结果不覆盖 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-04 | 真实 Mirror 四格与 Harbor | 跨格翻图 | 键盘目标与内容正确 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-05 | 真实 Mirror 四格与 Harbor | 切换隐藏卡 | 可见卡和焦点同步 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 叠卡切换三次，键盘翻图只影响当前卡，返回仍为第 7 张 · kms-real-31a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
-| I3-06 | 真实 Mirror 四格与 Harbor | 关闭重开 | 身份重新绑定 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 关闭窗口 2 后进程正常退出，新窗口 3 接收按键，位置与像素吻合 · kms-real-31a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
-| I3-07 | 真实 Mirror 四格与 Harbor | 注销再登录 | 选择继续后恢复布局、标签、可见卡 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 确认后恢复两个窗口、三个标签和观察位置。桌面跳过旧窗口，新窗口分居两格，手动叠卡后正确 · kms-again-31a/journey/events.json | 阻塞 | P1 · 受测 Mirror 未提供跨登录的窗口重绑和自动叠卡 |
-| I3-08 | 真实 Mirror 四格与 Harbor | 恢复时设备离线 | 显示离线 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 专用虚拟 USB 在再次登录前断开，原标签显示 SG-OFFLINE，其他图片可用，重接核对同一卷 · kms-again-31b/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
-| I3-09 | 真实 Mirror 四格与 Harbor | 检查恢复行为 | 不重跑命令，不自动恢复敏感内容 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 两次重登均无历史进程重启，空桌面和空画廊无旧图片，确认后才发出图像请求 · kms-again-31a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
+| I1-01 | 核对三仓版本 | 检查 Harbor 源码和运行接口 | 记录有序列表、当前项和会话能力 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 已核 Harbor 版本、搜索、剪贴板顺序、选中行与定位接口 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I1-02 | 核对三仓版本 | 检查 Mirror 源码和运行接口 | 记录放置及焦点能力 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 已核 Mirror Nested 席位、四格快捷键与聚焦行为 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I1-03 | 核对三仓版本 | 非本会话客户端请求 | 不接收私密内容 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 同 UID 两次 PAM 登录共享总线，定位、启动转交与异会话直调全部隔离，核对两窗口像素 · session-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I1-04 | 核对三仓版本 | 迟到旧身份或 PID 复用 | 不错误绑定 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 对端退出后拒绝旧连接，重新启动两次均定位至新连接。另测失效进程描述符和换主 · session-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-01 | 真实 Harbor，两个目录 30 张图 | 跨目录筛出 20 张按拍摄时间倒序 | 记录完整基准顺序 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Harbor 传回文件名顺序，只有 Gallery 另行完成 EXIF 倒序 · trip-real-32a/journey/events.json | 阻塞 | 当前受测 Harbor 未提供拍摄时间倒序的有序选择 |
+| I2-02 | 真实 Harbor，两个目录 30 张图 | 打开第 7 张再前进 | 精确第 8 张 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 文件名次序下第 7 张前进到第 8 张，屏幕颜色正确 · trip-real-32a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
+| I2-03 | 真实 Harbor，两个目录 30 张图 | 后退一步 | 精确第 7 张 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 文件名次序下后退到第 7 张，屏幕颜色正确 · trip-real-32a/journey/events.json | 未测 | 等待 Harbor 自身的日期顺序 |
+| I2-04 | 真实 Harbor，两个目录 30 张图 | 前后完整遍历 | 不越界不混入其他图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 两种顺序各遍历 20 张且边界不越界 · trip-real-32a/journey/events.json | 未测 | 日期倒序来自 Gallery，待对端传入 |
+| I2-05 | 真实 Harbor，两个目录 30 张图 | 从 Gallery 反向定位 | 复用正确标签并选中原文件 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 两次反向定位均选中原件并保持两个目录标签 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I2-06 | 真实 Harbor，两个目录 30 张图 | 重命名后双向核对 | 身份保持，无循环 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Harbor 改名后同一文件编号与摘要，Gallery 改名并反向定位到正确行 · change-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-07 | 真实 Harbor，两个目录 30 张图 | 跨目录移动后核对 | 双方指向相同文件 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 跨目录剪切粘贴，画面未变，反向定位命中目标文件夹且只收到一次移动 · change-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-08 | 真实 Harbor，两个目录 30 张图 | 删除后核对 | 不再展示已删内容 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 确认回收并核对恢复信息与原摘要，旧图撤下，可继续翻图 · change-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-09 | 真实 Harbor，两个目录 30 张图 | 同名替换后核对 | 不误认原文件 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 同名替换不自动显示，离开再返回仍拒绝，Harbor 重新选择后才显示新内容 · change-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-10 | 真实 Harbor，两个目录 30 张图 | 修改标签 | 双向一致，无循环 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Harbor 新建和撤下紫色标签，Gallery 新建蓝色标签，两边只保留本地标记 · marks-real-32a/journey/events.json | 阻塞 | P1 · 缺少带文件身份、版本和冲突回执的双向标签接口 |
+| I2-11 | 真实 Harbor，两个目录 30 张图 | 切换收藏 | 双向一致，无循环 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Gallery 收藏、取消和恢复，复查本机修改计数，Harbor 定位接口无收藏操作 · marks-real-32a/journey/events.json | 阻塞 | P1 · 未发现当前对端的收藏同步入口，无法核对双向一致与循环抑制 |
+| I2-12 | 真实 Harbor，两个目录 30 张图 | 对方离线 | 保留本地数据并提示 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 退出 Harbor 后定位保持原图与列表，未自动启动对方，提示路径未发出 · session-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I2-13 | 真实 Harbor，两个目录 30 张图 | 冲突事件 | 保留本地数据并提示 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 替换原图后保留旋转草稿并提示，拒绝两个已有名称，另选目录保存新文件并逐像素复开 · conflict-real-32a/journey/events.json | 通过 | 隔离 Arch 实装，人工生成图片 |
+| I3-01 | 真实 Mirror 四格与 Harbor | 主格打开 Harbor，指定另一格放 Gallery | 布局匹配 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Nested 四格第一格 Harbor、第二格 Gallery，核对实际画面 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-02 | 真实 Mirror 四格与 Harbor | 连续方向键 30 次 | Harbor 输入回执完整 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 向下 18 次、向上 12 次，选中行和 30 个唯一回执逐一对应 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-03 | 真实 Mirror 四格与 Harbor | 核对最终图和焦点 | 主格保焦，旧结果不覆盖 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 最后第 7 张颜色正确，延迟复核未遭覆盖，主格持有键盘焦点 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-04 | 真实 Mirror 四格与 Harbor | 跨格翻图 | 键盘目标与内容正确 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 切至 Gallery 前进、后退，回到 Harbor 仍选中第 7 张 · trip-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| I3-05 | 真实 Mirror 四格与 Harbor | 切换隐藏卡 | 可见卡和焦点同步 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 叠卡切换三次，键盘翻图只影响当前卡，返回仍为第 7 张 · kms-real-32a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
+| I3-06 | 真实 Mirror 四格与 Harbor | 关闭重开 | 身份重新绑定 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 关闭窗口 2 后进程正常退出，新窗口 3 接收按键，位置与像素吻合 · kms-real-32a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
+| I3-07 | 真实 Mirror 四格与 Harbor | 注销再登录 | 选择继续后恢复布局、标签、可见卡 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 确认后恢复两个窗口、三个标签和观察位置。桌面跳过旧窗口，新窗口分居两格，手动叠卡后正确 · kms-again-32a/journey/events.json | 阻塞 | P1 · 受测 Mirror 未提供跨登录的窗口重绑和自动叠卡 |
+| I3-08 | 真实 Mirror 四格与 Harbor | 恢复时设备离线 | 显示离线 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 专用虚拟 USB 在再次登录前断开，原标签显示 SG-OFFLINE，其他图片可用，重接核对同一卷 · kms-again-32b/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
+| I3-09 | 真实 Mirror 四格与 Harbor | 检查恢复行为 | 不重跑命令，不自动恢复敏感内容 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 两次重登均无历史进程重启，空桌面和空画廊无旧图片，确认后才发出图像请求 · kms-again-32a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
 | I3-10 | 真实 Mirror 四格与 Harbor | 无 Mirror 启动 | 普通窗口可用 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 无 Mirror 的独立 Sway 桌面正常打开、显示并切换窗口 · layout-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| I3-11 | 真实 Mirror 四格，Harbor 跨目录选中含特殊文件名的 20 张图 | 粘贴并确认跟随，方向键选图 30 次，再选列表外两项，最后关闭跟随 | 逐次核对原始字节、焦点、回执和像素，列表外保留原图并提示，30 份原件不变 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | Harbor 的 20 项选择含换行、原始 FF、字面转义、百分号和零宽字符。30 次方向键逐次核对焦点、回执和画面，列表外选择没有换图 · peer-names-real-31a/journey/events.json | 通过 | 真实三方实装，30 份合成原件摘要不变 |
+| I3-11 | 真实 Mirror 四格，Harbor 跨目录选中含特殊文件名的 20 张图 | 粘贴并确认跟随，方向键选图 30 次，再选列表外两项，最后关闭跟随 | 逐次核对原始字节、焦点、回执和像素，列表外保留原图并提示，30 份原件不变 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Harbor 的 20 项选择含换行、原始 FF、字面转义、百分号和零宽字符。30 次方向键逐次核对焦点、回执和画面，列表外选择没有换图 · peer-names-real-32a/journey/events.json | 通过 | 真实三方实装，30 份合成原件摘要不变 |
 | I4-01 | 可用服务真测，未来服务另列契约 | 核对 Sky Welcome 安装目录和状态 | 共享一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Welcome 可调用同一只读入口，三次结果一致，12 份组件版本与选择正确 · catalogue-real-32a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
 | I4-02 | 可用服务真测，未来服务另列契约 | 核对 Sky Modules | 共享一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | Modules 契约可读取 12 份组件的依赖、格式、状态及实图探测结果 · catalogue-real-32a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
 | I4-03 | 可用服务真测，未来服务另列契约 | 核对系统设置 | 共享一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 系统设置契约区分系统安装、个人选择与样本验证，未更改偏好与包清单 · catalogue-real-32a/results.json | 通过 | 仅实装本机契约，外部服务待联调 |
@@ -403,11 +403,11 @@
 | PERF-06 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 万图目录指定一张 | 无需等待全扫描 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 万图目录首幅正确可见 672.36 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-26a/journey/events.json | 通过 | 软件渲染，详见测试报告 |
 | PERF-07 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 对照成熟查看器 | 同机同集同口径 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 同机同图 imv 首图 30 次 p50/p95 293.60/481.52 ms，翻图 240 次 p50/p95 182.45/281.87 ms，仅测首次正确可见 · bench-real-26a-imv/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
 | PERF-08 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 连续 8 小时混合负载且至少一万次切换 | 每分钟记进程树内存、线程、句柄、缓存，无错图丢编辑崩溃或无界增长 | 252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415 | 单次连续 28803.49 秒，11520 次切换、97 轮混合操作，480 整分钟有采样，导出逐像素一致，空闲释放 · soak-full-25a/journey/report.json | 通过 | 已人工复核各时段稳定负载趋势及宿主日志，详见测试报告 |
-| PERF-09 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 空闲回收 | 任务与缓存可回收 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-10 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 超大图浏览 | 分块或降采样受控 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-11 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 低内存 | 可恢复且无数据损坏 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 内核限流 775 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-31a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-12 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开移动设备 | 保留记录 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-31a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
-| PERF-13 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开网络目录 | 界面可用且可恢复 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | SSHFS 读图中断，调用 1.7 ms 返回，界面回调最大间隔 40.3 ms，提示离线，本地图及重连成功 · network-real-31c/journey/events.json | 通过 | 私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS |
+| PERF-09 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 空闲回收 | 任务与缓存可回收 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-10 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 超大图浏览 | 分块或降采样受控 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-11 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 低内存 | 可恢复且无数据损坏 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 内核限流 756 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-12 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开移动设备 | 保留记录 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-32a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
+| PERF-13 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开网络目录 | 界面可用且可恢复 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | SSHFS 读图中断，调用 1.1 ms 返回，界面回调最大间隔 40.2 ms，提示离线，本地图及重连成功 · network-real-32a/journey/events.json | 通过 | 私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS |
 | PKG-01 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建核心 | 产生可校验包 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 核心审核及 SHA-256 复核通过 · logs/pkg-audit-32.log | 未测 | 尚缺 rebuild 组 · 开发实装，最终候选重跑 |
 | PKG-02 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建模块 | 真实可拆分包 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-32.log | 未测 | 尚缺 rebuild 组 · 开发实装，最终候选重跑 |
 | PKG-03 | 干净 Arch 独立来宾 | 普通用户桌面启动 | 看到正确图片 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-32a/journey/events.json | 通过 | 独立中文 Wayland 会话，原 PNG 关联保持 imv |
@@ -417,7 +417,7 @@
 | PKG-07 | 干净 Arch 独立来宾 | 旧版本回退 | 功能和数据可用 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 整批回退 13 包，独立进程实图、收藏和三星正确 · lifecycle-real-32a/journey/events.json | 通过 | 开发构建 0.1.0-31（dd5230be2d），无历史正式版 |
 | PKG-08 | 干净 Arch 独立来宾 | 卸载后重装 | 配置和原图完好 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 移除后仅核心、补常规组件再重装全套，其他包版本及个人数据未变 · lifecycle-real-32a/journey/events.json | 通过 | 开发构建 0.1.0-31（dd5230be2d），无历史正式版 |
 | PKG-09 | 干净 Arch 独立来宾 | 移除共享模块之一 | 其他模块和应用可用 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 移除 extra 后基本位图仍可解码，Pillow 保留 · auth-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PKG-10 | 干净 Arch 独立来宾 | 真实 Mirror 会话启动 | 记录版本、输入和结果 | dd5230be2d / 0.1.0-31 / 8483f8247702 / 780b8ecd78c4 | 普通用户四次独立 KMS 登录，核对 DRM、协议、三个安装包、输入与屏幕 · kms-real-31a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
+| PKG-10 | 干净 Arch 独立来宾 | 真实 Mirror 会话启动 | 记录版本、输入和结果 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 普通用户四次独立 KMS 登录，核对 DRM、协议、三个安装包、输入与屏幕 · kms-real-32a/journey/events.json | 通过 | 独立 KMS，退出合成器时仍连接的两个客户端报告显示断开，详见报告 |
 | PKG-11 | 干净 Arch 独立来宾 | Sky Linux 候选安装 | 独立列出发行版验证 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 仅有 Arch 系统和本机批次预检记录 · catalogue-real-32a/results.json | 阻塞 | 无可用的 Sky Linux 候选。未在发行版上执行安装或升级 |
 | PKG-12 | 干净 Arch 独立来宾 | 最小特性检查 | 格式、静态、测试和构建通过 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 最小特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-32a.log | 通过 | 另核对默认特性及 Arch 上 487 项 Python 测试 |
 | PKG-13 | 干净 Arch 独立来宾 | 完整特性检查 | 格式、静态、测试和构建通过 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 完整特性格式、Clippy、2 项 Rust 测试及构建通过 · logs/features-real-32a.log | 通过 | 另核对默认特性及 Arch 上 487 项 Python 测试 |
