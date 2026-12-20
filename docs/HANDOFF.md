@@ -1,5 +1,19 @@
 # 开发验证说明
 
+## 第 32 批整理图片专项
+
+第 31 批不再放行。读写失败及双窗冲突的复现与修复见[实装验证记录](TEST_REPORT.md)。从包含 `e2bdb00` 和整理专项脚本的同一个提交构建完整包。使用两套独立的干净 Arch 系统。新批所有流程需实装重跑，不得把旧批通过项累加。
+
+安装同批完整包后，先在独立来宾以普通账号进行下面的操作。脚本只允许使用新建的隔离资料，在两张合成图的临时图库中模拟只读和关联写入中止。核对错误提示、勾选、保留的名称和重试结果。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/organizer-real-32a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/organizer_journey.py "$run/journey" --installed
+```
+
+保留会话日志、桌面信息与整个 journey 目录。可用 `python3 -B tools/record_organizer.py "$LAB" 32 32a` 复查两张原图、四次截图、已安装模块摘要、事件次序和最终图库。向新计划添加 `"organizer": ["32a"]`。若只做开发目录演练，请单列为开发验证。
+
 ## 第 31 批验证入口
 
 已用 `dd5230be2d186c8b9adbcae2f9f3dccf4991fb14` 构建，包摘要与复建命令见下文。在新装 Polkit 的隔离桌面，若授权失败，可先核对 `polkit-agent-helper.socket` 和系统包完整性。第 31 批在构建前正常重启后，原服务自行就绪。
