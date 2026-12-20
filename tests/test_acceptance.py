@@ -6,6 +6,13 @@ from tools.acceptance import CASES, render, require_candidate
 
 
 class Ledger(unittest.TestCase):
+    def test_auxiliary_stress_inputs_are_separate_from_the_fixed_benchmark(self):
+        for n in range(1, 9):
+            self.assertIn("4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG", CASES[f"PERF-{n:02}"][0])
+        for n, source in enumerate(("9600 万像素", "9600 万像素", "512 MiB", "USB", "SSHFS"), 9):
+            self.assertIn(source, CASES[f"PERF-{n:02}"][0])
+            self.assertNotIn("12MP", CASES[f"PERF-{n:02}"][0])
+
     def test_dependency_batch_summary_never_inherits_an_old_pass(self):
         ref = "1234567890 / 0.1.0-31 / 0123456789ab / fedcba987654"
         rows = {key: ["old", "prior", "通过", "test"] for key in CASES}

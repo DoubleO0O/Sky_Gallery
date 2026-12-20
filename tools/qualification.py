@@ -50,6 +50,7 @@ COVERAGE = {
     "selection": {"U1-14", "SAFE-49"},
     "scope": {"SAFE-50"},
     "organizer": {"U6-16", "U6-17"},
+    "volume": {"U2-09", "U6-18", "U6-19"},
     "compounds": {"SAFE-51", "SAFE-52"},
     "devices": {"U3-09", "U5-09", "M3-09"},
     "disconnect": {"SAFE-06", "PERF-12", "PERF-13"},

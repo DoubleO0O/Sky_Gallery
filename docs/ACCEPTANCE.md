@@ -1,10 +1,12 @@
 # Sky Gallery 逐项验收
 
-按 DEL-02 的构建 `e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f` 统计，共 418 项。通过 398，失败 0，阻塞 6，未测 14。
+按 DEL-02 的构建 `e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f` 统计，共 421 项。通过 398，失败 2，阻塞 6，未测 15。
+
+失败项包括 U2-09、U6-18。
 
 阻塞项包括 M1-08、I2-01、I2-10、I2-11、I3-07、PKG-11。
 
-未测项包括 M2-14、I2-02、I2-03、I2-04、PERF-01、PERF-02、PERF-03、PERF-04、PERF-05、PERF-06、PERF-07、PERF-08、DEL-05、DEL-06。
+未测项包括 U6-19、M2-14、I2-02、I2-03、I2-04、PERF-01、PERF-02、PERF-03、PERF-04、PERF-05、PERF-06、PERF-07、PERF-08、DEL-05、DEL-06。
 
 下表保留历史记录，其他构建的通过项在上方统计中计为未测。通过仅适用于列明的提交、包摘要和环境。原始证据单独保存，表中只记录相对路径。外部依赖与本地契约分列。由 tools/acceptance.py 和 docs/results.json 生成。
 
@@ -32,6 +34,7 @@
 | U2-06 | 新配置与两组图 | 各标签切到不同项后往返 | 次序、当前项独立 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 两组反序列表用 Ctrl+PageUp、Ctrl+Tab 切换，索引及像素正确 · layout-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U2-07 | 新配置与两组图 | 分别缩放平移再切换 | 各自恢复视区 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 各标签保持独立倍率和偏移，回切逐一相等 · layout-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U2-08 | 新配置与两组图 | 打开未激活标签 | 隐藏页无主动解码 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 切页取消已有预取，隐藏页完成目录枚举后无新增解码，切回才重启预取 · controls-real-32a/journey/events.json | 通过 | 限测试环境内观测预取的取消信号及重新加载 |
+| U2-09 | Arch 的 Btrfs 目录，两张合成图 | 保存第二张的原大视图，正常关机后启动，先不带参数打开再明确继续 | 空白窗口不自动恢复，确认后列表、当前项、倍率和原图一致，可回到首图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 同盘正常重启后两份原件摘要未变，记录中的两项都被判为 SG-CHANGED · btrfs-whpx-3213-installed-after.log | 失败 | P1。旧包独立调用保存和恢复路径即失败，尚未进入界面验收。新批复测原大及继续浏览 |
 | U3-01 | 连拍、异尺寸、动图及对照图 | 前进一次 | 到下一张 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 前进后第二张中心色和文件均正确 · layout-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U3-02 | 连拍、异尺寸、动图及对照图 | 后退一次 | 回原图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 后退返回第一张，中心色和文件均正确 · layout-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U3-03 | 连拍、异尺寸、动图及对照图 | 到达边界继续按键 | 不越界 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 三项命令行列表和两项拖入列表到达两端后继续按键，未越界 · open-real-32a/journey/events.json | 通过 | 独立中文 Wayland 会话，原 PNG 关联保持 imv |
@@ -94,8 +97,8 @@
 | U6-02 | 两个可移除测试目录 | 明确选择目录 | 仅索引授权范围 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 明确批准后只登记一个目录，五张图，选装视频后共六项 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U6-03 | 两个可移除测试目录 | 新建相册并增删成员 | 原图不变 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 建立相册、移出再加入，复开成员正确且源摘要不变 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U6-04 | 两个可移除测试目录 | 建带名称和彩色标签 | 保存正确 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 命名标签、颜色 #397acc 和成员跨进程保留 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| U6-05 | 两个可移除测试目录 | 收藏后重启 | 收藏保留 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 第二进程加载原图和同一图库，收藏仍在 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| U6-06 | 两个可移除测试目录 | 评分后重启 | 星级保留 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 重开时记录和评分控件均为四星 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| U6-05 | 两个可移除测试目录 | 收藏后重启应用 | 收藏保留 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 第二进程加载原图和同一图库，收藏仍在 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| U6-06 | 两个可移除测试目录 | 评分后重启应用 | 星级保留 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 重开时记录和评分控件均为四星 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U6-07 | 两个可移除测试目录 | 组合筛选 | 只返回符合项 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 组合相册、标签、最低四星与收藏，仅返回目标项 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U6-08 | 两个可移除测试目录 | 名称搜索 | 返回匹配项 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 中文名称搜索只返回预期原件 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U6-09 | 两个可移除测试目录 | 按拍摄时间查找 | 缺失时间不伪造 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 拍摄日期筛选仅返回带目标 EXIF 日期的样本 · library-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
@@ -107,6 +110,8 @@
 | U6-15 | 临时图库与含特殊字节的目录 | 收藏非 UTF-8 名图片，重新扫描，分别搜索六个显示名称 | 仅授权后入库，六个标识保持且各自查到原件，收藏不串到相似名 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 授权入库和重新扫描后，六个标识保持，逐名搜索命中，只有目标图被收藏 · filenames-real-32a/journey/events.json | 通过 | 真实 SQLite 临时图库 |
 | U6-16 | 已收藏的样图和相册 | 将图库设为只读后取消勾选，恢复写入后单独中断新标签的关联写入 | 失败时恢复已存勾选，不留下空集合，保留输入的名称和原图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 只读时勾选复原，关联写入失败时未留下新标签，重试后相册和标签均关联首图 · organizer-real-32a/journey/events.json | 通过 | 核对两份原件、图库记录和两次写入失败后的版本号 |
 | U6-17 | 两窗显示同一张照片 | 在第二窗改评分，第一窗取消相册勾选，核对提示后手动重试 | 首次操作只刷新并提示，明确重试后才保存，四星、收藏、相册、蓝色标签和原图一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 另一窗口改为四星后，旧操作被拒绝并刷新，核对后重试才取消勾选 · organizer-real-32a/journey/events.json | 通过 | 冲突保留输入，最终首图仍为四星和收藏，次图无标记 |
+| U6-18 | Arch 的 Btrfs 图库，两张合成图 | 首图收藏、评四星并添加彩色标签，系统正常关机后在同一子卷重新扫描 | 两个启动标识不同，核对原图、卷、目录、图片编号与关联，次图无标记 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 同盘正常重启后图库从 2 张可见变为 0，重扫报 LIB-VOLUME，旧标记仍存 · btrfs-whpx-3213-installed-after.log | 失败 | P1。比对 btrfs-whpx-3212-installed-before.log，开发副本已修复，须新包复测 |
+| U6-19 | 上述 Btrfs 图库和已保存的会话 | 保留旧首图，换入同名同内容的新文件，重新扫描再继续已保存的列表 | 新图不继承标记，旧记录仍在，继续浏览时首图显示 SG-CHANGED，次图可见 | — | — | 未测 | — |
 | U7-01 | 有完整标记与无标记两组文件 | 核对像素尺寸 | 与基准一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 方向校正后的显示尺寸为 280×420，符合输入 · inspect-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
 | U7-02 | 有完整标记与无标记两组文件 | 核对实际格式 | 不依赖扩展名 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | JPEG 与 PNG 互换后缀仍显示真实格式，损坏图报错后再次打开正常 · properties-real-32a/journey/events.json | 通过 | 独立进程读取中文属性控件，原件摘要保持 |
 | U7-03 | 有完整标记与无标记两组文件 | 核对文件长度 | 与 stat 一致 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | JPEG 7,672 字节，PNG 1,687 字节，五次属性显示与实物一致 · properties-real-32a/journey/events.json | 通过 | 独立进程读取中文属性控件，原件摘要保持 |
@@ -403,11 +408,11 @@
 | PERF-06 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 万图目录指定一张 | 无需等待全扫描 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 万图目录首幅正确可见 672.36 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-26a/journey/events.json | 通过 | 软件渲染，详见测试报告 |
 | PERF-07 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 对照成熟查看器 | 同机同集同口径 | 1645ff97d2 / 0.1.0-26 / f5f26e3a7d57 / 1649f45561ad | 同机同图 imv 首图 30 次 p50/p95 293.60/481.52 ms，翻图 240 次 p50/p95 182.45/281.87 ms，仅测首次正确可见 · bench-real-26a-imv/journey/measurements.jsonl | 通过 | 软件渲染，详见测试报告 |
 | PERF-08 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 连续 8 小时混合负载且至少一万次切换 | 每分钟记进程树内存、线程、句柄、缓存，无错图丢编辑崩溃或无界增长 | 252edb5de4 / 0.1.0-25 / d77c1744b3b4 / e569d1f59415 | 单次连续 28803.49 秒，11520 次切换、97 轮混合操作，480 整分钟有采样，导出逐像素一致，空闲释放 · soak-full-25a/journey/report.json | 通过 | 已人工复核各时段稳定负载趋势及宿主日志，详见测试报告 |
-| PERF-09 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 空闲回收 | 任务与缓存可回收 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-10 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 超大图浏览 | 分块或降采样受控 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-11 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 低内存 | 可恢复且无数据损坏 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 内核限流 756 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
-| PERF-12 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开移动设备 | 保留记录 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-32a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
-| PERF-13 | 4 vCPU 8 GiB SSD 1920×1080 Arch Wayland，12MP JPEG | 断开网络目录 | 界面可用且可恢复 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | SSHFS 读图中断，调用 1.1 ms 返回，界面回调最大间隔 40.2 ms，提示离线，本地图及重连成功 · network-real-32a/journey/events.json | 通过 | 私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS |
+| PERF-09 | 独立 Arch Wayland，四张 9600 万像素样图 | 大图检查后保持空闲 | 保留当前画面，任务数和缓存字节数归零 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 空闲回收后缓存字节和待处理任务均为 0，画面保留 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-10 | 独立 Arch Wayland，1920×1080，9600 万像素 JPEG、PNG、TIFF 和带方向的 JPEG | 逐张检查概览、原大细节、平移、并排与切换 | 受控降采样或分块，屏幕像素正确，过期结果不覆盖新图 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 四张 9600 万像素图在原大各核对 120 个屏幕像素，含方向、平移、并排和迟到拒绝 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-11 | 独立 Arch Wayland，9600 万像素样图，cgroup v2 内存高水位不超过 512 MiB | 触发内核限流，另行发出低内存通知，取消后恢复 | 无内存不足终止，能恢复细节，原件摘要不变 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 内核限流 756 次，未发生 OOM 终止，原件摘要不变。另注入 GIO 通知并恢复细节 · large-real-32a/journey/events.json | 通过 | 开发实装，最终候选重跑 |
+| PERF-12 | 独立 Arch Wayland，专用虚拟 USB 块设备和合成图库 | 移除设备再接回并重新扫描 | 离线保留编号、收藏与四星，核对同卷后恢复，原件摘要不变 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 块设备消失后收藏、四星及身份保留，重连等待重扫，第二次扫描同卷恢复，原件摘要不变 · usb-real-32a/journey/events.json | 通过 | 来宾内核停用及重新授权专用虚拟 USB 存储，未接触物理外设 |
+| PERF-13 | 独立 Arch Wayland，隔离回环网络内的只读 SSHFS 目录和本地图 | 在读取中断开服务，再打开本地图并重连 | 及时提示离线，无旧图残留，窗口可操作，本地与重连画面正确 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | SSHFS 读图中断，调用 1.1 ms 返回，界面回调最大间隔 40.2 ms，提示离线，本地图及重连成功 · network-real-32a/journey/events.json | 通过 | 私有回环 TCP、只读 OpenSSH SFTP 与 SSHFS |
 | PKG-01 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建核心 | 产生可校验包 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 独立 Arch 无已装 Gallery 或联动程序，2 项 Rust、487 项 Python 通过，核心源码和执行文件复核通过 · rebuild-real-32a/makepkg.log | 通过 | 原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选。另核 核心审核及 SHA-256 复核通过 · logs/pkg-audit-32.log |
 | PKG-02 | 干净 Arch 独立来宾 | 从 PKGBUILD 构建模块 | 真实可拆分包 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 重新编译全部选装包，逐一核对组件清单与探测文件 · rebuild-real-32a/rebuild-audit.json | 通过 | 原批与新批有 0 份压缩包逐字节相同，构建环境记录单列，继续使用原候选。另核 12 个独立模块审核及 SHA-256 复核通过 · logs/pkg-audit-32.log |
 | PKG-03 | 干净 Arch 独立来宾 | 普通用户桌面启动 | 看到正确图片 | e4bca66c6e / 0.1.0-32 / c8ad38820959 / d71f22a4b45f | 以普通用户经 GIO 启动已安装桌面项，核对独立进程、两张图的标题与中心色 · open-real-32a/journey/events.json | 通过 | 独立中文 Wayland 会话，原 PNG 关联保持 imv |

@@ -60,6 +60,18 @@ class Qualification(unittest.TestCase):
         self.assertEqual(len(COVERAGE["formats"]), 94)
         self.assertEqual(len(JOINT), 9)
 
+    def test_volume_requires_one_paired_run_and_all_three_checks(self):
+        plan = request() | {"runs": {"volume": ["33a"]}, "inspected": {}}
+        config(plan)
+        verified = rows("volume")
+        self.assertEqual(set(verified), {"U2-09", "U6-18", "U6-19"})
+        verify_group("volume", verified, REF, False)
+        for key in verified:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                verify_group("volume", {k: v for k, v in verified.items() if k != key}, REF, False)
+        with self.assertRaises(ValueError):
+            config(plan | {"runs": {"volume": ["33a", "33b"]}})
+
     def test_no_unrelated_build_missing_case_or_unverified_status(self):
         for problem in ("candidate", "removed", "added", "state", "wrong", "evidence"):
             data = rows("move_races")

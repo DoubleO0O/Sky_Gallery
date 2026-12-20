@@ -6,6 +6,26 @@
 
 新批需从干净系统重新打包，全部使用新目录和同批摘要。旧批记录只复读，重放原计划时使用该次记录对应的工具版本。正式性能和八小时长稳必须留给同一套新包。两个阶段的宿主采样分别完整覆盖来宾任务。
 
+### Btrfs 系统重启专项
+
+在装好同批包的专用 Arch 来宾，以普通账号打开分辨率为 1920×1080 的独立 Wayland 测试会话。下面的两段命令使用同一个新标识，分别保留会话和原始资料。仅使用自动生成的两张样图。先运行保存阶段，确认退出状态和截图，核对数据库、会话和原图。不要复用已有测试目录。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/volume-save-real-33a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/volume_journey.py save 33a
+```
+
+保留同盘的 `volume-profile-33a` 及第一轮记录。正常关机后重新启动同一来宾，核对安装包清单未变、启动标识不同，再运行恢复阶段。该操作只在专属样图目录中调换合成文件，另存旧首图。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/volume-restore-real-33a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/volume_journey.py restore 33a
+```
+
+取回两轮的会话日志、版本、输出和整个 `journey` 目录。使用支持对应 PNG 解码和 SQLite 内存反序列化的环境，运行 `python3 -B tools/record_volume.py "$LAB" 33 33a`。复看两次确认、标签、原大画面和拒绝替换图的提示。计划参数为 `"volume": ["33a"]`。重试须更换两轮标识，不能跨资料组拼接。第 32 批的失败来自直接调用实装模块，尚无该组图形记录。
+
 ## 第 32 批整理图片专项（历史）
 
 第 31 批不再放行。读写失败及双窗冲突的复现与修复见[实装验证记录](TEST_REPORT.md)。第 32 批原包已从 `e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727` 构建，包含 `e2bdb00` 的修复和整理专项脚本。首装和独立复建用了两套干净的 Arch 系统。新批所有流程需实装重跑，不得把旧批通过项累加。
