@@ -119,6 +119,7 @@ class DeliveryTests(unittest.TestCase):
 
     def test_manifest_and_zip_have_identical_bytes_and_reject_extras(self):
         data = {"README.txt": "测试\n".encode(), "samples/01 云海 #1.png": b"abc"}
+        epoch = 1700000000
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             out = root/"test"
@@ -130,13 +131,17 @@ class DeliveryTests(unittest.TestCase):
                 write_files(out, data)
             first, second = root/"a.zip", root/"b.zip"
             for zip_path in (first, second):
-                archive(zip_path, data, 1700000000)
-                check_archive(zip_path, data)
+                archive(zip_path, data, epoch)
+                check_archive(zip_path, data, epoch)
             self.assertEqual(first.read_bytes(), second.read_bytes())
+            with self.assertRaises(FileExistsError):
+                archive(first, data, epoch)
+            with self.assertRaises(ValueError):
+                check_archive(first, data, epoch+2)
             with zipfile.ZipFile(second, "a") as z:
                 z.writestr("private.log", b"unused")
             with self.assertRaises(ValueError):
-                check_archive(second, data)
+                check_archive(second, data, epoch)
             (out/"other.log").write_text("nothing")
             with self.assertRaises(ValueError):
                 inventory_directory(out, data)
@@ -148,6 +153,27 @@ class DeliveryTests(unittest.TestCase):
             (out/"README.txt").symlink_to(out/"samples/01 云海 #1.png")
             with self.assertRaises(ValueError):
                 inventory_directory(out, data)
+
+    def test_export_requires_the_complete_reproduced_zip_and_a_regular_file(self):
+        data = {"README.txt": b"commands", "docs/GUIDE.md": b"guide"}
+        epoch = 1700000000
+        with tempfile.TemporaryDirectory() as tmp:
+            original = Path(tmp).resolve()/"original.zip"
+            other = original.with_name("copy.zip")
+            archive(original, data, epoch)
+            raw = original.read_bytes()
+            for change in (b"prefix"+raw, raw+b"suffix", raw[:10]+bytes([raw[10]^1])+raw[11:]):
+                with self.subTest(size=len(change)):
+                    other.write_bytes(change)
+                    with zipfile.ZipFile(other) as z:
+                        self.assertEqual({k: z.read(k) for k in z.namelist()}, data)
+                    with self.assertRaises(ValueError):
+                        check_archive(other, data, epoch)
+            other.unlink()
+            other.symlink_to(original)
+            with self.assertRaises(ValueError):
+                check_archive(other, data, epoch)
+            self.assertEqual(original.read_bytes(), raw)
 
     def test_names_cannot_escape_or_conflict_on_windows(self):
         for name in ("../outside", "/absolute", "source/../../bad", "docs\\guide.md",

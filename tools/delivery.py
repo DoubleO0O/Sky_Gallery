@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, STATUS, current_cases, read_results, render
 from delivery_inputs import git, markdown, verify_source_set
 from offline_guide import create, integrity
-from payloads import approved_bytes, manifest, require, verify
+from payloads import approved_bytes, manifest, regular_bytes, require, verify
 from record_modules import decode, digest
 
 DOCS = {f"docs/{name}.md" for name in ("ACCEPTANCE", "DEPENDENCIES", "DEPENDENCY_LOCK", "GUIDE",
@@ -119,32 +119,43 @@ def inventory_directory(out, data):
         if path.is_dir():
             require(name in folders, "extra directory")
             continue
-        require(name in data and path.is_file() and path.stat().st_size == len(data[name])
-                and path.read_bytes() == data[name], "new or changed file")
+        require(name in data and regular_bytes(path, len(data[name])) == data[name], "new or changed file")
         seen.add(name)
     require(seen == set(data), "missing files")
 
 
-def archive(path, data, epoch):
+def archive_bytes(data, epoch):
     validate_names(data)
     when = datetime.fromtimestamp(epoch, timezone.utc).timetuple()[:6]
-    with zipfile.ZipFile(path, "x", allowZip64=False) as bundle:
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", allowZip64=False) as bundle:
         for name, body in sorted(data.items()):
             entry = zipfile.ZipInfo(name, when)
             entry.create_system = 3
             entry.external_attr = (stat.S_IFREG | 0o644) << 16
             bundle.writestr(entry, body, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    return output.getvalue()
 
 
-def check_archive(path, data):
-    validate_names(data)
-    with zipfile.ZipFile(path) as bundle:
+def archive(path, data, epoch):
+    raw = archive_bytes(data, epoch)
+    with path.open("xb") as stream:
+        stream.write(raw)
+
+
+def check_archive(path, data, epoch):
+    # A ZIP reader can ignore a prefix, bytes after the directory or changes to
+    # local headers. Compare the complete export, then unpack the same snapshot.
+    expected = archive_bytes(data, epoch)
+    raw = regular_bytes(path, len(expected))
+    require(raw == expected, "archive bytes differ")
+    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
         require(bundle.namelist() == sorted(data) and not bundle.comment, "unexpected archive members")
         for entry in bundle.infolist():
-            expected = data[entry.filename]
+            contents = data[entry.filename]
             require(not entry.extra and not entry.comment and not entry.flag_bits & 1
                     and entry.external_attr >> 16 == stat.S_IFREG | 0o644
-                    and entry.file_size == len(expected) and bundle.read(entry) == expected, "archive differs")
+                    and entry.file_size == len(contents) and bundle.read(entry) == contents, "archive differs")
 
 
 def fixed_file(path, max_size=16 << 20):
@@ -340,7 +351,7 @@ def main():
         write_files(root, data)
         archive(bundle, data, epoch)
     inventory_directory(root, data)
-    check_archive(bundle, data)
+    check_archive(bundle, data, epoch)
     print(json.dumps(dict(approved=False, counts=status["counts"], files=len(data),
                           manifest=digest(root/"SHA256SUMS"), zip=digest(bundle), **checks), ensure_ascii=False))
 
