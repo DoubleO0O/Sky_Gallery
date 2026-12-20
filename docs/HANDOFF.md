@@ -10,6 +10,19 @@
 
 性能和长稳均需在计时前后[采集来宾记录](#来宾前后核对)，同时保存宿主采样。以下旧批次说明只供核查对应原件。
 
+### 复核干净 Arch 的安装记录
+
+在专用测试机首次启动时单独记录启动标识和 `pacman -Q` 清单。安装前先审阅软件源、签名策略和完整的系统升级计划，分别保存清单与计划的 SHA-256。安装日志采用英文、无进度条的完整输出。完成后再取一次系统清单。保留原始文件和失败尝试，禁止用其他机器的记录补齐。
+
+在私有实验目录中准备好这批的 `BUILD.json`、13 个原包和配套的 `core.db`、`extra.db` 后，从审核工作树运行下列命令。将 `seat` 设为实际采集代号，例如 `35a`，将 `snapshot` 设为两份数据库所在的子目录名。`boot_id` 取自来宾安装前另存的启动记录，`build_sha` 取自经审核的构建清单。其余两个摘要来自安装前的审阅记录。启动标识及原始记录仅留在私有实验目录。
+
+```sh
+python3 -B tools/record_base.py "$LAB" "$seat" "$LAB/cache/$snapshot" \
+  --proof "$build_sha" --baseline "$baseline_sha" --plan "$plan_sha" --boot "$boot_id"
+```
+
+工具读取 `evidence/clean-system-<代号>` 中的 `boot.txt`、`preflight-real.txt`、`baseline.txt`、`policy.txt`、`sync-preview.txt`、`plan.txt`、`install-03.log` 和 `completed.txt`。它核对实际下载清单、安装与升级顺序、事务完成情况，以及全部系统包的版本与架构是否匹配各成品包的 `.BUILDINFO`。摘要只覆盖上述八份记录。复核不运行安装命令，不能替代 pacman 当场验签、独立复建或实装测试。
+
 ## 第 34 批升级与子卷验证
 
 本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 44 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。

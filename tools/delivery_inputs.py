@@ -128,7 +128,7 @@ def package_controls(archive, name, version, recipe, epoch, approved):
     return info, build
 
 
-def repository_records(cache, required):
+def repository_records(cache, required, *, archives=False):
     records, databases = {}, {}
     # Read only the package description members. Signatures are verified by pacman at install time.
     for repo in ("core", "extra"):
@@ -152,6 +152,10 @@ def repository_records(cache, required):
                 checksum, = values["%SHA256SUM%"]
                 records[name] = dict(name=name, version=version, sha256=checksum,
                                      licenses=values.get("%LICENSE%", []), repo=repo)
+                if archives:
+                    filename, = values["%FILENAME%"]
+                    arch, = values["%ARCH%"]
+                    records[name].update(filename=filename, arch=arch)
     return records, databases
 
 
