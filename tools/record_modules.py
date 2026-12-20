@@ -189,8 +189,12 @@ def desktop_fault(folder, receipt):
             case+" public diagnostic")
 
 
-def review(root, build, run, *, desktop=False):
+def review(root, build, run, auth_run=None, *, desktop=False):
     require(re.fullmatch(r"[a-z0-9-]+", run), "run")
+    if auth_run is None:
+        auth_run = run
+    else:
+        require(desktop and auth_run != run and re.fullmatch(r"[a-z0-9-]+", auth_run), "authorization run")
     ref, commit, version, extra, artifacts, suffix = verified_build(root, build)
     evidence = root / "evidence"
     rows = {}
@@ -262,7 +266,8 @@ def review(root, build, run, *, desktop=False):
             add(case, actual, path, note, "未测")
 
     def ui(group):
-        stem = f"{group}-real-{run}/journey"
+        tag = auth_run if group == "auth" else run
+        stem = f"{group}-real-{tag}/journey"
         if desktop:
             require(read(evidence/stem/"installed.json") == {"source": commit, "version": version},
                     group+" wrong installed build")
@@ -292,7 +297,7 @@ def review(root, build, run, *, desktop=False):
         "PKG-09": "移除 extra 后基本位图仍可解码，Pillow 保留",
     }.items():
         add(case, actual, ap)
-    system = f"auth-real-{run}/system.txt"
+    system = f"auth-real-{auth_run}/system.txt"
     logs = (evidence / system).read_text().splitlines()
     require(all(line + " " + version in logs for line in
                 ("first-profile enabled", "second-profile disabled", "first-profile unchanged")), "profiles")
@@ -363,7 +368,8 @@ if __name__ == "__main__":
     parser.add_argument("private_root", type=Path)
     parser.add_argument("build")
     parser.add_argument("run")
+    parser.add_argument("--auth-run", help="Complete replacement login and profile check on this same build")
     parser.add_argument("--desktop", action="store_true", help="Require live clipboard and installed UI receipts")
     args = parser.parse_args()
-    print(json.dumps(review(args.private_root, args.build, args.run, desktop=args.desktop),
+    print(json.dumps(review(args.private_root, args.build, args.run, args.auth_run, desktop=args.desktop),
                      ensure_ascii=False, indent=2, sort_keys=True))

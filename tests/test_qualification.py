@@ -10,6 +10,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
     from qualification import (CASES, COVERAGE, JOINT, PARTIAL, _read_group, combine, config, decode, retain_problems,
                                save_review, verify_group, verify_review)
     import record_catalogue
+    import record_modules
 
 
 REF = "a"*10+" / 0.1.0-26 / "+"b"*12+" / "+"c"*12
@@ -28,6 +29,20 @@ def request():
 
 
 class Qualification(unittest.TestCase):
+    def test_complete_polkit_session_can_be_repeated_independently(self):
+        root = Path("private")
+        plan = request() | {"runs": {"modules": ["26a", "26c"]}, "inspected": {}}
+        config(plan)
+        with patch.object(record_modules, "review", return_value={}) as review:
+            _read_group(root, plan, "modules", None)
+            review.assert_called_once_with(root, "26", "26a", "26c", desktop=True)
+        for tags in (["26a", "../26c"], ["26a", "26c", "26d"], ["26a", "26a"]):
+            with self.subTest(tags=tags), self.assertRaises(ValueError):
+                config(plan | {"runs": {"modules": tags}})
+        config(plan | {"runs": {"modules": ["26a"]}})
+        with self.assertRaises(ValueError):
+            config(plan | {"runs": {"transfer": ["26a", "26c"]}})
+
     def test_catalogue_must_receive_the_same_approved_input_as_the_installation(self):
         root, proof = Path("private"), Path("private/BUILD.json")
         plan = request() | {"runs": {"catalogue": ["26a"]}, "inspected": {}}

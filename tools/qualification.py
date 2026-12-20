@@ -102,13 +102,16 @@ def config(plan):
             and type(inspected) is dict and inspected.keys() <= (VISUAL.keys() & runs.keys()),
             "unknown group or visual review")
     for group, tags in runs.items():
-        require(type(tags) is list and len(tags) == ARITY.get(group, 1) and all(matches(TAG, t) for t in tags),
+        # A fresh login may be necessary to activate the system's Polkit agent.
+        # Its entire dialogue and both profile checks must share one directory.
+        sizes = (1, 2) if group == "modules" else (ARITY.get(group, 1),)
+        require(type(tags) is list and len(tags) in sizes and all(matches(TAG, t) for t in tags),
                 "invalid run arguments for "+group)
         if group in inspected:
             require(inspected[group] == tags[0], "visual review from a different group")
         if group == "lifecycle":
             require(matches("[1-9][0-9]*", tags[0]) and int(tags[0]) < int(plan["build"]), "previous release")
-        if group in ("kms", "restarts"):
+        if group in ("kms", "restarts", "modules"):
             require(len(set(tags)) == len(tags), "repeated session directory")
         if group == "endurance":
             require(group in inspected and runs.get("performance") == [tags[1]], "review trends and matched sample set")
