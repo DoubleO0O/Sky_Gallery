@@ -324,6 +324,44 @@ os._exit(77)
         self.assertEqual(current.rating, 0)
         self.assertEqual(len(self.catalog.query(include_offline=True)), 2)
 
+    def test_ambiguous_rename_never_gives_the_first_hard_link_private_marks(self):
+        self.scan()
+        old, = self.catalog.query()
+        album = self.catalog.collection("album", "私人相册")
+        tag = self.catalog.collection("tag", "待整理", "#123456")
+        for kind, collection in (("album", album), ("tag", tag)):
+            self.catalog.assign(old.id, kind, collection, True)
+        self.catalog.mark(old.id, favorite=True, rating=5)
+        renamed = self.root/"y.png"
+        alias = self.root/"a.png"
+        self.path.rename(renamed)
+        alias.hardlink_to(renamed)
+
+        for _ in range(2):
+            self.scan()
+            live = self.catalog.query()
+            self.assertEqual({row.path for row in live}, {renamed, alias})
+            self.assertTrue(all(row.id != old.id and not row.rating and not row.favorite for row in live))
+            self.assertEqual(self.catalog.query(album=album), [])
+            self.assertEqual(self.catalog.query(tag=tag), [])
+            preserved, = self.catalog.query(include_offline=True, favorite=True, album=album, tag=tag)
+            self.assertEqual((preserved.id, preserved.path, preserved.rating, preserved.available),
+                             (old.id, self.path, 5, False))
+        renamed.rename(self.path)
+        self.scan()
+        original, = self.catalog.query(favorite=True, album=album, tag=tag)
+        self.assertEqual((original.id, original.path, original.rating), (old.id, self.path, 5))
+
+    def test_linking_an_existing_picture_keeps_marks_only_on_its_original_path(self):
+        self.scan()
+        old, = self.catalog.query()
+        self.catalog.mark(old.id, favorite=True, rating=3)
+        (self.root/"a.png").hardlink_to(self.path)
+        self.scan()
+        marked, = self.catalog.query(favorite=True)
+        self.assertEqual((marked.id, marked.path, marked.rating), (old.id, self.path, 3))
+        self.assertEqual(len(self.catalog.query()), 2)
+
     def test_rename_moves_marks_but_external_rewrite_creates_new_item(self):
         self.scan()
         item, = self.catalog.query()

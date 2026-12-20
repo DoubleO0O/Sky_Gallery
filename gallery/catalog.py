@@ -1,5 +1,5 @@
 """Opt-in SQLite photo catalogue. Paths locate files, they never identify them."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields
 import os
@@ -238,6 +238,9 @@ class Catalog:
                 by_object[(row["signature"], row["digest"])].append(row)
         used = set()
         live_paths = {record.rel for record in records}
+        # A single former name can become several hard links. Enumeration
+        # order cannot tell us which new name should inherit private marks.
+        live_objects = Counter((r.signature, r.digest) for r in records if r.signature)
         with self.connect(expected=bound) as db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE roots SET generation=generation+1,state='ready',recursive=?,videos=?
@@ -255,8 +258,9 @@ class Catalog:
                               and r["signature"] == record.signature and
                               (record.signature or r["version"] == record.version)]
                 if not candidates and record.signature:
-                    choices = by_object[(record.signature, record.digest)]
-                    if len(choices) == 1 and choices[0]["rel"] not in live_paths:
+                    key = record.signature, record.digest
+                    choices = by_object.get(key, ())
+                    if live_objects[key] == len(choices) == 1 and choices[0]["rel"] not in live_paths:
                         candidates = choices
                 existing = [r["id"] for r in candidates if r["id"] not in used]
                 if len(existing) == 1:
