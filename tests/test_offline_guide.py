@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from offline_guide import create, install, names, plain, sections
+    from offline_guide import create, install, names, plain, rollback_notice, sections
 
 
 def example():
@@ -39,6 +39,30 @@ class Elements(HTMLParser):
 
 
 class GuideTests(unittest.TestCase):
+    def test_rollback_warning_is_visible_without_opening_the_full_manual(self):
+        manual = (Path(__file__).resolve().parents[1]/"docs/GUIDE.md").read_text()
+        warning, = [p for p in manual.split("\n\n") if p.startswith("请勿回退到")]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            create(example(), out)
+            page = (out/"index.html").read_text()
+            section = page.split('<section id="remove">')[1].split("</section>")[0]
+            for instructions in (section, (out/"README.txt").read_text()):
+                with self.subTest(instructions=instructions[:30]):
+                    self.assertIn(warning, instructions)
+                    for phrase in ("0.1.0-31", "意外索引", "复合图片", "暂停回退", "注销前", "草稿"):
+                        self.assertIn(phrase, instructions)
+            for instructions in (page.split('<section id="manual">')[1], (out/"README.txt").read_text()):
+                self.assertIn("入库后才能评分或整理", instructions)
+
+    def test_rollback_notice_requires_one_complete_warning_in_the_right_section(self):
+        heading = "## 升级、回退与卸载\n"
+        warning = "\n请勿回退到早期版本。请暂停回退。\n"
+        for manual in (warning, heading, heading+warning*2, heading+warning+heading,
+                       heading+"\n## 其他\n"+warning, heading+"\n请勿回退到"):
+            with self.subTest(manual=manual), self.assertRaisesRegex(ValueError, "rollback"):
+                rollback_notice(manual)
+
     def test_manual_and_readme_use_the_export_root_and_offer_local_repair(self):
         manual = (Path(__file__).resolve().parents[1]/"docs/GUIDE.md").read_text()
         self.assertIn("sha256sum -c SHA256SUMS\n(cd packages && sha256sum -c packages.sha256)", manual)

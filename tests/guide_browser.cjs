@@ -72,6 +72,13 @@ async function run() {
       assert.ok((await page.locator("#help").textContent()).includes("核心版本"));
       assert.ok((await page.locator("#remove").textContent()).includes("暂停回退"));
       assert.match(await page.locator("#remove").innerText(), /0\.1\.0-26.*错误图片/);
+      const warning = page.locator("#remove .warning");
+      assert.ok(await warning.isVisible());
+      const rollback = await warning.innerText();
+      assert.match(rollback, /0\.1\.0-31.*意外索引.*复合图片.*隔离测试机/);
+      assert.ok(fs.readFileSync(path.join(folder, "README.txt"), "utf8").includes(rollback));
+      assert.match(await page.locator("#remove").innerText(), /注销前.*草稿/);
+      assert.ok((await page.locator("#manual").innerText()).includes("入库后才能评分或整理"));
       if (scripting) {
         await page.locator("#pic1").focus();
         await page.keyboard.press("ArrowRight");
@@ -108,6 +115,7 @@ async function run() {
       assert.deepEqual(shown, topics);
       for (let i=0; i<shown.length; i++) await headings.nth(i).click();
       assert.equal(await page.locator("#manual details[open]").count(), shown.length);
+      assert.ok((await page.locator("#manual details").last().innerText()).includes(rollback));
       const section = page.locator("#manual details").first();
       assert.ok(await section.locator("p").isVisible());
       assert.deepEqual(await section.locator("code").allTextContents(), ["\\xff", "\\n", "\\\\"]);

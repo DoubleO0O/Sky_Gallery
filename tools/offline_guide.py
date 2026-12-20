@@ -23,15 +23,24 @@ REMOVE = "sudo pacman -R sky-gallery-raster sky-gallery"
 CHECK = "sha256sum -c SHA256SUMS"
 RECHECK = "(cd packages && sha256sum -c packages.sha256)"
 CONDITION = "开发候选，未通过稳定版验收。请在隔离桌面使用样图或副本，请勿覆盖原图。"
-OLDER = ("没有可信且安全的旧包时请暂停回退。0.1.0-27 的混合多选可能让视频和文档参与改名，"
-         "跟随 Harbor 也可能混淆含换行的文件名与转义文字。0.1.0-26 遇到非 UTF-8 文件名时可能显示错误图片。"
-         "0.1.0-25 及更早开发批次有并发覆盖、误改名和误回收风险。以上版本只能在隔离测试机上用样图演练读取。")
+LOGOUT = "注销前请另存草稿并正常关闭所有窗口。“保存浏览会话”记录浏览位置和列表，不会保存编辑。"
+LIBRARY = "图片入库后才能评分或整理。请启用本地图库，添加图片目录，或按 F 首次收藏时核对并确认索引范围。"
 FILENAMES = (r"标题中的 \xff 表示一个无法直接显示的字节，\\ 表示文件名原有的反斜杠。"
              "按显示名称搜索图库。编辑、删除前先核对图片和文件名。")
 
 
 def names():
     return [CORE, *(m.package for m in MODULES.values())]
+
+
+def rollback_notice(manual):
+    """Use the packaged guide as the source for both visible rollback warnings."""
+    section = manual.split("## 升级、回退与卸载\n")
+    require(len(section) == 2, "missing or ambiguous rollback section")
+    blocks = section[1].split("\n## ")[0].strip().split("\n\n")
+    warnings = [p.strip() for p in blocks if p.strip().startswith("请勿回退到")]
+    require(len(warnings) == 1 and "暂停回退" in warnings[0], "missing or ambiguous rollback warning")
+    return warnings[0]
 
 
 def install(build, selection):
@@ -47,6 +56,7 @@ def repair(build):
 
 def plain(build):
     command = install(build, ["raster"])
+    manual = (ROOT/"docs/GUIDE.md").read_text(encoding="utf-8")
     return f"""天空画廊 {build['version']} 离线使用说明（Arch Linux x86_64）
 
 {CONDITION}
@@ -88,6 +98,7 @@ def plain(build):
 仅安装核心无法解码这两张图。若未启用 PNG，请在“更多 → 格式与组件 → 图片格式”
 选择“常规”并应用。安装不会主动改变默认打开方式。
 {FILENAMES}
+{LIBRARY}
 
 4. 选择和修复组件
 
@@ -111,11 +122,12 @@ def plain(build):
 
 5. 升级、回退和卸载
 
-另存草稿并关闭应用，备份个人配置、图库和原图。用第 2 步的查询核对全部已装包。
+{LOGOUT}
+切换版本或卸载前，先保存工作并关闭应用。备份个人配置、图库和原图。用第 2 步的查询核对全部已装包。
 升级或回退时，在目标版本目录重新执行校验。用同一条 sudo pacman -U 命令指定
 该批核心与每个已装组件的完整文件名。缺包或版本不一致时先停止。
 此目录仅有一个候选。回退需要另存的可信完整旧批次，没有旧批次时不要混用版本。
-{OLDER}
+{rollback_notice(manual)}
 若只装了第 2 步的两个包，核对移除列表后再确认
 
     {REMOVE}
@@ -185,7 +197,8 @@ def render(build, images):
                    core=mapping[CORE], formats=choices(build, True), features=choices(build, False),
                    install=install(build, ["raster"]), start=OPEN, check=CHECK, recheck=RECHECK, remove=REMOVE,
                    listing=LIST, instructions=sections(marker+after), source=build["source"],
-                   repair=repair(build), older=OLDER)
+                   repair=repair(build), older=escape(rollback_notice(text)), logout=escape(LOGOUT),
+                   library=escape(LIBRARY))
     require(set(re.findall(r"%%([a-z_]+)%%", template)) == content.keys(), "guide template fields")
     return re.sub(r"%%([a-z_]+)%%", lambda m: content[m[1]], template)
 

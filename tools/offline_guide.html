@@ -102,10 +102,11 @@
         </section>
         <section id="remove">
           <h2>回退与卸载</h2>
-          <p>先另存草稿并关闭程序。备份个人配置、图库和图片。核对已装包，首次安装时可能没有输出。</p>
+          <p>%%logout%%</p>
+          <p>切换版本或卸载前，先保存工作并关闭程序。备份个人配置、图库和图片。核对已装包，首次安装时可能没有输出。</p>
           <pre><code>%%listing%%</code></pre>
           <p><strong>升级或回退</strong>　在目标批次的目录重新校验。将该批核心及每个已装组件的完整包文件名一起传给同一条 <code>sudo pacman -U</code> 命令。此目录只含本批，回退另需可信的旧批包。缺少组件或版本不同请停止。</p>
-          <p>%%older%%</p>
+          <p class="warning">%%older%%</p>
           <p><strong>卸载</strong>　如果只装了核心和常规图像，使用下方命令。其他已装组件也须加入同一条移除命令。只有核心时使用 <code>sudo pacman -R sky-gallery</code>。</p>
           <pre><code>%%remove%%</code></pre>
           <p>确认移除清单只含目标包。卸载不会主动删除个人配置、图库、图片或共享依赖。重装时重新核对校验值。</p>
@@ -113,6 +114,7 @@
         <section id="manual">
           <h2>操作指南</h2>
           <p>按主题展开，或阅读<a href="docs/GUIDE.md">完整中文原文</a>。请先用副本尝试编辑与批量操作。</p>
+          <p>%%library%%</p>
           %%instructions%%
         </section>
         <section id="evidence">
