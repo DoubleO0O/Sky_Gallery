@@ -2,6 +2,23 @@
 
 ## 第 31 批验证入口
 
+新增 SAFE-50 至 SAFE-52 后共 416 项。第 30 批确认期间换入同名目录的两次复现均误建索引，禁止用该批处理私人图库。新包复测使用四个独立的 Wayland 会话和四份新资料。以普通账号在专用来宾的对应源码目录执行以下命令，标识须与本轮取证目录一致。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+for group in scope-manual scope-favorite compound tiff; do
+    run="$HOME/runs/$group-real-31a"
+    case "$group" in
+        scope-manual) set -- tools/scope_journey.py "$run/journey" --installed ;;
+        scope-favorite) set -- tools/scope_journey.py "$run/journey" --installed --favorite ;;
+        *) set -- "tools/${group}_journey.py" "$run/journey" --installed ;;
+    esac
+    dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B "$@" || exit 1
+done
+```
+
+逐组保留两个会话日志、版本、显示信息及整个 journey 目录。用 `python3 -B tools/record_scope.py "$LAB" 31 31a` 和 `python3 -B tools/record_compounds.py "$LAB" 31 31a` 核对安装、事件、图像及附件，复核环境需支持 SQLite 内存反序列化和 FFmpeg 软件解码。汇总计划使用 `"scope": ["31a"], "compounds": ["31a"]`。本机检查需要另看提示内容与截图。历史汇总须用当时的审核源码及锁表复读，不能覆盖原始记录。
+
 第 30 批在首次绘制时触发延迟加载断言，原始记录见 [实装验证记录](TEST_REPORT.md)。在新的专用 Arch 来宾中构建并安装包含 `147f148` 的完整批次。先用 `tools/photos.py` 生成 12 幅 4000×3000 的合成图，再在独立 Wayland 会话执行 `tools/load_journey.py "$run/journey" --installed --photos "$HOME/fixtures/photos01"`，确认首次绘制前未导入组件管理、早期格式提示可恢复、慢枚举不挡首图、连续切图不覆盖当前结果。仍须覆盖已有中断记录的正常恢复。
 
 ## 第 30 批历史验证入口

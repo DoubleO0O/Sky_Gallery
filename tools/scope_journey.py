@@ -7,6 +7,14 @@ from gtk_journey import Journey, check, digest
 
 
 class Consent(Journey):
+    def __init__(self, folder, installed):
+        super().__init__(folder, installed)
+        from gallery import app, catalog, catalog_db, catalog_scan, library_ui
+        code = (Path("/usr/lib/sky-gallery") if installed else Path(__file__).resolve().parents[1])/"gallery"
+        loaded = [Path(module.__file__).resolve() for module in (app, catalog, catalog_db, catalog_scan, library_ui)]
+        check(all(path.parent == code for path in loaded), "unexpected library module origin")
+        self.record("setup", installed=installed, modules={path.stem: digest(path) for path in loaded})
+
     def exercise(self):
         from gallery.app import Window
         from gallery.catalog import data_path

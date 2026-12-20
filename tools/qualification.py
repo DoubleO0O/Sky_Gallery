@@ -48,6 +48,8 @@ COVERAGE = {
     "precision": {"U7-20", "U8-24", "SAFE-47"},
     "filenames": {"U1-13", "U6-15", "SAFE-48"},
     "selection": {"U1-14", "SAFE-49"},
+    "scope": {"SAFE-50"},
+    "compounds": {"SAFE-51", "SAFE-52"},
     "devices": {"U3-09", "U5-09", "M3-09"},
     "disconnect": {"SAFE-06", "PERF-12", "PERF-13"},
     "large": keys("PERF", 9, 10, 11),
