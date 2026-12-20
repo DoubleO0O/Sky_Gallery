@@ -37,6 +37,27 @@ class DesktopPair(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 client_inputs(version)
 
+    def test_only_reviewed_viewers_can_select_peer_installers(self):
+        for build in range(26, 35):
+            self.assertEqual(client_inputs("0.1.0-"+str(build)), client_inputs(self.current))
+        for version in ("0.1.0-35", "0.1.0-999", "0.1.0-2６", "0.1.0-26\n"):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                client_inputs(version)
+
+    def test_matching_receipts_must_still_belong_to_the_approved_pair(self):
+        for change in ({"sky-gallery": "0.1.0-34"}, {"sky-mirror": "old"},
+                       {"sky-harbor": "0.1.1.r33.g8841f392ad50-1"}):
+            versions = self.versions | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_receipts(self.before | {"versions": versions}, self.after | {"versions": versions},
+                                self.stamp, self.events, versions, self.hashes)
+
+    def test_all_zero_boot_id_cannot_bind_two_receipts(self):
+        empty = {"boot": "00000000-0000-0000-0000-000000000000"}
+        with self.assertRaises(ValueError):
+            verify_receipts(self.before | empty, self.after | empty, self.stamp, self.events,
+                            self.versions, self.hashes)
+
     def test_duplicate_wrong_and_missing_versions_rejected(self):
         rows = [name+" "+version for name, version in self.versions.items()]
         self.assertEqual(version_rows(rows+["gtk4 1:4.24.2-1"], self.current), self.versions)

@@ -17,8 +17,7 @@ from record_open import ordered
 from record_ui import session
 
 
-HARBOR_SOURCE = "bf1d6e3e5441571e6247322247965cd38528bdd3"
-CURRENT_HARBOR = "06"
+HARBOR_SOURCES = {"06": "bf1d6e3e5441571e6247322247965cd38528bdd3"}
 MIRROR = "0.1.0.r1797439758.g9970ac9d54437e18db07dce0ef0dee531595de70-1"
 HARBOR_PACKAGES = {
     "01": ("0.1.1.r8.g7afd29dacadf-1", "80c7af74c51bc8a4c86238eb76d5e652a8a6cdee0079aaa708487c4215c2aedf"),
@@ -29,12 +28,13 @@ HARBOR_PACKAGES = {
     "06": ("0.1.1.r14.gbf1d6e3e5441-1", "3c07cf45d3ca3fc17fc5707a908389ac4ede127839651f1647e68c935519bf98"),
 }
 PREVIOUS = {11: "01", 12: "01", 14: "01", 17: "02", 22: "03", 23: "03", 24: "03", 25: "03"}
+REVIEWED = PREVIOUS | dict.fromkeys(range(26, 35), "06")
 
 
 def client_inputs(version):
-    match = re.fullmatch(r"0\.1\.0-([1-9]\d*)", version)
-    require(match and (int(match[1]) in PREVIOUS or int(match[1]) >= 26), "unreviewed viewer version")
-    series = PREVIOUS.get(int(match[1]), CURRENT_HARBOR)
+    match = re.fullmatch(r"0\.1\.0-([1-9][0-9]*)", version)
+    require(match and int(match[1]) in REVIEWED, "unreviewed viewer version")
+    series = REVIEWED[int(match[1])]
     return ((series, "sky-harbor", *HARBOR_PACKAGES[series]),
             ("01", "sky-mirror", MIRROR, "477c4d8d708644561acd681d2aef74975401d3ce0e55ac59b12c295935903094"))
 
@@ -51,9 +51,14 @@ def verify_receipts(before, after, stamp, events, versions, hashes):
     require(len(events) >= 2 and all(type(t) is int and t > 0 for t in times)
             and all(a < b for a, b in zip(times, times[1:])), "peer receipt order")
     boot = before["boot"]
-    require(str(uuid.UUID(boot)) == boot, "invalid client boot")
+    identity = uuid.UUID(boot)
+    require(identity.int and str(identity) == boot, "invalid client boot")
+    inputs = client_inputs(stamp["version"])
+    series = inputs[0][0]
+    require(series in HARBOR_SOURCES and versions == {"sky-gallery": stamp["version"]}
+            | {name: version for _, name, version, _ in inputs}, "unreviewed client combination")
     expected = dict(versions=versions, owners={name: name for name in versions}, binaries=hashes,
-                    source=stamp["source"], harbor=HARBOR_SOURCE, boot=boot)
+                    source=stamp["source"], harbor=HARBOR_SOURCES[series], boot=boot)
     for row in (before, after):
         require(row == dict(expected, ns=row["ns"]), "peer installation changed")
 
