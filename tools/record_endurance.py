@@ -1,7 +1,6 @@
 """Bind an installed uninterrupted soak to host, guest, edits and software manifests."""
 import argparse
 from collections import Counter
-import csv
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -16,7 +15,7 @@ from acceptance import ROOT, render
 from endurance_report import review as recheck
 from payloads import approved_bytes, decompress, package_files
 from record_modules import decode, digest, read, require, screenshots, verified_archives
-from record_performance import stats
+from record_performance import read_host_samples, stats
 from record_ui import session
 
 SECOND = 10**9
@@ -237,8 +236,7 @@ def host_samples(path, start, end, setup, sample_hash):
             and 7_700_000 <= int(setup["memory"].split()[1]) <= 8_388_608
             and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
             "dedicated guest and installed files")
-    with (path/"host.csv").open(encoding="utf-8-sig") as stream:
-        samples = list(csv.DictReader(stream))
+    samples, free_disk_min = read_host_samples(path)
     times = [datetime.fromisoformat(s["UTC"]).timestamp() for s in samples]
     require(len(samples) >= 480 and times[0] <= start+30 and times[-1] >= end-30
             and times[-1]-times[0] >= 28800 and all(0 < b-a < 60 for a, b in zip(times, times[1:]))
@@ -246,7 +244,7 @@ def host_samples(path, start, end, setup, sample_hash):
             and all(float(b["CPUSeconds"]) >= float(a["CPUSeconds"]) for a, b in zip(samples, samples[1:]))
             and float(samples[-1]["CPUSeconds"]) > float(samples[0]["CPUSeconds"]), "host monitoring span")
     return dict(samples=len(samples), cpu=stats(int(s["Load"]) for s in samples),
-                free_disk_min=min(int(s["SpaceE"]) for s in samples),
+                free_disk_min=free_disk_min,
                 free_commit_min=min(int(s["FreeCommitMB"]) for s in samples),
                 max_gap=round(max(b-a for a, b in zip(times, times[1:])), 3))
 

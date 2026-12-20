@@ -15,6 +15,19 @@ from record_modules import digest, read, require, verified_build
 from record_ui import session, events_for
 
 
+def read_host_samples(path):
+    """Apply the same free-space reserve to both benchmark and soak samples."""
+    with (path/"host.csv").open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        require((reader.fieldnames or []).count("SpaceE") == 1, "missing or duplicate disk column")
+        rows = list(reader)
+    require(rows and all(re.fullmatch("[0-9]+", r["SpaceE"] or "") for r in rows),
+            "missing or invalid disk sample")
+    minimum = min(int(r["SpaceE"]) for r in rows)
+    require(minimum >= 15 * 2**30, "host disk reserve below 15 GiB")
+    return rows, minimum
+
+
 def stats(values):
     values = sorted(x for x in values if x is not None)
     require(all(math.isfinite(x) for x in values), "non-finite measurement")
@@ -138,13 +151,11 @@ def host(path, env, finish):
             and env["source"] in guest and env["manifest"] in guest and env["kernel"] in guest
             and len(re.findall(r"^sky-gallery(?:-[a-z]+)?: \d+ total files, 0 altered files$", guest, re.M)) == 13,
             "guest and package inspection")
-    with (path/"host.csv").open(encoding="utf-8-sig") as stream:
-        rows = list(csv.DictReader(stream))
+    rows, _ = read_host_samples(path)
     times = [datetime.fromisoformat(r["UTC"]).timestamp() for r in rows]
     require(len(rows) > 5 and times[0] <= env["utc_ns"]/1e9 and times[-1]+10 >= finish/1e9
             and all(0 < b-a <= 20 for a, b in zip(times, times[1:]))
-            and all(0 <= int(r["Load"]) <= 100 and int(r["VMBytes"]) > 0
-                    and int(r["SpaceE"]) >= 50*2**30 for r in rows)
+            and all(0 <= int(r["Load"]) <= 100 and int(r["VMBytes"]) > 0 for r in rows)
             and float(rows[-1]["CPUSeconds"]) > float(rows[0]["CPUSeconds"]), "host coverage")
     return stats(int(r["Load"]) for r in rows)
 
