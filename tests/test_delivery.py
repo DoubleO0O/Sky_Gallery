@@ -8,7 +8,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
+TOOLS = str(Path(__file__).resolve().parents[1]/"tools")
+with patch.object(sys, "path", [TOOLS, *sys.path]):
     from acceptance import CASES
     import delivery
     import qualification
@@ -95,6 +96,8 @@ class DeliveryTests(unittest.TestCase):
         self.assertFalse(all_pass["approved"])
 
     def test_guide_replay_cannot_silently_ship_different_instructions_or_first_run_inputs(self):
+        # The real rehearsal reader is imported lazily, after test discovery.
+        self.enterContext(patch.object(sys, "path", [TOOLS, *sys.path]))
         build = dict(candidate="this", source="1"*40, version="0.1.0-34", packages={})
         observed = {"DEL-04": ["this", "installed from guide", "通过", "reviewed"]}
         groups = {"guide": observed}
