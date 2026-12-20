@@ -1,7 +1,7 @@
 """An unprivileged application never crosses the pacman cache boundary."""
 from dataclasses import replace
 import hashlib
-from io import BytesIO
+from io import BytesIO, StringIO
 import os
 from pathlib import Path
 import runpy
@@ -75,8 +75,10 @@ print('OK')
         src.write_bytes(self.data)
         with patch.object(tx, "cache_file", return_value=src.open("rb")) as opened, \
                 patch.dict(install.__globals__, resolve=lambda *_: plan), \
+                patch.object(sys, "stdout", new_callable=StringIO) as output, \
                 patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
             install(plan, self.root, BytesIO(b"data"), use_cache=True)
+        self.assertEqual(output.getvalue(), "SG-COMMIT\n")
         opened.assert_called_once_with(Path("/var/cache/pacman/pkg")/self.pkg.filename, system=True)
         self.assertEqual((self.root/self.pkg.filename).read_bytes(), self.data)
         self.assertEqual((self.root/other.filename).read_bytes(), b"data")

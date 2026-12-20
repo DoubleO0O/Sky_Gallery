@@ -10,9 +10,29 @@ from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     from record_catalogue import (CORE_DEPENDENCIES, MODULES, check_transitions, check_catalogues,
-                                  expected_catalogue, dependency_pins)
+                                  expected_catalogue, dependency_pins, python_results)
     from record_modules import approved_input, original_packages, read
     from payloads import NAMES, regular_bytes
+
+
+class FeatureResults(unittest.TestCase):
+    name = "test_mixed_batch_checks_cached_and_streamed_packages_before_install"
+    cache = f"{name} (test_pacman_cache.SystemCache.{name}) ... "
+    other = "test_probe (test_catalogue.Install.test_probe) ... "
+    summary = "\n----------------------------------------------------------------------\nRan 2 tests in 1.004s\n\nOK\n"
+
+    def test_protocol_output_requires_a_separate_success_line(self):
+        for status in ("ok", "SG-COMMIT\nok"):
+            log = self.other+"ok\n"+self.cache+status+self.summary
+            self.assertEqual(python_results(log), 2)
+
+    def test_missing_duplicate_failed_or_unrelated_protocol_output_is_rejected(self):
+        for trace in (self.cache+"SG-COMMIT", self.other+"ok", self.cache+"SG-COMMIT\nFAIL",
+                      self.cache+"SG-COMMIT\n\nok", self.cache+"SG-COMMIT\nok\nok",
+                      self.cache+"ok\n"+self.cache+"FAIL", self.other+"SG-COMMIT\nok",
+                      self.cache+"ok"+self.summary):
+            with self.subTest(trace=trace), self.assertRaises(ValueError):
+                python_results(self.other+"ok\n"+trace+self.summary)
 
 
 class CataloguePins(unittest.TestCase):
