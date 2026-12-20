@@ -186,9 +186,9 @@ class Modules(Dialog):
         self.last_error = outcome.diagnostic()
         self.message.set_text(outcome.message + "  ·  " + outcome.code)
         self.copy.set_visible(True)
-        if outcome.status in ("retry", "broken") and outcome.key in MODULES:
-            self.current = outcome.key, "install"
-            self.retry.set_visible(True)
+        retryable = outcome.status in ("retry", "broken") and outcome.key in MODULES
+        self.current = (outcome.key, "install") if retryable else None
+        self.retry.set_visible(retryable)
 
     def closing(self, *_):
         if self.busy:
@@ -220,8 +220,7 @@ class Modules(Dialog):
 
     def request_missing(self, key, enabled, before):
         if enabled and not self.registry.available(key):
-            self.before_choice = before
-            self.begin(key, "install")
+            self.begin(key, "install", before_choice=before)
 
     def feature(self, switch, key):
         if self.updating:
@@ -360,11 +359,12 @@ class Modules(Dialog):
         self.job = self.io.submit(write)
         self.job.add_done_callback(lambda f: GLib.idle_add(saved, f))
 
-    def begin(self, key, action):
+    def begin(self, key, action, *, before_choice=None):
         if self.busy or self.registry.running or self.registry.restart:
             return
         if action == "remove" and self.protected():
             return
+        self.before_choice = before_choice
         self.current = (key, action)
         self.control = Control()
         self.stage = "检查"
@@ -530,6 +530,8 @@ class Modules(Dialog):
 
     def fail(self, error):
         key, action = self.current
+        # Only cancelling the original confirmation may restore its checkbox snapshot.
+        self.before_choice = None
         self.last_error = error.public(key, self.stage)
         self.set_busy(False)
         self.pending.clear()
