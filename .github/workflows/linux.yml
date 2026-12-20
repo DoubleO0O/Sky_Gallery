@@ -51,6 +51,16 @@ jobs:
           sudo install -D -m 644 -t /usr/lib/python3/dist-packages/pyvips pyvips-3.2.0/pyvips/*.py
           /usr/bin/python3 -IB -c 'import pyvips; print("libvips", pyvips.version(0), pyvips.version(1))'
 
+      - name: Verify the unprivileged decoder environment
+        run: |
+          /usr/bin/bwrap --version
+          /usr/bin/setpriv --ambient-caps=-all --inh-caps=-all --no-new-privs -- \
+            /usr/bin/bwrap --unshare-all --new-session --die-with-parent --clearenv \
+            --ro-bind /usr /usr --tmpfs /usr/local --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+            --symlink usr/bin /bin --dev /dev --proc /proc --tmpfs /tmp --chdir /tmp \
+            --setenv HOME /tmp --setenv LANG C.UTF-8 --setenv PATH /usr/bin \
+            -- /usr/bin/python3 -IB -c 'from PIL import Image; import pyvips; print(Image.__version__)'
+
       - name: Check Rust features, acceptance records, Python tests and GTK pixels
         env:
           GALLERY_EVIDENCE: ${{ runner.temp }}/gallery-smoke
