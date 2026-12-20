@@ -11,7 +11,7 @@ from PIL import Image
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     import record_modules
     from record_modules import digest, screenshots
-    from record_ui import events_for
+    from record_ui import events_for, load_steps
 
 
 class UIEvidence(unittest.TestCase):
@@ -39,6 +39,27 @@ class UIEvidence(unittest.TestCase):
         (self.root/"installed.json").write_text(json.dumps({**self.stamp, "source": "b"*40}))
         with self.assertRaisesRegex(ValueError, "package"):
             self.review([self.shot, self.done])
+
+    def test_loading_requires_real_lazy_controls_and_exact_recovery_order(self):
+        steps = [
+            dict(event="lazy-controls", editor=False, commands=False, transactions=False),
+            dict(event="00-unavailable", screenshot="a"*64),
+            dict(event="early-gate-recovered", original_unchanged=True),
+            dict(event="01-before-scan", screenshot="b"*64),
+            dict(event="delayed-enumeration", count=12),
+            dict(event="02-after-navigation", screenshot="c"*64),
+            dict(event="latest-after-31", index=1), self.done,
+        ]
+        load_steps(steps)
+        with self.assertRaises(ValueError):
+            load_steps(steps[1:])
+        with self.assertRaises(ValueError):
+            load_steps([*steps[:2], steps[3], steps[2], *steps[4:]])
+        for index, fields in [(0, dict(transactions=True)), (0, dict(commands=0)), (0, dict(editor=True)),
+                              (2, dict(original_unchanged=1)), (4, dict(count=12.0)),
+                              (5, dict(screenshot="b"*64)), (6, dict(index=True))]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                load_steps([*steps[:index], steps[index] | fields, *steps[index+1:]])
 
     def test_reject_traversal_and_links(self):
         for name in ("../outside", "/tmp/example", "a/b", ".hidden", "a..1", "a\\b", "crop.png"):

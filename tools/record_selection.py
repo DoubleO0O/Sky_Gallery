@@ -10,7 +10,7 @@ from PIL import Image
 
 from acceptance import render
 from payloads import LIB, approved_bytes, decompress, package_files, regular_bytes
-from record_filenames import exact
+from journey_steps import check_log, exact
 from record_modules import decode, require, verified_archives
 from record_ui import session
 
@@ -141,14 +141,6 @@ def check_counters(raw):
         exact(loaded, dict(event="loaded", number=n+1, hit=loaded["hit"], valid=True), "load failed")
         exact(paint, dict(event="paint", **state, part=0, cache=paint["cache"], hit=loaded["hit"],
                           preview=False, width=800, height=520, edited=False), "wrong frame was painted")
-
-
-def check_log(raw, events):
-    text = raw.decode("utf-8")
-    require(not any(error in text for error in ("Traceback", "AssertionError", "CRITICAL", "ERROR")),
-            "errors in GTK log")
-    actual = [decode(line) for line in text.splitlines() if line.lstrip().startswith("{")]
-    exact(actual, events, "run log disagrees with saved events")
 
 
 def event_rows(events):

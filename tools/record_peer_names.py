@@ -10,7 +10,7 @@ from PIL import Image
 from acceptance import render
 from payloads import LIB, approved_bytes, decompress, package_files, regular_bytes
 from peer_replay import RENDER, check_frame, integers, matches, ordered, paints, photos
-from record_filenames import exact
+from journey_steps import exact
 from record_modules import require, verified_archives
 from record_peers import clients
 

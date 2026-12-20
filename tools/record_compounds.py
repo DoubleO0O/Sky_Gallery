@@ -15,7 +15,7 @@ from PIL import Image
 from acceptance import render
 from journey_receipts import candidate, receipts
 from payloads import approved_bytes, regular_bytes
-from record_filenames import exact
+from journey_steps import exact
 from record_modules import require
 from tiff_fixtures import bigtiff, tiff
 

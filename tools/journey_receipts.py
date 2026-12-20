@@ -1,11 +1,9 @@
 """Bind installed desktop evidence to the audited core package and the original event stream."""
 from hashlib import sha256
-import re
 
 from payloads import DOC, LIB, approved_bytes, decompress, package_files, regular_bytes
-from record_filenames import exact
+from journey_steps import check_log, exact, ordered
 from record_modules import decode, require, verified_archives
-from record_selection import check_log
 from record_ui import events_for, session
 
 
@@ -19,21 +17,6 @@ def candidate(root, build, names):
     modules = {name: files[LIB+"gallery/"+name+".py"]["sha256"] for name in names}
     stamp = dict(source=source, version=version)
     return ref, stamp, modules
-
-
-def ordered(events, order, captures):
-    require(type(events) is list and len(events) == len(order)
-            and all(type(e) is dict and e.get("event") == name for e, name in zip(events, order, strict=True)),
-            "missing, repeated or reordered step")
-    rows = dict(zip(order, events, strict=True))
-    exact(rows["finished"], dict(event="finished", status=0), "incomplete window close")
-    pins = set()
-    for name in captures:
-        pin = rows[name].get("screenshot")
-        require(type(pin) is str and re.fullmatch("[0-9a-f]{64}", pin) and pin not in pins, "missing or reused screen")
-        exact(rows[name], dict(event=name, screenshot=pin), "unexpected screenshot data")
-        pins.add(pin)
-    return rows
 
 
 def receipts(folder, stamp, order, shots, expected):

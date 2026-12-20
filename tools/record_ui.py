@@ -7,6 +7,8 @@ import re
 from PIL import Image
 
 from acceptance import render
+from journey_steps import check_log, exact, ordered
+from payloads import regular_bytes
 from record_modules import digest, read, require, screenshots, verified_build
 
 
@@ -226,11 +228,27 @@ def edit(folder, stamp):
             "U8-17": "默认另存对话框生成独立副本，原件 SHA-256 保持"}
 
 
+LOAD_SHOTS = ("00-unavailable", "01-before-scan", "02-after-navigation")
+
+
+def load_steps(events):
+    order = ("lazy-controls", LOAD_SHOTS[0], "early-gate-recovered", LOAD_SHOTS[1],
+             "delayed-enumeration", LOAD_SHOTS[2], "latest-after-31", "finished")
+    ui = ordered(events, order, LOAD_SHOTS)
+    for name, fields in (
+        ("lazy-controls", dict(editor=False, commands=False, transactions=False)),
+        ("early-gate-recovered", dict(original_unchanged=True)),
+        ("delayed-enumeration", dict(count=12)),
+        ("latest-after-31", dict(index=1)),
+    ):
+        exact(ui[name], dict(event=name, **fields), "wrong loading step "+name)
+
+
 def load(folder, stamp):
-    _, ui = events_for(folder, stamp, ["00-unavailable", "01-before-scan", "02-after-navigation"])
-    require(ui["early-gate-recovered"]["original_unchanged"] and ui["delayed-enumeration"]["count"] == 12
-            and ui["latest-after-31"]["index"] == 1, "quick navigation")
-    return {"U3-20": "枚举受阻时先显示完整首图，连续切换 31 次后核对最终 12 MP 实图中心像素"}
+    events, _ = events_for(folder, stamp, LOAD_SHOTS)
+    load_steps(events)
+    check_log(regular_bytes(folder.parent/"test.log", 512*1024), events)
+    return {"U3-20": "首图延后加载组件管理，禁用格式后可恢复，慢枚举时先出完整图，切换 31 次后核对 12 MP 实图中心像素"}
 
 
 TESTS = {"layout": layout, "library": library, "inspect": inspect, "media": media, "edit": edit, "load": load}

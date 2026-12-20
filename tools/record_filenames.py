@@ -11,6 +11,7 @@ from PIL import Image
 from acceptance import render
 from payloads import LIB, approved_bytes, decompress, package_files, regular_bytes
 from record_modules import decode, require, verified_archives
+from journey_steps import exact
 from record_ui import session
 
 MODULES = ("app", "catalog", "catalog_scan", "edit_ui", "engine", "filenames", "inspector",
@@ -25,11 +26,6 @@ EXTRA = ("panels", "labels", "trash", "cancelled", "consent", "marked", "catalog
 ORDER = ("setup", *(f"move-{n:02}"+suffix for n in range(len(MOVES)) for suffix in ("", "-image")), *EXTRA)
 SHOTS = {f"move-{n:02}": i for n, i in enumerate(MOVES)}
 SHOTS.update(dict.fromkeys(("panels", "trash", "consent", "marked", "resumed", "export", "reopened"), 2))
-
-
-def exact(actual, expected, label):
-    # In JSON true, 1 and 1.0 are distinct even though they compare equal in Python.
-    require(json.dumps(actual, sort_keys=True, allow_nan=False) == json.dumps(expected, sort_keys=True), label)
 
 
 def samples(folder):
