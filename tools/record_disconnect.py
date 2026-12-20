@@ -1,5 +1,6 @@
 """Validate USB disappearance, saved pixels and the isolated SSHFS interruption."""
 import argparse
+from contextlib import closing
 import json
 import math
 from pathlib import Path
@@ -12,6 +13,18 @@ from acceptance import render
 from record_modules import digest, require, verified_build
 from record_open import ordered
 from record_view import inputs
+
+
+def _usb_database(database, group, marked, photo):
+    require(database.is_file() and not database.is_symlink(), "database")
+    expected = f"/run/sg-test-stick/{group}/相册"
+    with closing(sqlite3.connect(database.resolve().as_uri()+"?mode=ro&immutable=1", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "database integrity")
+        roots = db.execute("SELECT id,path,state,generation FROM roots").fetchall()
+        require(len(roots) == 1 and roots[0][1:] == (expected, "ready", 2), "rescanned USB root")
+        require(db.execute("SELECT id,folder,rel,digest,rating,favorite,present FROM pictures").fetchall() ==
+                [(marked, roots[0][0], "外接照片.png", photo, 4, 1, 1)], "rescanned database")
 
 
 def usb(folder, stamp):
@@ -34,14 +47,7 @@ def usb(folder, stamp):
             and detached == dict(event="detached", marked=marked, state="offline", rating=4, favorite=True)
             and checked == dict(event="checked", marked=marked, state="ready", rating=4, favorite=True,
                              source=photo, recheck=True), "offline identity")
-    database = journey/"photos.sqlite3"
-    require(database.is_file() and not database.is_symlink(), "database")
-    with sqlite3.connect(database.resolve().as_uri()+"?mode=ro&immutable=1", uri=True) as db:
-        db.execute("PRAGMA trusted_schema=OFF")
-        require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)] and
-                db.execute("SELECT state,generation FROM roots").fetchall() == [("ready", 2)]
-                and db.execute("SELECT id,rel,digest,rating,favorite,present FROM pictures").fetchall() ==
-                [(marked, "外接照片.png", photo, 4, 1, 1)], "rescanned database")
+    _usb_database(journey/"photos.sqlite3", folder.name, marked, photo)
     for key, reason, cue in (("offline-save", "WRITE-OFFLINE", "重新连接"),
                              ("remounted-save", "WRITE-CHANGED", "选择目标目录")):
         row = ui[key]

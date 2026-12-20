@@ -105,7 +105,7 @@ def desktop(folder, stage, data, launch, sums):
     return data["pid"]
 
 
-def review(root, number, tag, current, approval, previous, older):
+def review(root, number, tag, current, approval, previous, older, *, expected_previous=None):
     require(re.fullmatch("[a-z0-9-]+", tag) and approval != older, "two separate exports")
     (ref, commit, version, _, _, _), reviewed = verified_archives(root, number)
     batch = read_export(current, approval)
@@ -115,6 +115,7 @@ def review(root, number, tag, current, approval, previous, older):
             and batch[0]["packages"] == reviewed,
             "different candidate")
     old_number = prior[0]["version"].rsplit("-", 1)[1]
+    require(expected_previous is None or old_number == expected_previous, "guide and lifecycle rollback builds differ")
     old_id, old_sums = verified_archives(root, old_number)
     require(old_id[:3] == (prior[0]["candidate"], prior[0]["source"], prior[0]["version"])
             and old_sums == prior[0]["packages"], "unverified prior build")

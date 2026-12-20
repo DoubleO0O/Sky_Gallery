@@ -1,6 +1,7 @@
 """Re-run independent checks, then combine evidence from one candidate only."""
 from collections import Counter
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 import sys
 import unittest
@@ -9,7 +10,10 @@ from unittest.mock import patch
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     from qualification import (CASES, COVERAGE, JOINT, PARTIAL, _read_group, combine, config, decode, retain_problems,
                                save_review, verify_group, verify_review)
+    import qualification
     import record_catalogue
+    import record_guide
+    import record_lifecycle
     import record_migration
     import record_modules
 
@@ -27,6 +31,64 @@ def request():
     return dict(schema=1, build="26", source="a"*40, proof="d"*64, inputs="26a",
                 repositories="arch-live-25a", runs={"layout": ["26a"], "open": ["26b"]},
                 inspected={"layout": "26a"}, sky_linux="unknown")
+
+
+class RollbackCandidate(unittest.TestCase):
+    class BrowserReviewReached(Exception):
+        """Stop after the real candidate checks and before any desktop evidence."""
+
+    @staticmethod
+    def build(number):
+        version = "0.1.0-"+number
+        packages = {f"{name}-{version}-x86_64.pkg.tar.zst": sha256((name+version).encode()).hexdigest()
+                    for name in record_lifecycle.NAMES}
+        return dict(schema=1, candidate="candidate-"+number, source=number*20, version=version,
+                    sources={"PKGBUILD": "a"*64}, epoch=1710000000, packages=packages)
+
+    def guide(self, prior, lifecycle=True):
+        plan = request() | dict(build="35", inspected={}, runs={"guide": ["35c"]},
+                                exports={"current": ["candidate-review-35c", "1"*64],
+                                         "prior": ["candidate-review-34c", "2"*64]})
+        if lifecycle:
+            plan["runs"]["lifecycle"] = ["34", "35a"]
+        config(plan)
+
+        def archive(root, number):
+            build = self.build(number)
+            return (build["candidate"], build["source"], build["version"], None, None, None), build["packages"]
+
+        exports = [(self.build("35"), {"repair": []}, {}), (prior, {}, {})]
+        with (patch.object(qualification, "_export", side_effect=lambda root, p, role: p["exports"][role]),
+              patch.object(record_guide, "read_export", side_effect=exports),
+              patch.object(record_guide, "verified_archives", side_effect=archive),
+              patch.object(record_guide, "browsers", side_effect=self.BrowserReviewReached)):
+            _read_group(Path("private"), plan, "guide", None)
+
+    def test_export_identity_must_match_lifecycle_even_when_its_directory_name_matches(self):
+        with self.assertRaises(self.BrowserReviewReached):
+            self.guide(self.build("34"))
+        with self.assertRaisesRegex(ValueError, "rollback"):
+            self.guide(self.build("33"))
+
+    def test_matching_release_still_requires_the_same_source_and_packages(self):
+        for changed in ("source", "packages"):
+            prior = self.build("34")
+            if changed == "source":
+                prior["source"] = "e"*40
+            else:
+                prior["packages"][next(iter(prior["packages"]))] = "f"*64
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "unverified prior"):
+                self.guide(prior)
+
+    def test_either_group_can_run_independently(self):
+        with self.assertRaises(self.BrowserReviewReached):
+            self.guide(self.build("33"), lifecycle=False)
+        root = Path("private")
+        plan = request() | dict(build="35", inspected={}, runs={"lifecycle": ["34", "35a"]})
+        config(plan)
+        with patch.object(record_lifecycle, "review", return_value={}) as review:
+            _read_group(root, plan, "lifecycle", None)
+            review.assert_called_once_with(root, "35", "34", "35a")
 
 
 class Qualification(unittest.TestCase):

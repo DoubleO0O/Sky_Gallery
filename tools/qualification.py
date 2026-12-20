@@ -222,10 +222,13 @@ def _read_group(root, plan, group, proof):
         return reader(root, build, args)
     if group in ("installed", "catalogue"):
         return reader(root, build, *args, proof, plan["proof"])
-    if group in ("rebuild", "guide"):
+    if group == "rebuild":
+        return reader(root, build, *args, *_export(root, plan, "current"))
+    if group == "guide":
         current = _export(root, plan, "current")
-        older = _export(root, plan, "prior") if group == "guide" else ()
-        return reader(root, build, *args, *current, *older)
+        older = _export(root, plan, "prior")
+        lifecycle = plan["runs"].get("lifecycle")
+        return reader(root, build, *args, *current, *older, expected_previous=lifecycle[0] if lifecycle else None)
     return reader(root, build, *args)
 
 
