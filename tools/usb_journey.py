@@ -4,11 +4,13 @@ The lab controller owns the device. This process is unprivileged and can only
 request transitions over the socket inherited from the fixture.
 """
 import argparse
+import gc
 import json
 import os
 from pathlib import Path
 import socket
 import time
+import weakref
 
 from destination_journey import DestinationJourney
 from gtk_journey import check, digest
@@ -120,6 +122,14 @@ class Removable(DestinationJourney):
         yield from self.capture("saved")
         win.accept(self.paths, exact=True)
         yield from self.ready()
+        # The two batch previews and the completed dialog each keep a
+        # directory descriptor alive. Drop the driver's references before
+        # asking for a normal unmount. Never close an application-owned fd.
+        handles = [weakref.ref(plan[0].destination), weakref.ref(rows[0].destination),
+                   weakref.ref(dialog.selection.result())]
+        del plan, rows, dialog
+        gc.collect()
+        yield from self.wait(lambda: all(ref() is None for ref in handles), "release export folders")
         yield from self.transition("end")
         self.finished = True
         win.close()
