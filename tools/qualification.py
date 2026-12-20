@@ -61,6 +61,7 @@ COVERAGE = {
     "lifecycle": keys("U1", 9, 11) | keys("PKG", 4, 6, 7, 8) | {"M2-01"},
     "trip": keys("I1", 1, 2) | keys("I2", *range(1, 6)) | keys("I3", *range(1, 5)),
     "peers": keys("I1", 3, 4) | keys("I2", 6, 7, 8, 9, 12, 13),
+    "peer_names": {"I3-11"},
     "marks": keys("I2", 10, 11),
     "kms": keys("I3", *range(5, 10)) | {"PKG-10"},
     "installed": {"DEL-03"},

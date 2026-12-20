@@ -14,6 +14,16 @@ dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/selection
 
 把该次会话的输出、版本、日志及整个 journey 目录保存到证据区。复核时执行 `python3 -B tools/record_selection.py "$LAB" 28 28a`，汇总配置使用 `"selection": ["28a"]`。查看预览、确认和完成的截图，核对两个方向的内容、改名范围及未选文件。开发态可去掉 --installed 并在隔离显示上运行，不计入实装。
 
+I3-11 需要同批 Gallery、Harbor r14 和 Mirror 安装包。使用独立登录中的普通用户，保持默认键位。不要把带特殊字节的原始目录展开到不支持这些字节的文件系统。
+
+```sh
+export GALLERY_TEST_GUEST=dedicated
+run="$HOME/runs/peer-names-real-28a"
+dbus-run-session -- bash tools/arch_session.sh "$run" python3 -B tools/peer_names_journey.py "$run/journey" --installed
+```
+
+保留来宾原始目录。复制会话输出、版本、日志和完整的 journey 目录，后者已按安全名称保存 30 份输入和原始名称的十六进制值。运行 `python3 -B tools/record_peer_names.py "$LAB" 28 28a`，汇总用 `"peer_names": ["28a"]`。核对截图中的搜索列表、确认对话框、逐次选中行与图片、越界提示和退出跟随状态。
+
 当前版本用于开发测试。验收表与一次性开发检查分开记录，表中未测项不代表通过。
 
 - 在 Linux 运行 `bash tools/check.sh`。图形检查需独立显示和临时证据目录。
