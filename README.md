@@ -2,7 +2,7 @@
 
 面向 Arch Linux x86_64 桌面的本地图片查看器。支持按需安装图像格式、并排浏览、轻编辑和本地图库。可独立运行。与 Sky Harbor 和 Sky Mirror 的联动仍在验证中。
 
-**第 32 批因重启后图库和浏览会话失效停止放行。** 修复正在验证，请只在隔离桌面用新账号和样图试用。用过旧包的用户请先看[升级说明](docs/GUIDE.md#升级回退与卸载)。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。历史批次的结果只适用于每行所列版本。
+**第 33 批正在验证，尚未放行。** 第 32 批存在重启后无法访问原图库和浏览会话的问题。请只在隔离桌面用新账号和样图试用。用过旧包的用户请先看[升级说明](docs/GUIDE.md#升级回退与卸载)。完整进度见[测试报告](docs/TEST_REPORT.md)、[逐项验收表](docs/ACCEPTANCE.md)和[联动记录](docs/INTEGRATION.md)。历史批次的结果只适用于每行所列版本。
 
 ## 第一次看图
 
@@ -41,14 +41,14 @@ cargo run --locked -- "$PWD/target/天空 图集/01 云海 #1.png"
 
 用普通用户运行完整检查。高位深图片和归档测试还需要 libvips、pyvips 与 libarchive。覆盖权限测试需要 acl 包的 getfacl 和 setfacl，在支持 POSIX ACL 的 Linux 本地文件系统上使用私有临时目录。
 
-## 从源码复建第 32 批
+## 从源码复建第 33 批
 
 请从包含下列提交的 Git 检出目录执行。需要支持 `git archive --add-virtual-file` 的 Git、gzip、tar 和独立的 Arch 构建环境。输出目录必须尚不存在。每一步成功后再继续。
 
 ```sh
-source_id=e4bca66c6e1a6e159303ad2c7eb56bf4ff9ae727
-bash packaging/arch/source.sh "$HOME/gallery-rebuild-32" "$source_id" 32
-cd "$HOME/gallery-rebuild-32"
+source_id=26441da57d6aa5957411b754925b817b222c7d0c
+bash packaging/arch/source.sh "$HOME/gallery-rebuild-33" "$source_id" 33
+cd "$HOME/gallery-rebuild-33"
 sha256sum -c SHA256SUMS
 ```
 
