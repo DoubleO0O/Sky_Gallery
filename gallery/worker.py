@@ -2,6 +2,7 @@
 from io import BytesIO
 import json
 import os
+import re
 import sys
 import warnings
 
@@ -71,6 +72,53 @@ def managed(im, header, convert_color):
     else:
         header["color"] = "无嵌入配置"
     return im
+
+
+# In entropy-coded data FF00 quotes a literal FF and D0..D7 are restart markers.
+SCAN_END = re.compile(br"\xff[^\x00\xff\xd0-\xd7]")
+
+
+def single_jpeg(fd):
+    """Find the primary EOI, skipping length-delimited thumbnails and progressive scans."""
+    block = 128*1024
+    if os.pread(fd, 2, 0) != b"\xff\xd8":
+        return False
+    pos, scans = 2, 0
+    for _ in range(4096):
+        marker = os.pread(fd, 4, pos)
+        if len(marker) < 2 or marker[0] != 255:
+            return False
+        code = marker[1]
+        if code == 255:  # fill before a marker
+            pos += 1
+            continue
+        if code == 0xd9:
+            # Motion Photos, gain maps and other attachments can end in any bytes,
+            # even another EOI. Only permit empty padding after the primary image.
+            pos += 2
+            while tail := os.pread(fd, block, pos):
+                if tail.strip(b"\x00\xff"):
+                    return False
+                pos += len(tail)
+            return scans > 0
+        length = int.from_bytes(marker[2:], "big")
+        if len(marker) != 4 or code < 0xc0 or 0xd0 <= code <= 0xd8 or length < 2:
+            return False
+        pos += 2+length
+        if code == 0xda:
+            scans += 1
+            if scans > 256:
+                return False
+            while True:
+                data = os.pread(fd, block, pos)
+                if len(data) < 2:
+                    return False
+                end = SCAN_END.search(data)
+                if end:
+                    pos += end.start()
+                    break
+                pos += len(data)-1  # marker may straddle reads
+    return False
 
 
 def standard(stream, request, header):
@@ -148,6 +196,11 @@ def standard(stream, request, header):
     if im.width * im.height > 40_000_000:
         raise FormatError("SG-LIMIT")
     im.load()
+    if im.format == "JPEG" and not request["edge"] and not header.get("preview"):
+        try:
+            header["jpeg_single"] = single_jpeg(stream.fileno())
+        except OSError:
+            header["jpeg_single"] = False
     header["delay"] = int(im.info.get("duration", 0) or 0)
     if exif_orientation not in (0, 1):
         im = ImageOps.exif_transpose(im)

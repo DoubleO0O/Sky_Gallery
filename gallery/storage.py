@@ -32,6 +32,7 @@ MESSAGES = {
     "WRITE-UNSAFE": "无法安全操作此路径或文件系统，请另存到本地普通目录。",
     "WRITE-FORMAT": "可另存为 PNG、JPEG、WebP 或 TIFF。",
     "WRITE-DEPTH": "当前画面的精度低于原图，不能覆盖。请另存为 8 位副本。",
+    "WRITE-COMPOUND": "此 JPEG 可能含有视频或其他附加内容，不能覆盖原图。另存副本只保留当前画面。",
     "WRITE-CANCEL": "操作已取消。",
     "WRITE-TRASH": "回收站不可用，已停止删除。",
     "WRITE-MOVE-CONFLICT": "改名时文件或目录发生变化。请核对原位置和预览中的新名称，暂勿重复操作。",
@@ -322,6 +323,18 @@ def _finish_save(directory, name, target, output, verified, encoded_hash, origin
         raise SaveError("WRITE-CONFLICT") from None
 
 
+def overwrite_issue(source, frame):
+    """The dialog and the writer must agree even when the decoder cannot prove a single image."""
+    if frame.info.get("source_bits", 8) > 8:
+        return "WRITE-DEPTH"
+    if (frame.info.get("parts") != 1 or frame.info.get("preview")
+            or OUTPUT.get(source.suffix[1:].lower()) != frame.info["format"]):
+        return "WRITE-UNSAFE"
+    if frame.info["format"] == "JPEG" and frame.info.get("jpeg_single") is not True:
+        return "WRITE-COMPOUND"
+    return None
+
+
 def export(source, target, frame, *, quality=92, replace_source=False, cancel=None, before_commit=None,
            destination=None, recover=False):
     """Only an explicit, new-name draft rescue may omit the original read lock."""
@@ -331,10 +344,10 @@ def export(source, target, frame, *, quality=92, replace_source=False, cancel=No
     fmt = OUTPUT.get(target.suffix.lower()[1:])
     if not fmt:
         raise SaveError("WRITE-FORMAT")
-    if replace_source and frame.info.get("source_bits", 8) > 8:
-        raise SaveError("WRITE-DEPTH")
-    if replace_source and (source != target or frame.info.get("parts", 1) != 1 or frame.info["format"] != fmt):
+    if replace_source and source != target:
         raise SaveError("WRITE-UNSAFE")
+    if replace_source and (issue := overwrite_issue(source, frame)):
+        raise SaveError(issue)
     if source == target and not replace_source:
         raise SaveError("WRITE-EXISTS")
     if recover and (replace_source or not frame.info.get("edited") or not isinstance(destination, Destination)):

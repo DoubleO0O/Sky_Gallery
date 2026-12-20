@@ -8,7 +8,8 @@ from .gtk import confirm, note
 from .engine import ERRORS
 from .exchange import same_file
 from .filenames import copy_name, display_name
-from .storage import Destination, MESSAGES, OUTPUT, SaveError, export, checked_trash, batch_plan, process_batch
+from .storage import (Destination, MESSAGES, OUTPUT, SaveError, export, checked_trash, batch_plan,
+                      overwrite_issue, process_batch)
 
 
 def protected(app, paths, *, except_view=None):
@@ -473,9 +474,7 @@ class ExportDialog(Dialog):
         self.area.append(actions)
         self.overwrite = action("覆盖原图…", self.review_overwrite)
         self.overwrite.add_css_class("destructive-action")
-        self.overwrite.set_visible(not self.recover and self.frame.info.get("parts") == 1 and
-                                   self.frame.info.get("source_bits", 8) <= 8 and
-                                   OUTPUT.get(self.source.suffix[1:].lower()) == self.frame.info["format"])
+        self.overwrite.set_visible(not self.recover and not overwrite_issue(self.source, self.frame))
         actions.append(self.overwrite)
         actions.append(box())
         actions.get_last_child().set_hexpand(True)
@@ -525,7 +524,10 @@ class ExportDialog(Dialog):
         previous = self.name.get_text().rsplit(".", 1)[0]
         self.name.set_text(previous+"."+fmt)
         self.quality.get_parent().set_visible(fmt in ("jpeg", "webp"))
-        self.notes.set_text("\n".join(loss_notes(self.frame, fmt)) or "保留当前画面的像素。")
+        notes = loss_notes(self.frame, fmt)
+        if overwrite_issue(self.source, self.frame) == "WRITE-COMPOUND":
+            notes.insert(0, MESSAGES["WRITE-COMPOUND"])
+        self.notes.set_text("\n".join(notes) or "保留当前画面的像素。")
         self.error.set_text("")
 
     def save_as(self):
