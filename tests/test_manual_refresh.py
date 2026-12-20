@@ -12,7 +12,7 @@ from gallery.module_ui import Modules
 from gallery.module_watch import ModuleWatch
 from gallery.modules import Registry
 from gallery.recovery import Outcome
-from gallery.transactions import Failure
+from gallery.transactions import Control, Failure
 
 
 def done(value=None, error=None):
@@ -53,6 +53,31 @@ class ManualRefresh(unittest.TestCase):
     def response(self):
         self.assertEqual(self.dialog.waiting_for, 0)
         return self.dialog.message.set_text.call_args.args[0]
+
+    def test_duplicate_pause_clicks_cannot_resume_a_download_before_acknowledgement(self):
+        dialog = self.dialog
+        dialog.control = Control()
+        dialog.busy = True
+        for stage, expected in (("下载中", True), ("已暂停", False)):
+            dialog.stage = stage
+            for _ in range(2):
+                Modules.pause_or_resume(dialog, None)
+                self.assertEqual(dialog.control.paused.is_set(), expected)
+        self.assertTrue(dialog.control.authorize())
+        dialog.stage = "下载中"
+        Modules.pause_or_resume(dialog, None)
+        self.assertFalse(dialog.control.paused.is_set())
+
+    def test_cancelled_or_inactive_download_does_not_accept_a_late_pause(self):
+        dialog = self.dialog
+        dialog.control = Control()
+        dialog.stage = "下载中"
+        Modules.pause_or_resume(dialog, None)
+        self.assertFalse(dialog.control.paused.is_set())
+        dialog.busy = True
+        dialog.control.stop()
+        Modules.pause_or_resume(dialog, None)
+        self.assertFalse(dialog.control.paused.is_set())
 
     def test_completion_waits_for_actual_verification_and_counts_gaps(self):
         self.request()

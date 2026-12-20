@@ -301,11 +301,31 @@ class Control:
                 self.cancelled.set()
                 self.paused.clear()
 
+    def set_paused(self, paused):
+        # The GTK thread may still be displaying the last network event.
+        with self._lock:
+            if not self.committed and not self.cancelled.is_set():
+                if paused:
+                    self.paused.set()
+                else:
+                    self.paused.clear()
+
+    def wait_if_paused(self, report, amount):
+        self.check()
+        while self.paused.is_set():
+            report("已暂停", amount, 0)
+            if self.paused.is_set():
+                self.cancelled.wait(.2)
+            self.check()
+        self.check()
+
     def authorize(self):
         with self._lock:
             self.check()
+            if self.paused.is_set():
+                return False
             self.committed = True
-            self.paused.clear()
+            return True
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -389,11 +409,7 @@ def _transfer(package, area, control, progress, timeout, allow_network):
         raise Failure("M-CHANGED")
     opener = urllib.request.build_opener(SafeRedirect())
     while True:
-        control.check()
-        while control.paused.is_set():
-            report("已暂停", files.received, 0)
-            if control.cancelled.wait(.2):
-                control.check()
+        control.wait_if_paused(report, files.received)
         offset, tag = files.resume(package.size)
         headers = {"Accept-Encoding": "identity", "User-Agent": "SkyGallery/1"}
         if offset:
@@ -422,13 +438,21 @@ def _transfer(package, area, control, progress, timeout, allow_network):
                 check_space(area.path, package.size-offset, "M-CACHE")
                 received = offset
                 start = last = time.monotonic()
+                interrupted = False
                 with files.writer(offset, new_tag) as dest:
                     report("下载中", received, 0)
                     while True:
                         control.check()
                         if control.paused.is_set():
+                            interrupted = True
                             break
                         block = response.read1(131072)
+                        # The last read can finish after the user pressed pause.
+                        # Keep the previous prefix for the next validated Range.
+                        control.check()
+                        if control.paused.is_set():
+                            interrupted = True
+                            break
                         if not block:
                             break
                         received += len(block)
@@ -440,7 +464,7 @@ def _transfer(package, area, control, progress, timeout, allow_network):
                             # The prefix is already visible via unbuffered I/O.
                             report("下载中", received, (received-offset)/max(.001, now-start))
                             last = now
-                if control.paused.is_set() and received < package.size:
+                if interrupted and received < package.size:
                     continue
                 if received != package.size:
                     if response.length:
@@ -457,7 +481,8 @@ def _transfer(package, area, control, progress, timeout, allow_network):
             raise
         except (OSError, http.client.HTTPException) as err:
             raise classify(err) from None
-    control.check()
+    # A complete pending file needs no second network request on resume.
+    control.wait_if_paused(report, received)
     report("校验中", received, 0)
     if not files.publish(package.size, control):
         raise Failure("M-HASH")
@@ -533,7 +558,11 @@ def _transaction(plan, control, report, helper, directory, folder):
             if network:
                 done += package.size
         area.check()
-        control.authorize()
+        # Resolve the race between the last queued GUI click and the
+        # non-interruptible authorization boundary under the same lock.
+        while not control.authorize():
+            control.wait_if_paused(report, done)
+            area.check()
         report("等待授权", done, 0)
         area.check()
         for source in pass_files:

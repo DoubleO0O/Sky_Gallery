@@ -79,3 +79,28 @@ class CommitProtocol(unittest.TestCase):
         with self.assertRaisesRegex(Failure, "M-CANCEL"):
             self.run_helper("raise AssertionError('unexpected commit')")
         self.assertEqual(self.events, [])
+
+    def test_accepted_pause_just_before_authorization_still_blocks_helper(self):
+        import hashlib
+        data = b"valid package"
+        source = self.base/"package"
+        source.write_bytes(data)
+        pkg = Package("sky-gallery-extra", "1", "x", "https://example.org/x",
+                      hashlib.sha256(data).hexdigest(), "", len(data), 32)
+        self.plan = Plan("extra", "install", (pkg,))
+
+        def completed(*args, **kwargs):
+            self.control.paused.set()
+            return source
+
+        def report(stage, amount, _rate):
+            self.events.append((stage, amount))
+            if stage == "已暂停":
+                self.control.stop()
+
+        with patch("gallery.transactions.retrieve", side_effect=completed), \
+                patch("gallery.transactions.subprocess.Popen", side_effect=AssertionError("helper started")):
+            with self.assertRaisesRegex(Failure, "M-CANCEL"):
+                transact(self.plan, self.control, report)
+        self.assertFalse(self.control.committed)
+        self.assertEqual(self.events, [("已暂停", len(data))])

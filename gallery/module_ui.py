@@ -441,10 +441,10 @@ class Modules(Dialog):
         self.pause.set_label("继续" if self.stage == "已暂停" else "暂停")
 
     def pause_or_resume(self, _):
-        if self.control.paused.is_set():
-            self.control.paused.clear()
-        else:
-            self.control.paused.set()
+        if self.busy and self.control and self.stage in ("下载中", "已暂停"):
+            # Repeated clicks before the worker's acknowledgement express
+            # the same intent until the visible button changes.
+            self.control.set_paused(self.stage == "下载中")
 
     def progress_changed(self, control, stage, amount, rate):
         if self.disposed or not self.busy or control is not self.control:

@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 import errno
 import hashlib
+import http.client
 import http.server
 from pathlib import Path
 import socket
@@ -158,6 +159,62 @@ retrieve(Package("sky-gallery-extra", "1", "test", url, digest, "", 6656, 5),
                 self.get(url, report)
             self.assertEqual(requests, [])
             self.assertEqual(self.events, ["下载中", "已暂停"])
+
+    def test_pause_during_last_read_resumes_from_the_saved_prefix(self):
+        original = http.client.HTTPResponse.read1
+        consumed = 0
+        prefix = None
+
+        def last_read(response, limit):
+            nonlocal consumed, prefix
+            block = original(response, limit)
+            if block and consumed + len(block) == len(self.body) and prefix is None:
+                prefix = consumed
+                self.ctrl.paused.set()
+            consumed += len(block)
+            return block
+
+        def report(stage, n, _rate):
+            if stage == "已暂停":
+                self.events.append(n)
+                self.assertEqual((self.root/(self.dig+".part")).read_bytes(), self.body[:n])
+                self.ctrl.paused.clear()
+
+        with server(self.body) as (url, requests), patch.object(http.client.HTTPResponse, "read1", last_read):
+            self.assertEqual(self.get(url, report).read_bytes(), self.body)
+            self.assertGreater(prefix, 0)
+            self.assertEqual(self.events, [prefix])
+            self.assertEqual(len(requests), 2)
+            self.assertEqual(requests[1]["Range"], f"bytes={prefix}-")
+            self.assertEqual(requests[1]["If-Range"], '"v1"')
+
+    def test_pause_on_last_progress_allows_cancel_before_publish(self):
+        def report(stage, n, _rate):
+            if stage == "下载中" and n == len(self.body):
+                self.ctrl.paused.set()
+            elif stage == "已暂停":
+                self.events.append(n)
+                self.ctrl.stop()
+
+        with server(self.body) as (url, requests), self.assertRaisesRegex(Failure, "M-CANCEL"):
+            self.get(url, report)
+        self.assertEqual(self.events, [len(self.body)])
+        self.assertEqual(len(requests), 1)
+        self.assertFalse((self.root/self.dig).exists())
+        self.assertFalse(self.ctrl.committed)
+
+    def test_resume_after_last_progress_verifies_without_downloading_again(self):
+        def report(stage, n, _rate):
+            if stage == "下载中" and n == len(self.body):
+                self.ctrl.paused.set()
+            elif stage == "已暂停":
+                self.events.append(n)
+                self.ctrl.paused.clear()
+
+        with server(self.body) as (url, requests):
+            self.assertEqual(self.get(url, report).read_bytes(), self.body)
+        self.assertEqual(self.events, [len(self.body)])
+        self.assertEqual(len(requests), 1)
 
     def test_cancel_no_completed_entry(self):
         with server(self.body) as (url, _):
