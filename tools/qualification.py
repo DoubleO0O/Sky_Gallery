@@ -51,6 +51,7 @@ COVERAGE = {
     "scope": {"SAFE-50"},
     "organizer": {"U6-16", "U6-17"},
     "volume": {"U2-09", "U6-18", "U6-19"},
+    "migration": keys("U6", 20, 21, 22),
     "compounds": {"SAFE-51", "SAFE-52"},
     "devices": {"U3-09", "U5-09", "M3-09"},
     "disconnect": {"SAFE-06", "PERF-12", "PERF-13"},

@@ -10,6 +10,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools")
     from qualification import (CASES, COVERAGE, JOINT, PARTIAL, _read_group, combine, config, decode, retain_problems,
                                save_review, verify_group, verify_review)
     import record_catalogue
+    import record_migration
     import record_modules
 
 
@@ -71,6 +72,22 @@ class Qualification(unittest.TestCase):
                 verify_group("volume", {k: v for k, v in verified.items() if k != key}, REF, False)
         with self.assertRaises(ValueError):
             config(plan | {"runs": {"volume": ["33a", "33b"]}})
+
+    def test_migration_needs_the_full_series_in_one_installed_run(self):
+        plan = request() | {"build": "34", "runs": {"migration": ["34a"]}, "inspected": {}}
+        config(plan)
+        verified = rows("migration")
+        self.assertEqual(set(verified), {"U6-20", "U6-21", "U6-22"})
+        verify_group("migration", verified, REF, False)
+        with patch.object(record_migration, "review", return_value=verified) as review:
+            self.assertEqual(_read_group(Path("private"), plan, "migration", None), verified)
+            review.assert_called_once_with(Path("private"), "34", "34a")
+        for missing in verified:
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                verify_group("migration", {k: v for k, v in verified.items() if k != missing}, REF, False)
+        for tags in ([], ["34a", "34b"], ["../34a"]):
+            with self.subTest(tags=tags), self.assertRaises(ValueError):
+                config(plan | {"runs": {"migration": tags}})
 
     def test_no_unrelated_build_missing_case_or_unverified_status(self):
         for problem in ("candidate", "removed", "added", "state", "wrong", "evidence"):

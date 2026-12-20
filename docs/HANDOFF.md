@@ -1,15 +1,53 @@
 # 开发验证说明
 
-## 第 33 批实装验证
+## 第 34 批升级与子卷验证
+
+第 33 批因 U6-20、U6-21 和 PKG-07 停止放行。第 33 批可识别新版目录身份，只能在隔离机上用新建的合成图库做整批升级、退回和重装对照。第 32 批单独用于验证旧图库升级。不要让它访问用新版建立的资料。请保留各轮的构建、签名、数据库和原图。不要用开发副本或手工修改数据库来补齐实装检查。
+
+在独立的 Arch Btrfs 专机核对第 32 批原包、签名和版本。至少实装核心与常规图像。用同一份新源码中的采集器和一个未用过的组名。以下示例由专机上的普通测试账号执行，`runs` 为已有的私有测试目录。每步检查退出码，任一步失败即保留原组。
+
+```sh
+set -eu
+umask 077
+export GALLERY_TEST_GUEST=dedicated
+capture() { /usr/bin/python3 -IB tools/migration_check.py 34a "$1"; }
+capture seed
+```
+
+同次开机按已核准的包清单安装完整目标批次。独立核对全部 13 个包、源码标识和落盘文件后，用同一账号和工作目录继续。
+
+```sh
+capture partial-same
+capture finish-same
+capture partial-reboot
+child="$HOME/runs/migration-profile-34a/nested/photos/volume"
+btrfs subvolume create "$child"
+chmod 700 "$child"
+capture nested
+```
+
+正常关闭专机，从原虚拟盘启动，回到原源码目录。不要重建图库。
+
+```sh
+set -eu
+umask 077
+export GALLERY_TEST_GUEST=dedicated
+/usr/bin/python3 -IB tools/migration_check.py 34a finish-reboot
+/usr/bin/python3 -IB tools/migration_check.py 34a finish-unproven
+```
+
+把整个 `migration-real-34a` 目录按原层次传到私有证据目录。复核端保留两批经审查的原包及包审核记录，执行 `python3 -B tools/record_migration.py "$LAB" 34 34a`。在验收计划中写入 `"migration": ["34a"]`。七个步骤须来自同一来宾、一次升级和两次开机。逐项比对标记、库内离线行、子卷身份、原件与替换件，再单独复查图形会话的 `volume` 组。
+
+## 第 33 批实装验证记录
 
 第 32 批在正常关机后误判 Btrfs 原目录和会话，停止放行。历史汇总未包含这次失败，见[独立复现](TEST_REPORT.md)。先用 `PYTHONPATH=tests python3 -B -m unittest test_volume_identity test_resume test_catalog` 检查稳定身份、旧键升级、快照隔离与中止回滚。用两个不同启动标识的普通账号图形会话复查新包，保留原图、目录及文件身份、会话、数据库、按键和画面。旧键不匹配时保留原记录，禁止用相同文件名或内容推断所有权。
 
 第 33 批已在干净的 Arch 来宾构建并安装 13 个包，全部使用新目录和同批摘要。旧批记录只复读，重放原计划时使用该次记录对应的工具版本。正式性能和八小时长稳必须留给同一套新包。两个阶段的宿主采样分别完整覆盖来宾任务。
 
-实装验证从 `qualification-arch-33b/plan.json` 继续。构建号为 `33`，全部 16 组使用 `33a` 的独立证据，首次重放可用下列命令。需要支持 AVIF 的 Pillow、FFmpeg 和对应的 Arch 快照。新记录以新的计划名存放，先核对原包、手动复看画面，再重放新计划。
+最后一次同批汇总 `qualification-arch-33e` 包含 30 组。使用登记时的工具和原始 421 项定义复读，三处单独复现的故障另见测试报告。需要支持 AVIF 的 Pillow、FFmpeg 和对应的 Arch 快照。新记录以新的计划名存放，先核对原包、手动复看画面，再重放新计划。
 
 ```sh
-python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-33b/plan.json" arch-33b --verify
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-33e/plan.json" arch-33e --verify
 ```
 
 已完成本地授权、回退取消和两名用户的偏好检查。保留 `auth-real-33a/system.txt`、`rollback-real-33a` 以及 `tx-33a`。M3-09 仍须设备实测，M4-15 至 M4-17 仍须系统重启，PKG-01 和 PKG-02 仍须独立复建。对端安装前先完成独立打开流程。
