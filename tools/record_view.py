@@ -92,6 +92,22 @@ def view(folder, stamp):
     return w-120, h-100
 
 
+def menu_coverage(version, full, small):
+    # Browsing sessions first shipped in 0.1.0-25. Keep the earlier evidence
+    # independently replayable without allowing a partial menu on newer builds.
+    release = re.fullmatch(r"0\.1\.0-([1-9][0-9]*)", version)
+    require(release is not None, "unknown menu version")
+    actions = ("open paste reveal follow capture_order previous next out in fit actual rotate full edit info favorite "
+               "trash strip status library histogram lock compare slides pause prev_page next_page crop resize adjust "
+               "text arrow brush mosaic save batch window tab close").split()
+    if int(release[1]) >= 25:
+        actions.extend(("save_session", "resume_session", "forget_session"))
+    require(full["actions"] == small["actions"] == actions and full["quick"] == small["quick"] ==
+            ["preferences", "modules"] and (full["width"], full["height"]) == (1920, 1080)
+            and full["overflow"] == [] and (small["width"], small["height"]) == (430, 400)
+            and small["overflow"] == "fit rotate full edit info favorite trash".split(), "menu coverage")
+
+
 def controls(folder, stamp):
     folder, ui = ordered(folder, stamp,
         "click-full fullscreen exit-full click-edit editor click-rotate rotation click-info information click-next "
@@ -104,14 +120,7 @@ def controls(folder, stamp):
             and ui["rotation"]["count"] == 1, "toolbar")
     require(ui["current"] == dict(event="current", item=paths[1].name, bins=768, source=digest(paths[1])),
             "active image")
-    full, small = ui["commands-wide"], ui["commands-narrow"]
-    actions = ("open paste reveal follow capture_order previous next out in fit actual rotate full edit info favorite "
-               "trash strip status library histogram lock compare slides pause prev_page next_page crop resize adjust "
-               "text arrow brush mosaic save batch window tab close").split()
-    require(full["actions"] == small["actions"] == actions and full["quick"] == small["quick"] ==
-            ["preferences", "modules"] and full["width"] == 1920 and full["overflow"] == []
-            and (small["width"], small["height"]) == (430, 400)
-            and small["overflow"] == "fit rotate full edit info favorite trash".split(), "menu coverage")
+    menu_coverage(stamp["version"], ui["commands-wide"], ui["commands-narrow"])
     require(ui["inactive"] == dict(event="inactive", calls=[0, 1], cancelled=True, items=2)
             and ui["reactivated"] == dict(event="reactivated", calls=[0, 1, 1], visible=True), "hidden decoding")
     trash = folder/"XDG_DATA_HOME"/"Trash"
