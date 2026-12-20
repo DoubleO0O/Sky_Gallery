@@ -40,12 +40,23 @@ def main():
                 "/usr/bin/python3", "-IB", script, "--controller", *option], check=True)
 
 
+def empty_mountpoint(base):
+    # A private umask inherited by sudo can leave the *unmounted* stub at
+    # 0700. The test account must be able to observe the missing Album, but
+    # must not be able to create files in the stub. Never chmod a mounted disk.
+    mount = base/"media"
+    mount.mkdir(mode=0o700)
+    mount.chmod(0o755)
+    return mount
+
+
 def controller(script, option):
     base = Path(tempfile.mkdtemp(dir="/run", prefix="gallery-offline-"))
     sp.run(["mount", "-t", "tmpfs", "-o", "size=4M,mode=0755,nodev,nosuid", "tmpfs", base], check=True)
-    a, b, mount, data = (base/name for name in ("first", "second", "media", "data"))
+    a, b, data = (base/name for name in ("first", "second", "data"))
     try:
-        for folder in (a, b, mount, data):
+        mount = empty_mountpoint(base)
+        for folder in (a, b, data):
             folder.mkdir()
         os.chown(data, 1000, 1000)
         for folder in (a, b):
@@ -61,6 +72,9 @@ def controller(script, option):
                     require(task.stdout.readline().strip() == action)
                     if action in ("detach", "reconnect"):
                         sp.run(["umount", "-l", mount], check=True)
+                        stub = mount.stat()
+                        require(stub.st_uid == 0 and stub.st_dev == base.stat().st_dev
+                                and stub.st_mode & 0o7777 == 0o755 and not any(mount.iterdir()))
                     if action in ("replace", "reconnect"):
                         sp.run(["mount", "--bind", b if action == "replace" else a, mount], check=True)
                     task.stdin.write("done\n")
