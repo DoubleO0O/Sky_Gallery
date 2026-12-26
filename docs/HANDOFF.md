@@ -10,6 +10,15 @@
 
 性能和长稳均需在计时前后[采集来宾记录](#来宾前后核对)，同时保存宿主采样。以下旧批次说明只供核查对应原件。
 
+### 复核第 35 批组件中断
+
+`arch-35g` 的 39 组记录包括三次不同阶段的正常关机与离线重启。计划摘要为 `3224539b9cce404c186d8aa2c4d3269dfe2bf2083f5266a1777a2476f614c974`，结果摘要为 `187f85295a807bff283050b1e029ecb60bfb6a840ce4018406588c8a21caf224`。先核对第三次开机的宿主网络参数、来宾原始网络与仓不可达记录，再核对三次应用恢复画面和安装计数。
+
+```sh
+python3 -B tools/record_restarts.py "$LAB" 35 restart-35a-15-desktop restart-35a-16-desktop restart-35a-17-desktop
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35g/plan.json" arch-35g --verify
+```
+
 ### 复核第 35 批迁移与会话恢复
 
 `arch-35f` 增加 `migration` 和 `volume`，共 38 组。计划摘要为 `770a6a59f6f2896ddb32e52d38d3667fe2ed286d5ec15e70efcf8e655fce49dc`，结果摘要为 `a46375fca9f479a312ca3153696a9861847663a9e2d58edfb8baa8e112f5db09`。旧库的前五步和末两步已在两次启动中接续完成。保留七份回执、保存与恢复两个桌面会话及原始截图。复核过程只读，不要在原资料上重复采集。
