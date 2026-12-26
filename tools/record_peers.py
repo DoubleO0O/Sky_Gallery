@@ -17,7 +17,10 @@ from record_open import ordered
 from record_ui import session
 
 
-HARBOR_SOURCES = {"06": "bf1d6e3e5441571e6247322247965cd38528bdd3"}
+HARBOR_SOURCES = {
+    "06": "bf1d6e3e5441571e6247322247965cd38528bdd3",
+    "07": "8841f392ad50b9c54d5c41c2e985795d1cd02d1e",
+}
 MIRROR = "0.1.0.r1797439758.g9970ac9d54437e18db07dce0ef0dee531595de70-1"
 HARBOR_PACKAGES = {
     "01": ("0.1.1.r8.g7afd29dacadf-1", "80c7af74c51bc8a4c86238eb76d5e652a8a6cdee0079aaa708487c4215c2aedf"),
@@ -26,9 +29,10 @@ HARBOR_PACKAGES = {
     "04": ("0.1.1.r12.gd1238e4135cd-1", "f9c969cbf4f36e3d2a3089a0644e269209dc7ccc9289dd7b11c977ebcd75fba0"),
     "05": ("0.1.1.r13.gee1a0edd86a6-1", "d9b46b8356fb3f26bc516c8d34b34fe0c63afeccaa07115f160f85100a3f8f81"),
     "06": ("0.1.1.r14.gbf1d6e3e5441-1", "3c07cf45d3ca3fc17fc5707a908389ac4ede127839651f1647e68c935519bf98"),
+    "07": ("0.1.1.r33.g8841f392ad50-1", "d829217ecf0b2618e99ccbf1583b781dca53a1d893614324a647810d54926be0"),
 }
 PREVIOUS = {11: "01", 12: "01", 14: "01", 17: "02", 22: "03", 23: "03", 24: "03", 25: "03"}
-REVIEWED = PREVIOUS | dict.fromkeys(range(26, 35), "06")
+REVIEWED = PREVIOUS | dict.fromkeys(range(26, 35), "06") | {35: "07"}
 
 
 def client_inputs(version):

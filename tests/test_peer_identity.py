@@ -40,9 +40,30 @@ class DesktopPair(unittest.TestCase):
     def test_only_reviewed_viewers_can_select_peer_installers(self):
         for build in range(26, 35):
             self.assertEqual(client_inputs("0.1.0-"+str(build)), client_inputs(self.current))
-        for version in ("0.1.0-35", "0.1.0-999", "0.1.0-2６", "0.1.0-26\n"):
+        for version in ("0.1.0-36", "0.1.0-999", "0.1.0-2６", "0.1.0-26\n"):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 client_inputs(version)
+
+    def test_grid_trial_is_bound_to_its_own_harbor_build(self):
+        viewer = "0.1.0-35"
+        grid, mirror = client_inputs(viewer)
+        self.assertEqual(grid[:3], ("07", "sky-harbor", "0.1.1.r33.g8841f392ad50-1"))
+        self.assertEqual(mirror, client_inputs(self.current)[1])
+        self.assertNotEqual(grid[3], client_inputs(self.current)[0][3])
+        stamp = self.stamp | {"version": viewer}
+        versions = self.versions | {"sky-gallery": viewer, "sky-harbor": grid[2]}
+        receipt = self.data | {"versions": versions, "harbor": "8841f392ad50b9c54d5c41c2e985795d1cd02d1e"}
+
+        def verify(record):
+            verify_receipts(dict(record, ns=111), dict(record, ns=487), stamp, self.events,
+                            record["versions"], self.hashes)
+
+        verify(receipt)
+        for changed in ({"harbor": self.data["harbor"]},
+                        {"versions": self.versions | {"sky-gallery": viewer}},
+                        {"binaries": self.hashes | {"sky-harbor": "0"*64}}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                verify(receipt | changed)
 
     def test_matching_receipts_must_still_belong_to_the_approved_pair(self):
         for change in ({"sky-gallery": "0.1.0-34"}, {"sky-mirror": "old"},

@@ -10,6 +10,14 @@
 
 性能和长稳均需在计时前后[采集来宾记录](#来宾前后核对)，同时保存宿主采样。以下旧批次说明只供核查对应原件。
 
+### 复核第 35 批三方联动和低内存
+
+`arch-35e` 在独立桌面基础上增加三方浏览、特殊文件名、登录与文件变更、标记及大图，共 36 组。计划摘要为 `4c03d37e748fe1ea37affcc3e9a4d05364a26f60d890bd9ee0fb86445376e3a5`，结果摘要为 `a649b95f4229d0d67291f14e8f45293a3983adc1fb60887ae85785a1aa8d4acf`。本批专用的 Harbor 输入组为 `07`，封存的旧版输入保留在 `06`。两组不能互换。Mirror 仍用 `01`。对应版本见[实装联动](INTEGRATION.md#第-35-批实装联动)。
+
+```sh
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35e/plan.json" arch-35e --verify
+```
+
 ### 复核第 35 批独立桌面操作
 
 `arch-35d` 包含安装、独立桌面、格式、写入和组件的 31 组证据。计划的 SHA-256 为 `c22a9e39160474383528837c244c338b9cd734f44c3d9b488f56299450d8036a`，结果摘要为 `418bf3bf781d4ded55bcdb9ce43f06e5f5e0ca71e54eaf783514a9da3442a061`。在与计划相符的审核提交，使用支持 AVIF 的 Pillow、FFmpeg 和原始实验资料执行以下命令。
