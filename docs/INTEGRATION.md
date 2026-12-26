@@ -34,11 +34,19 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 - `peer-names-real-35a` 另测 30 次方向键。按原始文件名字节区别换行、无效 UTF-8、字面转义、百分号和零宽字符。每次核对焦点、回执、画面及像素，列表外选择保留原图，30 份原件未变。
 - `session-real-35a` 在同一账号的两个 PAM 登录中复核隔离、对端退出和重连。`change-real-35a` 核对改名、跨目录移动、回收及同名替换后拒绝显示。`conflict-real-35a` 保留旋转草稿，避开已有文件另存后逐像素复开。
 
+### 独立 KMS 与重登
+
+普通登录与外盘离线两组均使用独立 KMS。切换叠卡三次，按键只作用于可见卡，切回后仍在第 7 张。关闭再打开窗口时，新窗口可以接收按键，位置和图片像素均符合预期。
+
+注销后重新登录，桌面没有重放历史命令。打开空画廊，确认继续后找回两个窗口、三个标签和观察位置。外盘离线时，对应标签保留并提示设备离线，其余标签仍可翻图。
+
+两次重登时 Mirror 都跳过了旧窗口，恢复出的两个新窗口分别占用一格。手动叠卡后才回到原布局。因此 I3-07 仍阻塞。需要桌面提供旧会话窗口与新窗口的对应关系，恢复原卡组及可见卡。画廊不能按文件名或进程号猜测这个对应关系。
+
 ### 联动缺口
 
 当前只能按 Harbor 传来的文件名顺序浏览。其第 7 项为 07，按拍摄时间倒序应为 17。Gallery 自行重排后遍历 20 张并核对两端边界。I2-01 阻塞，I2-02 至 I2-04 待对端提供顺序后复测。`marks-real-35a` 中 Harbor 的紫色标签与画廊的蓝色标签彼此不可见。画廊取消并恢复收藏后，修订号稳定在 4。I2-10、I2-11 仍阻塞。
 
-另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。[Mirror 恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/70e418ec425eb3ac6ee30e52efa0319f12cd81ce/src/bin/sky_mirror_nested.rs#L1058-L1063)仍要求窗口存活。还需要有序选择、带版本的标记变更回执和重登后窗口重绑。此次源码核对不计入桌面操作结果。独立 KMS 登录和断连另测。
+另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。[Mirror 恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/70e418ec425eb3ac6ee30e52efa0319f12cd81ce/src/bin/sky_mirror_nested.rs#L1058-L1063)仍要求窗口存活。还需要有序选择、带版本的标记变更回执和重登后窗口重绑。此次源码核对不计入桌面操作结果。
 
 ## 第 34 批实装联动
 
