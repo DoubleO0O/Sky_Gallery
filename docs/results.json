@@ -1794,8 +1794,8 @@
     "限测试环境内观测预取的取消信号及重新加载"
   ],
   "U2-09": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "重启后空窗等待确认，继续浏览恢复第二张原大位置，返回首图，两幅画面逐像素一致 · volume-save-real-34a/journey/events.json、volume-restore-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "重启后空窗等待确认，继续浏览恢复第二张原大位置，返回首图，两幅画面逐像素一致 · volume-save-real-35a/journey/events.json、volume-restore-real-35a/journey/events.json",
     "通过",
     "同一 Btrfs 子卷与私有资料，保存的双图列表和身份记录全程未改写"
   ],
@@ -2250,32 +2250,32 @@
     "冲突保留输入，最终首图仍为四星和收藏，次图无标记"
   ],
   "U6-18": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "两个启动标识不同，重新扫描后两图身份不变，首图仍有收藏、四星和蓝色标签 · volume-save-real-34a/journey/events.json、volume-restore-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "两个启动标识不同，重新扫描后两图身份不变，首图仍有收藏、四星和蓝色标签 · volume-save-real-35a/journey/events.json、volume-restore-real-35a/journey/events.json",
     "通过",
     "核对子卷、目录和文件创建时间，第二张没有标记"
   ],
   "U6-19": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "相同字节换入新文件后，原标记留在离线记录，新图无标记，旧会话提示 SG-CHANGED · volume-save-real-34a/journey/events.json、volume-restore-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "相同字节换入新文件后，原标记留在离线记录，新图无标记，旧会话提示 SG-CHANGED · volume-save-real-35a/journey/events.json、volume-restore-real-35a/journey/events.json",
     "通过",
     "核对三次扫描、文件编号、图片内容及拒绝显示的画面，旧原件另存"
   ],
   "U6-20": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "32 实装库升级后只扫描 PNG，再分别在本次启动和重启后启用 JPEG，四张原图的编号和标记均保留 · migration-real-34a/finish-same、finish-reboot",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "32 实装库升级后只扫描 PNG，再分别在本次启动和重启后启用 JPEG，四张原图的编号和标记均保留 · migration-real-35a/finish-same、finish-reboot",
     "通过",
     "同内容同名替换未继承标记，改名原图保留标记"
   ],
   "U6-21": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "父目录和独立子卷按两种顺序添加，三张图片各出现一次，同卷子目录均拒绝重复收录 · migration-real-34a/nested",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "父目录和独立子卷按两种顺序添加，三张图片各出现一次，同卷子目录均拒绝重复收录 · migration-real-35a/nested",
     "通过",
     "核对子卷身份、两套独立图库和六次操作快照"
   ],
   "U6-22": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "另一套 32 实装库从未迁移，重启后拒绝扫描，原标记和旧键保留，未显示原记录 · migration-real-34a/finish-unproven",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "另一套 32 实装库从未迁移，重启后拒绝扫描，原标记和旧键保留，未显示原记录 · migration-real-35a/finish-unproven",
     "通过",
     "记录 LIB-VOLUME，未按路径或相同内容认领旧身份"
   ],

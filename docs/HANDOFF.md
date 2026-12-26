@@ -10,6 +10,16 @@
 
 性能和长稳均需在计时前后[采集来宾记录](#来宾前后核对)，同时保存宿主采样。以下旧批次说明只供核查对应原件。
 
+### 复核第 35 批迁移与会话恢复
+
+`arch-35f` 增加 `migration` 和 `volume`，共 38 组。计划摘要为 `770a6a59f6f2896ddb32e52d38d3667fe2ed286d5ec15e70efcf8e655fce49dc`，结果摘要为 `a46375fca9f479a312ca3153696a9861847663a9e2d58edfb8baa8e112f5db09`。旧库的前五步和末两步已在两次启动中接续完成。保留七份回执、保存与恢复两个桌面会话及原始截图。复核过程只读，不要在原资料上重复采集。
+
+```sh
+python3 -B tools/record_migration.py "$LAB" 35 35a
+python3 -B tools/record_volume.py "$LAB" 35 35a
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35f/plan.json" arch-35f --verify
+```
+
 ### 复核第 35 批三方联动和低内存
 
 `arch-35e` 在独立桌面基础上增加三方浏览、特殊文件名、登录与文件变更、标记及大图，共 36 组。计划摘要为 `4c03d37e748fe1ea37affcc3e9a4d05364a26f60d890bd9ee0fb86445376e3a5`，结果摘要为 `a649b95f4229d0d67291f14e8f45293a3983adc1fb60887ae85785a1aa8d4acf`。本批专用的 Harbor 输入组为 `07`，封存的旧版输入保留在 `06`。两组不能互换。Mirror 仍用 `01`。对应版本见[实装联动](INTEGRATION.md#第-35-批实装联动)。
