@@ -19,6 +19,30 @@ POLICY = "PackageRequired\nPackageTrustedOnly\nDatabaseOptional\nDatabaseTrusted
 STEPS = (":: Starting full system upgrade...", ":: Retrieving packages...", "checking keyring...",
          "checking package integrity...", "loading package files...", "checking for file conflicts...",
          "checking available disk space...", ":: Processing package changes...", ":: Running post-transaction hooks...")
+RECEIPTS = ("baseline.txt", "preflight-real.txt", "plan.txt", "boot.txt", "completed.txt",
+            "policy.txt", "sync-preview.txt", "install-03.log")
+
+
+def receipt_digest(raw):
+    lines = "".join(f"{sha256(raw[n]).hexdigest()}  {n}\n" for n in sorted(RECEIPTS))
+    return sha256(lines.encode()).hexdigest()
+
+
+def check_pair(root, number, pins, installed, rebuilt):
+    """Reopen both independently reviewed transactions and bind the later sessions to them."""
+    boots = [installed["boot"], rebuilt["boot"]]
+    for suffix in ("a", "b"):
+        seat = number+suffix
+        folder = root/"evidence"/("clean-system-"+seat)
+        raw = {n: regular_bytes(folder/n, 1024**2) for n in RECEIPTS}
+        require(receipt_digest(raw) == pins[seat], "different provisioning receipts for "+seat)
+        boot = UUID(raw["boot.txt"].decode().strip())
+        require(boot.version == 4 and raw["boot.txt"] == f"{boot}\n".encode(), "invalid provisioning boot")
+        boots.append(str(boot))
+        require(raw["completed.txt"].decode().splitlines() == rebuilt["inventory"],
+                "rebuild differs from provisioned environment")
+    require(len(set(boots)) == 4, "expected distinct boots for provisioning and later use")
+    require(rebuilt["identity"] == "sg-clean-"+number+"b", "rebuild did not use the second clean seat")
 
 
 def packages(text):
@@ -105,8 +129,9 @@ def review(root, seat, cache, proof, baseline, plan, boot):
     require(build["version"].endswith("-"+number) and build["prior_gallery"] is False, "wrong build")
     expected = {"baseline.txt": baseline, "preflight-real.txt": baseline, "plan.txt": plan}
     raw = {n: approved_bytes(folder/n, pin, 1024**2) for n, pin in expected.items()}
-    for name in ("boot.txt", "completed.txt", "policy.txt", "sync-preview.txt", "install-03.log"):
-        raw[name] = regular_bytes(folder/name, 1024**2)
+    for name in RECEIPTS:
+        if name not in expected:
+            raw[name] = regular_bytes(folder/name, 1024**2)
     identity = UUID(boot)
     require(identity.version == 4 and str(identity) == boot and raw["boot.txt"] == (boot+"\n").encode(),
             "different provisioning boot")
@@ -115,9 +140,7 @@ def review(root, seat, cache, proof, baseline, plan, boot):
     require(pins == build["repositories"], "different repository snapshot")
     _, _, sums, environment = inventory(build, root/"artifacts"/("build-"+number))
     counts = reconcile(files, records, environment)
-    receipts = "".join(f"{sha256(raw[n]).hexdigest()}  {n}\n" for n in sorted(raw))
-    return dict(candidate=build["candidate"], packages=len(sums), **counts,
-                receipts_sha256=sha256(receipts.encode()).hexdigest())
+    return dict(candidate=build["candidate"], packages=len(sums), **counts, receipts_sha256=receipt_digest(raw))
 
 
 if __name__ == "__main__":

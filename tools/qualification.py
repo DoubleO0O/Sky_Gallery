@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, render
 from delivery_inputs import markdown, review as check_build
 from payloads import regular_bytes
+from record_base import check_pair
 from record_modules import approved_input, decode, digest, require
 
 
@@ -97,7 +98,7 @@ def matches(regex, text):
 
 def config(plan):
     required = {"schema", "build", "source", "proof", "inputs", "repositories", "runs", "inspected", "sky_linux"}
-    require(type(plan) is dict and set(plan) in (required, required | {"exports"})
+    require(type(plan) is dict and required <= plan.keys() <= required | {"exports", "provisioning"}
             and type(plan["schema"]) is int and plan["schema"] == 1
             and matches("[1-9][0-9]{0,6}", plan["build"]) and matches("[0-9a-f]{40}", plan["source"])
             and matches(SHA, plan["proof"]) and matches(TAG, plan["inputs"])
@@ -129,6 +130,12 @@ def config(plan):
                 "expected private rehearsal directory and trusted manifest SHA-256")
     if "prior" in needed:
         require(all(a != b for a, b in zip(exports["current"], exports["prior"])), "same rollback input")
+    if "provisioning" in plan:
+        pins = plan["provisioning"]
+        require({"installed", "rebuild", "guide"} <= runs.keys() and type(pins) is dict
+                and pins.keys() == {plan["build"]+s for s in ("a", "b")}
+                and all(matches(SHA, pin) for pin in pins.values()) and len(set(pins.values())) == 2,
+                "expected separate provisioning receipts for both clean seats")
 
 
 def verify_group(group, rows, ref, inspected):
@@ -203,8 +210,10 @@ def _export(root, plan, role):
     return folder, pin
 
 
-def check_rehearsal(root, runs, approval):
+def check_rehearsal(root, plan, approval):
     """Join the two parts of one clean rehearsal by their actual receipts, not their directory tags."""
+    runs = plan["runs"]
+
     def receipt(group, path):
         folder = root/"evidence"/(group+"-real-"+runs[group][0])
         return decode(regular_bytes(folder/path, 1024**2))
@@ -223,6 +232,8 @@ def check_rehearsal(root, runs, approval):
         installed = receipt("installed", "before.json")
         require(isinstance(installed, dict) and installed.get("boot") and installed["boot"] != build["boot"],
                 "clean rehearsal reused original installation boot")
+        if "provisioning" in plan:
+            check_pair(root, plan["build"], plan["provisioning"], installed, build)
 
 
 def _read_group(root, plan, group, proof):
@@ -252,7 +263,7 @@ def _read_group(root, plan, group, proof):
         older = _export(root, plan, "prior")
         lifecycle = plan["runs"].get("lifecycle")
         if "rebuild" in plan["runs"]:
-            check_rehearsal(root, plan["runs"], current[1])
+            check_rehearsal(root, plan, current[1])
         return reader(root, build, *args, *current, *older, expected_previous=lifecycle[0] if lifecycle else None)
     return reader(root, build, *args)
 

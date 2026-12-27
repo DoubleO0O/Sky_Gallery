@@ -150,6 +150,58 @@ class CleanRehearsal(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different clean rehearsal session"):
             self.review(build=dict(boot=self.first))
 
+    def provision(self, seat, boot):
+        # Small stand-ins for the eight files already checked by record_base.
+        folder = self.root/"evidence"/("clean-system-"+seat)
+        folder.mkdir(parents=True, exist_ok=True)
+        files = {name: name+"\n" for name in ("baseline.txt", "preflight-real.txt", "plan.txt",
+                                              "policy.txt", "sync-preview.txt", "install-03.log")}
+        files.update({"boot.txt": boot+"\n", "completed.txt": "\n".join(self.packages)+"\n"})
+        manifest = ""
+        for name, content in sorted(files.items()):
+            (folder/name).write_bytes(content.encode())
+            manifest += sha256(content.encode()).hexdigest()+"  "+name+"\n"
+        return sha256(manifest.encode()).hexdigest()
+
+    def test_reject_consistently_mislabelled_rehearsals_and_modified_provisioning(self):
+        boot_a = "9ac4f710-729e-4aaf-93df-a9d78a5de799"
+        boot_b = "0088a5a2-6150-4e0e-9eb5-b56020ad578b"
+        pins = {"35a": self.provision("35a", boot_a), "35b": self.provision("35b", boot_b)}
+        self.plan["provisioning"] = pins
+        config(self.plan)
+        self.review()
+        other = self.packages+["zz-extra 2-1"]
+        for field, value, key in (("guest", "sg-clean-35a", "identity"), ("boot", boot_a, "boot"),
+                                  ("boot", boot_b, "boot"), ("packages", other, "inventory")):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                self.review(guide={field: value}, build={key: value})
+        for seat in pins:
+            trace = self.root/"evidence"/("clean-system-"+seat)/"install-03.log"
+            raw = trace.read_bytes()
+            trace.write_bytes(raw+b"changed\n")
+            with self.subTest(seat=seat), self.assertRaisesRegex(ValueError, "provisioning receipts"):
+                self.review()
+            trace.write_bytes(raw)
+        pins["35b"] = self.provision("35b", self.first)
+        with self.assertRaisesRegex(ValueError, "distinct boots"):
+            self.review()
+
+    def test_provisioning_is_bound_to_two_distinct_seats_and_complete_groups(self):
+        pins = {"35a": "a"*64, "35b": "b"*64}
+        plan = self.plan | {"provisioning": pins}
+        config(plan)
+        for invalid in ({}, {"35a": "a"*64}, pins | {"35b": "a"*64}, pins | {"35b": "bad"},
+                        pins | {"36b": "c"*64}, [*pins], None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                config(plan | {"provisioning": invalid})
+        for group in ("installed", "guide", "rebuild"):
+            partial = deepcopy(plan)
+            del partial["runs"][group]
+            if group == "guide":
+                del partial["exports"]["prior"]
+            with self.subTest(group=group), self.assertRaises(ValueError):
+                config(partial)
+
 
 class Qualification(unittest.TestCase):
     def test_complete_polkit_session_can_be_repeated_independently(self):

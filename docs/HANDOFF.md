@@ -97,6 +97,16 @@ python3 -B tools/record_base.py "$LAB" "$seat" "$LAB/cache/$snapshot" \
 
 工具读取 `evidence/clean-system-<代号>` 中的 `boot.txt`、`preflight-real.txt`、`baseline.txt`、`policy.txt`、`sync-preview.txt`、`plan.txt`、`install-03.log` 和 `completed.txt`。它核对实际下载清单、安装与升级顺序、事务完成情况，以及全部系统包的版本与架构是否匹配各成品包的 `.BUILDINFO`。摘要只覆盖上述八份记录。复核不运行安装命令，不能替代 pacman 当场验签、独立复建或实装测试。
 
+对两台独立安装、分别重启的专机，先用上述命令逐台复核，保留各自输出的 `receipts_sha256`。在已有 `installed`、`rebuild` 和 `guide` 三组的私有计划中加入 `provisioning`，以本批两个专机代号为键，以两份独立审阅的摘要为值。不要在复读时用当前文件重新生成期望值。
+
+`qualification.py` 按计划重新读取两组各八份文件，比较两台机器完成安装后的清单与复建时的清单，并确认复建记录来自第二台机器。两次初装、首台实装取证、第二台复建共四个启动标识应各不相同。复建与手册操作仍须同一次启动。旧计划没有这一字段，只保留原检查范围。摘要用于核对记录是否变动，专机是否使用独立写盘仍需检查虚拟机启动记录。
+
+第 35 批两台机器的基础清单 SHA-256 均为 `8abb0ddb46ef731890b05c6431b2ea7471a7a6d04e981d968ac3968301878b6b`，安装计划均为 `30361ff9fa0ed53c4b2746166ada5ea308217195b274ca121e7e810e68ef8ee6`。含两台机器初装回执的 43 组计划 `arch-35ix` 的 SHA-256 为 `0d2f93df84ab0054354dd74c50a5480ac640c3b9afd9772d34b2925cb07ee8b1`。在私有实验目录确认计划摘要后执行以下命令。
+
+```sh
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35ix/plan.json" arch-35ix --verify
+```
+
 ## 第 34 批升级与子卷验证
 
 本批源码 `bcc9e2ae043ed958f610c7dcccb5fd8df130bb38`。同批安装包完成 44 组复核。用支持 AVIF 的 Pillow 和对应的 FFmpeg 重新读取现有证据时，执行下列命令。新采集的证据单独建立计划，保留早期记录。
