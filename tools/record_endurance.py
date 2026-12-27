@@ -306,7 +306,15 @@ def collect(root, build, run, bench):
     evidence = root/"evidence"
     name = "soak-full-"+run
     base = evidence/name
-    session(base)
+    monitor = evidence/("soak-host-"+run)
+    try:
+        session(base)
+    except ValueError:
+        # An operator may have closed the viewer after the sampler refused a
+        # run. Surface that record without suppressing the desktop failure.
+        if (monitor/"host.csv").is_file() and (monitor/"host.json").is_file():
+            read_host_samples(monitor, host_config(monitor))
+        raise
     folder = base/"journey"
     result = recheck(folder)
     video = "sky-gallery-video"+suffix
@@ -325,7 +333,6 @@ def collect(root, build, run, bench):
     benchmark = evidence/("bench-real-"+bench+"-gallery")/"journey"
     manifest = regular_bytes(benchmark/"manifest.json", 1024*1024)
     sample_hash = hashlib.sha256(manifest).hexdigest()
-    monitor = evidence/("soak-host-"+run)
     env = read(benchmark/"environment.json")
     match_machine(evidence/("bench-real-"+bench), monitor, env, setup, sample_hash)
     inputs = read(folder/"inputs.json")

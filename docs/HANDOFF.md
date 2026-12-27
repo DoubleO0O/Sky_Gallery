@@ -23,14 +23,18 @@ python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35jr2
 
 ### 核查第 35 批中断记录
 
-保留 `soak-host-35a`、`soak-full-35a` 及对应驱动日志。先核对最后五个宿主样本和驱动退出状态，再看活动记录的最后一次操作。[首次长稳中断经过](TEST_REPORT.md#第-35-批首次长稳中断)
+分别保留两次的宿主样本、桌面操作、资源记录及驱动日志。先核对最后五个宿主样本和驱动退出状态，再看活动记录的最后一次操作。[首次中断](TEST_REPORT.md#第-35-批首次长稳中断)与[换盘后中断](TEST_REPORT.md#第-35-批第二次长稳中断)均不参与正式计时。
 
 ```sh
-tail -5 "$LAB/evidence/soak-host-35a/host.csv"
-tail -5 "$LAB/logs/soak-full-35a.log"
-tail -1 "$LAB/evidence/soak-full-35a/journey/activity.jsonl"
-wc -l "$LAB/evidence/soak-full-35a/journey/resources.jsonl"
+for run in 35a 35a-r2; do
+    tail -5 "$LAB/evidence/soak-host-$run/host.csv"
+    tail -5 "$LAB/logs/soak-full-$run.log"
+    tail -1 "$LAB/evidence/soak-full-$run/journey/activity.jsonl"
+    wc -l "$LAB/evidence/soak-full-$run/journey/resources.jsonl"
+done
 ```
+
+在这两组上单独执行 `python3 -B tools/record_endurance.py "$LAB" 35 35a 35a` 和 `python3 -B tools/record_endurance.py "$LAB" 35 35a-r2 35a-r2`，预期均以非零状态退出。对照 `journey error` 和 `host disk reserve below 15 GiB`。按数据行从 1 计数，表头不计，分别为第 1122 与第 267 条。门槛看每次采样，不能用平均值或事后恢复的余量代替。
 
 恢复时只使用正常关机后的独立工作副本，先核对整盘、基础盘与只读种子盘的摘要和依赖关系。更换承载虚拟机的物理 SSD 后，须在新盘重新测两款程序和万图目录，再在同一次开机中单独开始完整八小时测试。宿主仍每五秒采样，监测开发盘的 15 GiB 余量。新组名同时用于驱动、画面、宿主采样与来宾前后检查。保留旧组，不跨组拼接。
 

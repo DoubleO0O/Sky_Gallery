@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
-    from record_endurance import ROOT, TOOLS, digest, driver, host_samples, match_machine
+    from record_endurance import ROOT, TOOLS, collect, digest, driver, host_samples, match_machine
     from record_performance import host, scan_finish
 
 
@@ -71,6 +71,34 @@ class HostReceipts(unittest.TestCase):
                 with self.subTest(soak=soak, change=change), self.assertRaisesRegex(ValueError, "disk"):
                     self.write_samples(soak, **change)
                     self.review(soak)
+
+    def test_first_breach_reports_its_sample_time_and_exact_bytes(self):
+        for soak, number in ((False, 7), (True, 2)):
+            self.write_samples(soak, minimum=(15 << 30)-1)
+            path = self.folder/"host.csv"
+            raw = path.read_text(encoding="utf-8-sig").splitlines()
+            raw[-1] = raw[-1].rsplit(",", 1)[0]+",123"
+            path.write_text("\n".join(raw)+"\n")
+            with self.subTest(soak=soak), self.assertRaisesRegex(
+                    ValueError, rf"disk reserve below 15 GiB at sample {number} .*00:00:30.*16106127359 bytes"):
+                self.review(soak)
+
+    def test_stopped_desktop_does_not_hide_a_disqualifying_host_sample(self):
+        self.write_samples(True, minimum=100)
+        lab = self.folder/"lab"
+        monitor = lab/"evidence/soak-host-test"
+        monitor.mkdir(parents=True)
+        for name in ("host.csv", "host.json"):
+            (monitor/name).write_bytes((self.folder/name).read_bytes())
+        archives = (("ref", "commit", "version", None, None, ".pkg"), {})
+        with patch("record_endurance.verified_archives", return_value=archives), \
+                patch("record_endurance.session", side_effect=ValueError("journey error")):
+            with self.assertRaisesRegex(ValueError, "disk reserve below 15 GiB at sample 2 .*100 bytes"):
+                collect(lab, "35", "test", "test")
+            self.write_samples(True)
+            (monitor/"host.csv").write_bytes((self.folder/"host.csv").read_bytes())
+            with self.assertRaisesRegex(ValueError, "journey error"):
+                collect(lab, "35", "test", "test")
 
     def test_empty_sample_set_or_duplicate_column_is_not_evidence(self):
         for soak in (False, True):

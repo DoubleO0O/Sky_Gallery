@@ -43,19 +43,21 @@ def read_host_samples(path, config):
     require(rows and all(re.fullmatch("[0-9]+", r["SpaceE"]) for r in rows),
             "missing or invalid disk sample")
     require(len(header) == len(expected) and set(header) == expected, "unexpected host columns")
-    minimum = min(int(r["SpaceE"]) for r in rows)
-    require(minimum >= 15 * 2**30, "host disk reserve below 15 GiB")
     times, cpu = [], []
-    for row in rows:
+    for number, row in enumerate(rows, 1):
+        times.append(host_time(row["UTC"]).timestamp())
+        space = int(row["SpaceE"])
+        if space < 15 * 2**30:
+            raise ValueError(f"host disk reserve below 15 GiB at sample {number} "
+                             f"({row['UTC']}, {space} bytes)")
         require(all(re.fullmatch("[0-9]+", row[k]) for k in integers)
                 and int(row["Load"]) <= 100 and int(row["VMBytes"]) > 0, "invalid host counters")
         require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", row["CPUSeconds"]), "invalid VM CPU time")
         cpu.append(Decimal(row["CPUSeconds"]))
-        times.append(host_time(row["UTC"]).timestamp())
     if "seat" in config:
         require(host_time(config["utc"]) <= host_time(rows[0]["UTC"]), "sample predates monitor")
     require(cpu[-1] > cpu[0] and all(b >= a for a, b in zip(cpu, cpu[1:])), "inconsistent VM CPU time")
-    return rows, minimum, times
+    return rows, min(int(r["SpaceE"]) for r in rows), times
 
 
 def stats(values):
