@@ -787,7 +787,9 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 
 该命令按计划复读原始数据，核对全部分组、结果与摘要，再按编号比对本批验收表的实测、状态及备注。计划、原件和本机目录不写入交付包。保留历史演练包与其当时的清单，每次增补结果后另选新目录和匹配的计划。输出中的 `manual` 单列 DEL-05、DEL-06 的登记状态。程序不替代人工审阅，其他项目缺测、失败或阻塞时也不接受 DEL-06 通过。
 
-交付目录的 `source` 保存实际用于 makepkg 的五个输入，`verification` 中另有复核源码。原始日志和实测画面留在隔离实验区。`docs/CANDIDATE.html` 只计本批结果，`docs/ACCEPTANCE.md` 另列历史记录。使用 `tests/guide_browser.cjs` 复查交付目录时，若目录中含 `docs/CANDIDATE.json`，检查器会从指南进入清单，逐项核对状态、归类、链接和返回操作。
+交付目录的 `source` 保存实际用于 makepkg 的五个输入，`verification` 中另有复核源码。原始日志和实测画面留在隔离实验区。`docs/CANDIDATE.html` 只计本批结果，`docs/ACCEPTANCE.md` 另列历史记录。
+
+若交付目录中含 `docs/CANDIDATE.json`，`tests/guide_browser.cjs` 会从指南进入清单，对照构建标识、复核提交和逐项验收表的本批部分。每项都要核对分组、默认展开状态、操作、前提、期望、实际结果与复测说明。四类状态的数量和跳转链接也须一致。脚本还会用回车键展开和折叠 `U1-01`、`I2-01`、`DEL-06`，检查内容可见性和窄屏宽度，再返回指南。复现正文错配时，只在临时副本改动清单中一项的复测文字，确认浏览器检查报告对应编号。不要用该副本生成验收记录。
 
 导出工具只制作开发候选。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
 

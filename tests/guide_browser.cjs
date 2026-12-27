@@ -11,6 +11,8 @@ const local = pathToFileURL(path.resolve(pageFile)).href;
 const folder = path.dirname(pageFile);
 const summaryFile = path.join(folder, "docs", "CANDIDATE.json");
 const ledger = fs.existsSync(summaryFile) ? JSON.parse(fs.readFileSync(summaryFile, "utf8")) : null;
+const tableFile = path.join(folder, "docs", "ACCEPTANCE.md");
+const states = ["失败", "阻塞", "未测", "通过"];
 const reportURL = new URL("docs/CANDIDATE.html", local).href;
 const topics = ["看懂特殊文件名", "窗口和工具栏", "保存和继续浏览", "连拍、动图和多页文件",
   "从文件管理器传入一组照片", "管理图库与缩略图", "检查照片", "编辑和另存", "组件与错误恢复", "升级、回退与卸载"];
@@ -21,9 +23,83 @@ function inputs() {
     [name, createHash("sha256").update(fs.readFileSync(path.join(folder, name))).digest("hex")]));
 }
 
+function readCases(markdown, build) {
+  for (const key of ["candidate", "version", "source"]) assert.equal(ledger[key], build[key], key);
+  assert.equal(ledger.approved, false);
+  assert.match(ledger.review, /^[a-f0-9]{40}$/);
+  const lines = markdown.split(/^## 其他批次记录\r?$/m, 1)[0].split(/\r?\n/);
+  const rows = lines.filter(line => line.startsWith("|"));
+  assert.equal(rows.shift(), "| 编号 | 前置与输入 | 命令或操作 | 通过条件 | 候选及包摘要 | 实测及证据 | 状态 | 缺陷或复测 |");
+  assert.equal(rows.shift(), "|---|---|---|---|---|---|---|---|");
+  const cases = new Map();
+  for (const line of rows) {
+    const cells = line.split("|").map(cell => cell.trim());
+    assert.equal(cells.length, 10);
+    const [, id, setup, action, expected, candidate, actual, state, note] = cells;
+    assert.ok(!cases.has(id) && states.includes(state), id);
+    assert.ok(candidate === ledger.candidate || (candidate === "—" && state === "未测"), id);
+    assert.deepEqual([state, actual, note], ledger.rows[id], id+" markdown");
+    const fields = [["前提", setup], ["期望", expected], ["实际", actual], ["复测", note]];
+    cases.set(id, {state, title: id+"　"+action, fields: fields.filter(([, value]) => value !== "—")});
+  }
+  assert.deepEqual([...cases.keys()].sort(), Object.keys(ledger.rows).sort());
+  assert.deepEqual(ledger.counts, Object.fromEntries(states.map(state =>
+    [state, [...cases.values()].filter(row => row.state === state).length])));
+  return cases;
+}
+
+async function inspectCases(page, cases) {
+  assert.equal(await page.locator("main > h1").innerText(), "本批验收清单");
+  assert.match(await page.locator("main > .warning").innerText(), /开发候选，未批准放行/);
+  assert.deepEqual(await page.locator("main > p > code").allTextContents(), [ledger.candidate, ledger.review]);
+  const nav = page.locator("nav.results");
+  assert.equal(await nav.getAttribute("aria-label"), "共 "+cases.size+" 项");
+  const labels = states.map(state => state+" "+ledger.counts[state]);
+  assert.deepEqual(await nav.locator(":scope > *").evaluateAll(items => items.map(n =>
+    [n.tagName, n.textContent, n.getAttribute("href")])), labels.map((label, i) =>
+    ledger.counts[states[i]] ? ["A", label, "#state-"+i] : ["SPAN", label, null]));
+  const groups = await page.locator("section").evaluateAll(items => items.map(s =>
+    [s.id, s.querySelector("h2").textContent]));
+  assert.deepEqual(groups, labels.flatMap((label, i) =>
+    ledger.counts[states[i]] ? [["state-"+i, label+" 项"]] : []));
+  const rows = await page.locator("details").evaluateAll(items => items.map(d => ({
+    id: d.id, group: d.parentElement.id, open: d.open, title: d.querySelector("summary").textContent,
+    fields: [...d.querySelectorAll("p")].map(p => {
+      const label = p.querySelector("strong").textContent;
+      return [label, p.textContent.slice(label.length)];
+    }),
+  })));
+  assert.deepEqual(rows.map(row => row.id).sort(), [...cases.keys()].sort());
+  for (const {id, group, open, title, fields} of rows) {
+    const expected = cases.get(id);
+    assert.equal(group, "state-"+states.indexOf(expected.state), id);
+    assert.equal(open, ["失败", "阻塞"].includes(expected.state), id);
+    assert.equal(title, expected.title, id+" summary");
+    assert.deepEqual(fields, expected.fields, id+" details");
+  }
+}
+
+async function toggleCases(page) {
+  for (const id of ["U1-01", "I2-01", "DEL-06"]) {
+    const item = page.locator("#"+id);
+    const heading = item.locator("summary");
+    const body = item.locator("p").last();
+    const open = await item.evaluate(node => node.open);
+    for (const visible of [!open, open]) {
+      await heading.press("Enter");
+      assert.equal(await body.isVisible(), visible, id);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth), id+" overflow");
+    }
+  }
+}
+
 async function run() {
   assert.ok(fs.statSync(pageFile).isFile());
   const hashes = inputs();
+  const markdown = ledger && fs.readFileSync(tableFile, "utf8");
+  const build = ledger && JSON.parse(fs.readFileSync(path.join(folder, "BUILD.json"), "utf8"));
+  const cases = ledger && readCases(markdown, build);
   fs.mkdirSync(output, {mode: 0o700});
   const browser = await chromium.launch({
     executablePath: browserExe, headless: true, chromiumSandbox: true,
@@ -154,25 +230,16 @@ async function run() {
       await capture("names");
       await fits();
       if (ledger) {
-        assert.equal(ledger.approved, false);
-        const valid = Object.keys(JSON.parse(fs.readFileSync(path.join(folder, "BUILD.json"), "utf8")).packages);
+        const valid = Object.keys(build.packages);
         const links = await page.locator("[data-package]").evaluateAll(items => items.map(n => n.dataset.package));
         assert.deepEqual(links.sort(), valid.sort());
         await page.locator(".warning a").first().click();
         await page.waitForURL(reportURL);
-        assert.equal(await page.locator("details").count(), Object.keys(ledger.rows).length);
-        assert.equal(await page.locator("details[open]").count(), ledger.counts["阻塞"] + ledger.counts["失败"]);
-        const observed = await page.locator("section").evaluateAll(elements => elements.map(s =>
-          [s.querySelector("h2").textContent, [...s.querySelectorAll("details")].map(d => d.id)]));
-        assert.equal(observed.length, Object.values(ledger.counts).filter(n => n > 0).length);
-        for (const [heading, ids] of observed) {
-          const [state, count] = heading.split(" ");
-          assert.equal(ledger.counts[state], Number(count));
-          assert.deepEqual(ids.sort(), Object.keys(ledger.rows).filter(id => ledger.rows[id][0] === state).sort());
-        }
+        await inspectCases(page, cases);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <=
           document.documentElement.clientWidth), true);
         await capture("status");
+        await toggleCases(page);
         await page.locator("header a").first().click();
         await page.waitForURL(local);
       }
@@ -184,6 +251,7 @@ async function run() {
     }
     assert.deepEqual(events, []);
     assert.deepEqual(inputs(), hashes);
+    if (ledger) assert.equal(fs.readFileSync(tableFile, "utf8"), markdown);
     const result = {browser: path.basename(browserExe), version: browser.version(), hashes, checks, events, captures};
     fs.writeFileSync(path.join(output,"report.json"), JSON.stringify(result,null,2)+"\n", {flag:"wx"});
     console.log(JSON.stringify(result));
