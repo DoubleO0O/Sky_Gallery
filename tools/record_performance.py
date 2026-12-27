@@ -243,7 +243,10 @@ def host_config(path):
             and type(cfg["pid"]) is int and cfg["pid"] > 0 and cfg.get("probe", False) is False
             and ("seat" not in cfg or "probe" in cfg),
             "expected the dedicated measurement VM, not a sampler probe")
-    if {"seat", "probe", "startedUtc", "startedFileTime"}.intersection(cfg):
+    if "storage" in cfg:
+        require(isinstance(cfg["storage"], str) and re.fullmatch("[0-9a-f]{64}", cfg["storage"]),
+                "invalid storage identity")
+    if {"seat", "probe", "startedUtc", "startedFileTime", "storage"}.intersection(cfg):
         require(all(isinstance(cfg.get(k), str) and cfg[k].strip() for k in ("seat", "tag", "startedFileTime"))
                 and re.fullmatch("[1-9][0-9]{0,18}", cfg["startedFileTime"]), "missing host launch identity")
         start = host_time(cfg.get("startedUtc"))

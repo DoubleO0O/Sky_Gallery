@@ -349,6 +349,22 @@ class HostReceipts(unittest.TestCase):
                 with self.subTest(soak=soak, edit=edit), self.assertRaises(ValueError):
                     self.review(soak)
 
+    def test_disk_receipt_is_a_digest_bound_to_a_named_launch(self):
+        self.paired_inspections()
+        target = self.folder/"host.json"
+        config = json.loads(target.read_text())
+        self.write_samples(False)
+        target.write_text(json.dumps(config | {"storage": "a"*64}))
+        self.review(False)
+        for bad in (None, False, 1, "", " ", "a"*63, "a"*65, "A"*64, "z"*64, "a"*64+"\n"):
+            with self.subTest(value=bad), self.assertRaisesRegex(ValueError, "storage"):
+                target.write_text(json.dumps(config | {"storage": bad}))
+                self.review(False)
+        target.write_text(json.dumps({k: v for k, v in config.items() if k not in self.launch()}
+                                     | {"storage": "a"*64}))
+        with self.assertRaisesRegex(ValueError, "launch"):
+            self.review(False)
+
     def test_soak_cannot_use_another_viewer_machine_or_build_with_the_same_photos(self):
         start = self.folder/"host.json"
         soak = self.folder/"soak"
@@ -372,9 +388,21 @@ class HostReceipts(unittest.TestCase):
         for field in ("source", "package", "manifest", "program", "vcpus", "mem"):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 check(viewed=env | {field: "other"})
-        # A reboot may change PID and memory. Keep an explicit guest identity.
+        # Copying a guest to another SSD preserves its guest name and virtual disk details.
         rebooted = setup | dict(boot="682f74b9-4493-43dc-a099-e6f414b3c77f")
-        check(config | dict(tag="run-2", pid=234), installed=rebooted)
+        next_launch = config | dict(tag="run-2", pid=234)
+        with self.assertRaisesRegex(ValueError, "after reboot"):
+            check(next_launch, installed=rebooted)
+        with self.assertRaisesRegex(ValueError, "storage"):
+            check(config | dict(storage="a"*64))
+        start.write_text(json.dumps(config | dict(storage="a"*64)))
+        check(config | dict(storage="a"*64))
+        check(next_launch | dict(storage="a"*64), installed=rebooted)
+        for captured, installation in ((config, setup), (next_launch, rebooted)):
+            for wrong in (captured, captured | dict(storage="b"*64)):
+                with self.subTest(boot=installation["boot"], wrong=wrong), self.assertRaisesRegex(
+                        ValueError, "storage"):
+                    check(wrong, installed=installation)
         legacy = {k: v for k, v in config.items() if k not in ("seat", "probe", "startedFileTime", "startedUtc")}
         start.write_text(json.dumps(legacy))
         check(legacy)

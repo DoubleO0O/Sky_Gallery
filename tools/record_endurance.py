@@ -286,6 +286,7 @@ def match_machine(benchmark, soak, env, setup, sample_hash):
     seat = first.get("seat")
     require(seat == second.get("seat") and (seat is None or isinstance(seat, str) and seat.strip()),
             "different measurement seats")
+    require(first.get("storage") == second.get("storage"), "missing or different host storage")
     if env["boot"] == setup["boot"]:
         # A host process number can be reused. Compare the launch stamps too
         # when present. Older paired captures have a launch tag but no seat.
@@ -293,7 +294,9 @@ def match_machine(benchmark, soak, env, setup, sample_hash):
                 for k in ("pid", "tag", "startedFileTime", "startedUtc"))
                 and env["mem"] == setup["memory"], "different VM launch for this boot")
     else:
-        require(seat is not None, "cannot identify the same guest after reboot")
+        # A copied guest preserves its seat and the entire virtual disk inventory.
+        # Earlier captures without a storage receipt can only prove one launch.
+        require(seat is not None and "storage" in first, "cannot match guest and storage after reboot")
 
 
 def collect(root, build, run, bench):

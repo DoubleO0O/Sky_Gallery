@@ -61,6 +61,14 @@ function Get-GalleryPlainItem([string]$Path, [bool]$Directory = $false) {
     return $item
 }
 
+function Get-GalleryStorageDigest([string]$Seat, [string]$UniqueId) {
+    if ([string]::IsNullOrWhiteSpace($UniqueId)) { throw 'Missing physical storage identity' }
+    # A moved VM keeps the same virtual disk name. Keep the hardware identifier
+    # out of the record and scope the comparison to this measurement seat.
+    $inputBytes = [Text.Encoding]::UTF8.GetBytes("sky-gallery/storage/v1`0$Seat`0$UniqueId")
+    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($inputBytes)).ToLowerInvariant()
+}
+
 function Get-GalleryLoad([long[]]$Before, [long[]]$After) {
     $total = $After[1]-$Before[1]
     $idle = $After[0]-$Before[0]
@@ -194,6 +202,7 @@ function Start-GalleryHostSampling {
             counters = 'GetSystemTimes interval, GetPerformanceInfo MiB'
             pid = $VmPid; tag = $Tag; cpu = 4; memory = 8192
             disk = [string]$actual[0].MediaType; bus = [string]$disk.BusType; hypervisor = 'WHPX'
+            storage = Get-GalleryStorageDigest $Seat $disk.UniqueId
             utc = Format-GalleryUtc ([DateTime]::UtcNow); seat = $Seat; probe = $probe
             startedUtc = Format-GalleryUtc $vm.StartTime; startedFileTime = [string]$StartedFileTime
         }

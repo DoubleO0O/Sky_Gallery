@@ -23,6 +23,16 @@ Assert-Refused { Assert-GalleryRun '34a' 'whpx-3301' 'bench-real-34a' $marker }
 Assert-Refused { Assert-GalleryRun '34a' 'whpx-3415' 'probe-34a' '../x' }
 Assert-Refused { Assert-GalleryRun '../34a' 'whpx-3415' 'probe-34a' $marker }
 
+$diskProof = Get-GalleryStorageDigest '34a' 'unit-test-disk-one'
+if ($diskProof -cnotmatch '\A[0-9a-f]{64}\z' -or
+    $diskProof -cne (Get-GalleryStorageDigest '34a' 'unit-test-disk-one') -or
+    $diskProof -ceq (Get-GalleryStorageDigest '34a' 'unit-test-disk-two') -or
+    $diskProof -ceq (Get-GalleryStorageDigest '35a' 'unit-test-disk-one')) {
+    throw 'Storage receipt must distinguish physical drives and measurement seats'
+}
+Assert-Refused { Get-GalleryStorageDigest '34a' '   ' }
+Assert-Refused { Get-GalleryStorageDigest '34a' $null }
+
 $binary = 'program files/qemu-system-x86_64.exe'
 $options = @(
     '-name Sky-Gallery-34a', '-no-user-config', '-machine q35', '-accel whpx', '-smp 4', '-m 8192'
