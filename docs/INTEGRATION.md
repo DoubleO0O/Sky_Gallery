@@ -40,6 +40,8 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 
 注销后重新登录，桌面没有重放历史命令。打开空画廊，确认继续后找回两个窗口、三个标签和观察位置。外盘离线时，对应标签保留并提示设备离线，其余标签仍可翻图。
 
+**保存或继续浏览时，请看对话框内的文字。** 本批受测的 Mirror 桌面顶栏会把这两个中文标题显示成方框。画廊窗口内的标题、说明和按钮都可读。先确认要保存的窗口和标签数，恢复前确认当前屏幕适合显示旧照片。若无法辨认选项，点“返回”。[四次登录的画面记录](TEST_REPORT.md#第-35-批断连与独立-kms-登录)
+
 两次重登时 Mirror 都跳过了旧窗口，恢复出的两个新窗口分别占用一格。手动叠卡后才回到原布局。因此 I3-07 仍阻塞。需要桌面提供旧会话窗口与新窗口的对应关系，恢复原卡组及可见卡。画廊不能按文件名或进程号猜测这个对应关系。
 
 ### 联动缺口
@@ -48,7 +50,7 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 
 另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[标签界面](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/labels.rs#L165-L201)提示标签保存在本机，[文件定位接口](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/file_manager.rs#L10-L23)没有标记变更回执。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。
 
-Mirror 主分支已将会话恢复移到独立模块。[Nested 的调用点](https://github.com/DoubleO0O/Sky_Mirror/blob/2cb36e708f11c7deb1ce1d38b991cf8fcf50ddf8/src/bin/sky_mirror_nested.rs#L870-L880)根据当前窗口表判断存活，[恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/2cb36e708f11c7deb1ce1d38b991cf8fcf50ddf8/src/bin/sky_mirror_nested/session_lifecycle.rs#L139-L180)仍会跳过已退出的窗口。以上源码核对与上表的实装版本分列，未用新源码代替 KMS 登录实测。
+复查 Mirror 主分支提交 `76b0287`，[Nested 的调用点](https://github.com/DoubleO0O/Sky_Mirror/blob/76b02874c98164ede9efcf885495e60d3b2ef976/src/bin/sky_mirror_nested.rs#L786-L796)根据当前窗口表判断存活，[恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/76b02874c98164ede9efcf885495e60d3b2ef976/src/bin/sky_mirror_nested/session_lifecycle.rs#L138-L182)仍会从叠卡中移除已退出的窗口。此处只核对了公开源码。独立 KMS 的实测版本见上表。
 
 ### 第 35 批拍摄顺序复查
 
