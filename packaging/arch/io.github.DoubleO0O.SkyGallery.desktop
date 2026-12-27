@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Sky Gallery
+Name[zh_CN]=天空画廊
+GenericName=Image Viewer
+GenericName[zh_CN]=图片查看器
+Comment=Browse and inspect local photos
+Comment[zh_CN]=浏览、检查和编辑本地图片
+TryExec=sky-gallery
+Exec=sky-gallery -- %F
+Icon=io.github.DoubleO0O.SkyGallery
+Terminal=false
+StartupNotify=true
+Categories=Graphics;Viewer;Photography;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/tiff;image/bmp;image/vnd.microsoft.icon;
+Keywords=Photo;Gallery;Image;
+Keywords[zh_CN]=图片;图库;照片;看图;

@@ -1,0 +1,23 @@
+[package]
+name = "sky-gallery"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+description = "Native desktop image viewer for Linux"
+
+[features]
+default = ["desktop"]
+desktop = []
+
+[profile.release]
+strip = "symbols"
+codegen-units = 4
+panic = "abort"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
