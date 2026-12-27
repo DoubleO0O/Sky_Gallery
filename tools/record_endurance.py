@@ -111,8 +111,20 @@ def release_state(activity):
 def minute_samples(samples, activity, mixed):
     start, end = mixed["start"], mixed["end"]
     minutes = (end-start)//MINUTE
-    require(minutes > 0 and samples and all(
-        abs((s["ns"]-samples[0]["ns"])/SECOND-(s["elapsed"]-samples[0]["elapsed"])) < 1
+    require(minutes > 0 and samples and activity and activity[-1]["event"] == "released",
+            "missing resource trace or release")
+    # The monitor starts just before the first photo and stops on window close.
+    # A complete set of mixed minutes alone can hide a lost idle tail. A late
+    # reading after the release cannot stand in for monitoring during the wait.
+    first = samples[0]
+    released = activity[-1]["ns"]
+    origin = first["ns"]-first["elapsed"]*SECOND
+    require(start-MINUTE < origin <= first["ns"] <= start
+            and end <= released and samples[-1]["ns"] < released+MINUTE
+            and any(released-MINUTE < s["ns"] <= released for s in reversed(samples)),
+            "resource clock does not cover startup through idle release")
+    require(all(
+        abs((s["ns"]-first["ns"])/SECOND-(s["elapsed"]-first["elapsed"])) < 1
         and s["processes"] > 0 and s["tabs"] in (1, 2) and s["jobs"] >= 0 and s["drafts"] >= 0
         for s in samples), "incorrect process sample or elapsed time")
     counts = Counter((s["ns"]-start)//MINUTE for s in samples)

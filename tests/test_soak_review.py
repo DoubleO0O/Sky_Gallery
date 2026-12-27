@@ -62,17 +62,43 @@ class SoakReview(unittest.TestCase):
                          drafts=0, rss=525000000, handles=18, threads=12, cache=150000000)
                     for i in range(0, 130, 5)]
         flips = [dict(ns=i*10**9, event="flip") for i in range(2, 121, 3)]
-        report = minute_samples(readings, flips, row(1, 121))
+        release = dict(event="released", ns=126*10**9)
+        report = minute_samples(readings, flips+[release], row(1, 121))
         self.assertEqual(report["minute_count"], 2)
         self.assertEqual(report["min_flips"], 20)
         self.assertEqual(report["min_samples"], 12)
         with self.assertRaises(ValueError):
-            minute_samples(readings, flips[:20], row(1, 121))
+            minute_samples(readings, flips[:20]+[release], row(1, 121))
         with self.assertRaises(ValueError):
-            minute_samples(readings[:13], flips, row(1, 121))
+            minute_samples(readings[:13], flips+[release], row(1, 121))
         readings[10]["elapsed"] += 3
         with self.assertRaises(ValueError):
-            minute_samples(readings, flips, row(1, 121))
+            minute_samples(readings, flips+[release], row(1, 121))
+
+    def test_resource_clock_must_cover_the_wait_for_idle_release(self):
+        second = 10**9
+        mixed = dict(start=101*second, end=221*second)
+        flips = [dict(ns=i*second, event="flip") for i in range(102, 221, 3)]
+        release = dict(event="released", ns=295*second)
+        readings = [dict(ns=(100+i)*second, elapsed=i+.003, processes=1, tabs=1, jobs=0, drafts=0)
+                    for i in range(0, 200, 5)]
+        activity = flips + [release]
+        # The final cache release may happen between ordinary samples.
+        minute_samples(readings[:-1], activity, mixed)
+        minute_samples(readings, activity, mixed)
+        minute_samples(readings+[readings[-1] | dict(ns=296*second, elapsed=196)], activity, mixed)
+        for label, stream in (
+            ("no idle samples", readings[:25]),
+            ("exactly a minute missing", readings[:28]),
+            ("one trailing sample after release", readings[:25]+[readings[-1] | dict(ns=296*second, elapsed=196)]),
+            ("shifted elapsed origin", [s | dict(elapsed=s["elapsed"]+86400) for s in readings]),
+            ("clock origin one minute early", [s | dict(elapsed=59+i*5) for i, s in enumerate(readings)]),
+            ("late start", readings[1:]),
+            ("late unrelated tail", readings+[readings[-1] | dict(ns=355*second, elapsed=255)]),
+        ):
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                minute_samples(stream, activity, mixed)
+        minute_samples(readings[:29], activity, mixed)
 
     def test_trends_do_not_mix_in_workers_or_variable_cache_sizes(self):
         samples = [dict(ns=i*100, processes=1, tabs=1, jobs=0, drafts=0, thumbnails=0,
