@@ -24,6 +24,18 @@ STYLE = """
 .trend tbody th {text-align:left}
 .trend tr:hover {background:var(--cool)}
 .trend .scroll {overflow-x:auto}
+@media screen and (max-width: 40rem) {
+  .trend circle {r:10px;stroke-width:3px}
+  .trend table,.trend caption,.trend tbody {display:block}
+  .trend thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .trend tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.9rem;
+    border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+  .trend tbody th {grid-column:1/-1;background:var(--cool);padding:.22rem .6rem}
+  .trend td {border:0;padding:.45rem .2rem;text-align:center;line-height:1.45;white-space:normal;
+    overflow-wrap:anywhere}
+  .trend td::before {display:block;color:var(--muted);font-size:.8rem;content:attr(data-label);
+    content:attr(data-label) / ""}
+}
 """
 
 
@@ -54,13 +66,16 @@ def plot(root, build, tag, pins):
     scale = 100*ceil(peak/100)
     points = " ".join(f'{800*(s["ns"]-start)/(end-start):.2f},{240*(1-s["rss"]/MIB/scale):.2f}' for s in active)
     markers, table = [], []
+    columns = ("样本", "最低", "中位数", "最高", "线程", "句柄")
     for i, period in enumerate(periods, 1):
         median = period["rss"]/MIB
         markers.append(f'<circle cx="{i*100-50}" cy="{240*(1-median/scale):.2f}" r="6">'
                        f'<title>第 {i} 段中位数 {median:.2f} MiB</title></circle>')
-        table.append(f'<tr><th scope="row">第 {i} 段</th><td>{period["n"]}</td><td>{period["min"]/MIB:.2f}</td>'
-                     f'<td>{median:.2f}</td><td>{period["max"]/MIB:.2f}</td>'
-                     f'<td>{period["threads"]:g}</td><td>{period["handles"]:g}</td></tr>')
+        values = (period["n"], f'{period["min"]/MIB:.2f}', f'{median:.2f}', f'{period["max"]/MIB:.2f}',
+                  f'{period["threads"]:g}', f'{period["handles"]:g}')
+        cells = "".join(f'<td data-label="{k}">{v}</td>' for k, v in zip(columns, values, strict=True))
+        table.append(f'<tr><th scope="row">第 {i} 段</th>{cells}</tr>')
+    headings = "".join(f'<th scope="col">{label}</th>' for label in ("时段", *columns))
     ticks = "".join(f"<span>{scale*n//4}</span>" for n in range(4, -1, -1))
     labels = "".join(f"<span>{i}</span>" for i in range(1, 9))
     grid = " ".join([*(f"M{x} 0v240" for x in range(0, 801, 100)), *(f"M0 {y}h800" for y in range(0, 241, 60))])
@@ -81,6 +96,6 @@ def plot(root, build, tag, pins):
 <p>共 {sum(p['n'] for p in periods)} 个可比样本。每次都只有一个进程和一个标签，
 图像缓存为 {baseline['fixed_cache']:,} 字节，无后台任务、草稿或缩略图缓存。</p>
 <div class="scroll" role="region" tabindex="0" aria-label="可比样本明细">
-<table><caption>内存单位为 MiB。线程和句柄均取各段中位数。</caption>
-<thead><tr><th>时段</th><th>样本</th><th>最低</th><th>中位数</th><th>最高</th><th>线程</th><th>句柄</th></tr></thead>
+<table><caption>内存以 MiB 计。线程和句柄取中位数。</caption>
+<thead><tr>{headings}</tr></thead>
 <tbody>{"".join(table)}</tbody></table></div></details></section>"""

@@ -24,6 +24,68 @@ function checked(name, pin) {
   return bytes;
 }
 
+function median(values) {
+  const sorted = [...values].sort((a, b) => a-b);
+  return (sorted[Math.floor((sorted.length-1)/2)] + sorted[Math.floor(sorted.length/2)])/2;
+}
+
+async function inspectTrend(page, report, raw) {
+  const {start, end, flips} = report.mixed;
+  const samples = raw.filter(s => s.ns >= start && s.ns < end);
+  assert.equal(report.pilot, false);
+  assert.equal(report.mixed.released, true);
+  assert.ok(samples.length && end-start >= 28800e9 && flips >= 10000);
+  const mib = 1024*1024;
+  const peak = Math.max(...samples.map(s => s.rss))/mib;
+  const scale = Math.ceil(peak/100)*100;
+  const y = rss => 240*(1-rss/mib/scale);
+  // The page prints two decimals. SVG exposes the rounded points as float32.
+  const near = (value, expected, label) => assert.ok(Math.abs(value-expected) <= 0.0051, label);
+  const trend = page.locator("#trend");
+  const summary = await trend.locator(":scope > p").textContent();
+  assert.ok(summary.includes("切换 "+flips+" 次") && summary.includes("共 "+samples.length+" 次采样"));
+  near(Number(summary.match(/峰值为 (\d+\.\d{2}) MiB/)[1]), peak, "RSS peak");
+  assert.deepEqual(await trend.locator(".ticks span").allTextContents(),
+    [4, 3, 2, 1, 0].map(tick => String(scale*tick/4)));
+  const points = await trend.locator("polyline").evaluate(line =>
+    Array.from(line.points, point => [point.x, point.y]));
+  assert.equal(points.length, samples.length);
+  for (const [i, sample] of samples.entries()) {
+    near(points[i][0], 800*(sample.ns-start)/(end-start), "sample "+i+" time");
+    near(points[i][1], y(sample.rss), "sample "+i+" RSS");
+  }
+
+  const caption = await trend.locator("details > p").textContent();
+  const cache = Number(caption.match(/图像缓存为 ([\d,]+) 字节/)[1].replaceAll(",", ""));
+  const settled = samples.filter(s => s.cache === cache && s.processes === 1 && s.tabs === 1 &&
+    !s.jobs && !s.drafts && !s.thumbnails);
+  assert.ok(caption.includes("共 "+settled.length+" 个可比样本"));
+  const markers = await trend.locator("circle").evaluateAll(circles => circles.map(c =>
+    [c.cx.baseVal.value, c.cy.baseVal.value, c.querySelector("title").textContent]));
+  const rows = await trend.locator("tbody tr").evaluateAll(items => items.map(tr =>
+    Array.from(tr.cells, cell => cell.textContent)));
+  assert.equal(markers.length, 8);
+  assert.equal(rows.length, 8);
+  for (const [i, row] of rows.entries()) {
+    const period = settled.filter(s => Math.floor(8*(s.ns-start)/(end-start)) === i);
+    const label = "第 "+(i+1)+" 段";
+    assert.ok(period.length, label);
+    const rss = period.map(s => s.rss);
+    const middle = median(rss);
+    assert.equal(row.length, 7);
+    assert.deepEqual(row.slice(0, 2), [label, String(period.length)], label+" samples");
+    near(Number(row[2]), Math.min(...rss)/mib, label+" minimum");
+    near(Number(row[3]), middle/mib, label+" median");
+    near(Number(row[4]), Math.max(...rss)/mib, label+" maximum");
+    assert.equal(Number(row[5]), median(period.map(s => s.threads)), label+" threads");
+    assert.equal(Number(row[6]), median(period.map(s => s.handles)), label+" handles");
+    assert.equal(markers[i][0], i*100+50, label+" position");
+    near(markers[i][1], y(middle), label+" marker");
+    assert.equal(markers[i][2], label+"中位数 "+row[3]+" MiB");
+  }
+  return samples.length;
+}
+
 async function inspect(page, tag) {
   assert.equal(await page.locator("main > p > code").first().textContent(), candidate);
   const plan = await page.locator("main > p:has(> a)").evaluate(el =>
@@ -75,13 +137,11 @@ async function inspect(page, tag) {
       assert.ok(files.has(name));
       return checked(path.join(lab, name), files.get(name)).toString("utf8");
     };
-    const {start, end} = JSON.parse(input("report.json")).mixed;
+    const report = JSON.parse(input("report.json"));
+    assert.equal(report.source, config.source);
+    assert.equal(report.package, "sky-gallery "+candidate.split(" / ")[1]);
     const raw = input("resources.jsonl").trim().split("\n").map(line => JSON.parse(line));
-    samples = raw.filter(s => s.ns >= start && s.ns < end).length;
-    assert.ok(samples > 0);
-    assert.equal(await page.locator("#trend polyline").evaluate(line => line.points.numberOfItems), samples);
-    assert.equal(await page.locator("#trend circle").count(), 8);
-    assert.equal(await page.locator("#trend tbody tr").count(), 8);
+    samples = await inspectTrend(page, report, raw);
   }
   return {cases: rows.length, refs, files: files.size, samples, counts: Object.fromEntries(counts)};
 }
@@ -115,9 +175,18 @@ async function run() {
       const targets = [["#M2-12", "restart"], ["#U6-20", "migration"], ["#I2-01", "order"]];
       if (result.samples) targets.push(["#trend details", "trend"]);
       for (const [selector, label] of targets) {
+        if (label === "trend") {
+          await page.locator("nav a[href='#trend']").click();
+          await page.waitForURL(local+"#trend");
+          await capture("graph");
+        }
         const item = page.locator(selector);
         await item.locator("summary").press("Enter");
         assert.ok(await item.evaluate(el => el.open));
+        if (label === "trend") {
+          assert.ok(await item.locator(".scroll").evaluate(box => box.scrollWidth <= box.clientWidth),
+            "clipped trend table at "+width);
+        }
         await item.evaluate(el => el.scrollIntoView({block: "start"}));
         await capture(label);
       }

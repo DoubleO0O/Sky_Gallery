@@ -65,6 +65,14 @@ class EndurancePlot(unittest.TestCase):
         self.assertNotIn(">612.00</td>", body)
         self.assertNotIn("<script", body)
 
+    def test_narrow_rows_label_the_same_metrics_as_the_column_headers(self):
+        self.write()
+        body = self.draw()
+        columns = ["样本", "最低", "中位数", "最高", "线程", "句柄"]
+        self.assertEqual(re.findall(r'<th scope="col">([^<]+)</th>', body), ["时段", *columns])
+        self.assertEqual(re.findall(r'<td data-label="([^"]+)">', body), columns*8)
+        self.assertEqual(re.findall(r'<th scope="row">([^<]+)</th>', body), [f"第 {i} 段" for i in range(1, 9)])
+
     def test_rejects_wrong_build_pilot_replaced_trace_and_incomplete_baseline(self):
         self.write()
         for field, value in (("source", "b"*40), ("package", "sky-gallery 0.1.0-33"), ("pilot", True)):
