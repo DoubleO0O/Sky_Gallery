@@ -10,9 +10,33 @@
 
 性能和长稳均需在计时前后[采集来宾记录](#来宾前后核对)，同时保存宿主采样。以下旧批次说明只供核查对应原件。
 
+### 复核第 35 批更换 SSD 后的同机性能
+
+44 组计划 `arch-35jr2` 从 `arch-35j` 派生。唯一改动是将性能组换为 `35a-r2`。两台机器的独立初装与两份手册演练目录仍按原摘要复核。计划 SHA-256 为 `abb84ce73872d1d1ebbe4063f40fa360c2efeea50e9812d268330208f4d8d516`，结果为 `9bde208f0cc1573e62694f946cd2e00ae422f83effb0d003847d95586932b960`。本组尚无正式八小时结论。保留旧测量，复核旧索引时须使用对应审核提交。
+
+```sh
+python3 -B tools/record_performance.py "$LAB" 35 35a-r2
+python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35jr2/plan.json" arch-35jr2 --verify
+```
+
+查 `bench-real-35a-r2` 的两份来宾记录、宿主配置与样本。对照同名前缀下 `-gallery`、`-imv`、`-large` 的测量和事件，再核对 `scan-real-35a-r2/journey` 中暂停与完成枚举时的画面。取最早显示正确内容的屏幕样本，完整清晰另计。[本次性能与宿主负载](TEST_REPORT.md#第-35-批更换-ssd-后的同机性能)
+
+### 核查第 35 批中断记录
+
+保留 `soak-host-35a`、`soak-full-35a` 及对应驱动日志。先核对最后五个宿主样本和驱动退出状态，再看活动记录的最后一次操作。[首次长稳中断经过](TEST_REPORT.md#第-35-批首次长稳中断)
+
+```sh
+tail -5 "$LAB/evidence/soak-host-35a/host.csv"
+tail -5 "$LAB/logs/soak-full-35a.log"
+tail -1 "$LAB/evidence/soak-full-35a/journey/activity.jsonl"
+wc -l "$LAB/evidence/soak-full-35a/journey/resources.jsonl"
+```
+
+恢复时只使用正常关机后的独立工作副本，先核对整盘、基础盘与只读种子盘的摘要和依赖关系。更换承载虚拟机的物理 SSD 后，须在新盘重新测两款程序和万图目录，再在同一次开机中单独开始完整八小时测试。宿主仍每五秒采样，监测开发盘的 15 GiB 余量。新组名同时用于驱动、画面、宿主采样与来宾前后检查。保留旧组，不跨组拼接。
+
 ### 复核第 35 批同机性能
 
-先核对原批实装、内核、四核与 8 GiB 配置、两套样本和屏幕尺寸。使用与正式长稳相同的首台专机。`bench-real-35a` 存放宿主采样与来宾前后检查。依次复查同名前缀下的 `-gallery`、`-imv`、`-large` 三组和单列的 `scan-real-35a`。两款程序各有 30 次启动、240 次翻图。对照延迟枚举前后两张原图，查验状态栏数量、文件名、主体颜色和细线。
+本节只复核换盘前的首次测量。先核对原批实装、内核、四核与 8 GiB 配置、两套样本和屏幕尺寸。`bench-real-35a` 存放宿主采样与来宾前后检查。依次复查同名前缀下的 `-gallery`、`-imv`、`-large` 三组和单列的 `scan-real-35a`。两款程序各有 30 次启动、240 次翻图。对照延迟枚举前后两张原图，查验状态栏数量、文件名、主体颜色和细线。
 
 复核组 `arch-35j` 保留两台机器的初装记录和离线手册演练。44 组计划的 SHA-256 为 `c0f878a8566b4855779d60c496ebacf6737248df57e44c2a00316051cf40ed21`，结果为 `eb3b85a96073f7dbf528b2fd0b0dd0de5dfd1a214f94064b95502d59412a380b`。以下命令只读复核已有资料。
 
