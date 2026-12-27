@@ -1188,44 +1188,44 @@
     "开发实装，最终候选重跑"
   ],
   "PERF-01": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "4 vCPU、8 GiB、NVMe SSD、1920×1080、Cairo 与 Pixman，宿主 CPU p50/p95 13/34% · bench-real-34a/host.csv",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "4 vCPU、8 GiB、NVMe SSD、1920×1080、Cairo 与 Pixman，宿主 CPU p50/p95 59/82% · bench-real-35a/host.csv",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-02": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "进程冷启 30 次 p50/p95 362.65/572.25 ms，完整清晰 p95 923.41 ms · bench-real-34a-gallery/journey/measurements.jsonl",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "进程冷启 30 次 p50/p95 944.01/1214.36 ms，完整清晰 p95 2074.34 ms · bench-real-35a-gallery/journey/measurements.jsonl",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-03": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "文件冷 15 次 p50/p95 368.81/973.59 ms，热 15 次 p50/p95 360.06/441.65 ms，各组核对 CPU 与峰值内存 · bench-real-34a-gallery/journey/measurements.jsonl",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "文件冷 15 次 p50/p95 954.30/2445.52 ms，热 15 次 p50/p95 944.01/1176.00 ms，各组核对 CPU 与峰值内存 · bench-real-35a-gallery/journey/measurements.jsonl",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-04": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "共 240 次，预取命中 198 次 p50/p95 36.00/62.64 ms · bench-real-34a-gallery/journey/measurements.jsonl",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "共 240 次，预取命中 198 次 p50/p95 53.22/112.22 ms · bench-real-35a-gallery/journey/measurements.jsonl",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-05": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "未命中 21 次 p50/p95 141.02/161.48 ms，完整清晰 p95 417.50 ms · bench-real-34a-gallery/journey/measurements.jsonl",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "未命中 21 次 p50/p95 301.65/394.36 ms，完整清晰 p95 951.26 ms · bench-real-35a-gallery/journey/measurements.jsonl",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-06": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "万图目录首幅正确可见 461.75 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-34a/journey/events.json",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "万图目录首幅正确可见 798.79 ms，另阻塞枚举先核对完整画面，再解除并读到 10000 项 · scan-real-35a/journey/events.json",
     "通过",
     "软件渲染，详见测试报告"
   ],
   "PERF-07": [
-    "bcc9e2ae04 / 0.1.0-34 / 7aa6771a87c4 / 210607d9385c",
-    "同机同图 imv 首图 30 次 p50/p95 185.39/226.77 ms，翻图 240 次 p50/p95 116.29/161.97 ms，仅测首次正确可见 · bench-real-34a-imv/journey/measurements.jsonl",
+    "3a7958f7d6 / 0.1.0-35 / 499120d94587 / e21fda9cf41e",
+    "同机同图 imv 首图 30 次 p50/p95 313.26/371.45 ms，翻图 240 次 p50/p95 169.48/199.87 ms，仅测首次正确可见 · bench-real-35a-imv/journey/measurements.jsonl",
     "通过",
     "软件渲染，详见测试报告"
   ],
