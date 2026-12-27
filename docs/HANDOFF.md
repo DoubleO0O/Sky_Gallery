@@ -772,9 +772,19 @@ python3 -B tools/delivery.py "$packages" "$proof" "$proof_sha" "$review_commit" 
 
 该命令按计划复读原始数据，核对全部分组、结果与摘要，再按编号比对本批验收表的实测、状态及备注。计划、原件和本机目录不写入交付包。保留历史演练包与其当时的清单，每次增补结果后另选新目录和匹配的计划。输出中的 `manual` 单列 DEL-05、DEL-06 的登记状态。程序不替代人工审阅，其他项目缺测、失败或阻塞时也不接受 DEL-06 通过。
 
-交付目录的 source 保存真正参与 makepkg 的五个输入，verification 中的独立归档用于复核两者的差异。原始验收日志和实测画面留在隔离实验区。docs/CANDIDATE.html 从已有台账中只计本批结果，历史记录保留在 docs/ACCEPTANCE.md。复核目录时通过指南中的本批链接打开清单。使用前述浏览器检查器时，若目录中含 docs/CANDIDATE.json，会逐一核对该次清单中所有项目的状态、归类、链接和返回操作。
+交付目录的 `source` 保存实际用于 makepkg 的五个输入，`verification` 中另有复核源码。原始日志和实测画面留在隔离实验区。`docs/CANDIDATE.html` 只计本批结果，`docs/ACCEPTANCE.md` 另列历史记录。使用 `tests/guide_browser.cjs` 复查交付目录时，若目录中含 `docs/CANDIDATE.json`，检查器会从指南进入清单，逐项核对状态、归类、链接和返回操作。
 
-此工具只制作开发候选，没有批准放行或发布的能力。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
+导出工具只制作开发候选。另行检查 `tools/acceptance.py --candidate`、完整现场记录、P0 和 P1、对端及发行版条件。
+
+### 浏览器复查本地证据索引
+
+在与索引对应的复核源码根目录，先用 `tools/evidence_index.py` 的 `--verify` 模式复读计划与原件。保留单独核实的 HTML 摘要。使用已安装 Node.js、playwright-core 和 Chromium 系浏览器的隔离检查环境，指定浏览器可执行文件、索引的实际路径、64 位小写十六进制摘要以及不存在的私有输出目录。
+
+```sh
+node tests/evidence_browser.cjs "$browser" "$index" "$index_sha" "$new_folder"
+```
+
+浏览器禁用脚本并离线运行。检查器核对构建标识、状态导航、逐项文字、主记录路径及摘要，在四种宽度下用键盘展开重启、迁移和联动记录。计划含正式长稳时，另对照混合时段的采样点数、八段中位数标记和明细行数。最后目检截图及 `report.json`。发现版本不符时切回生成索引的审核提交，不要改写旧批文件。原始记录、私有索引与截图不随软件分发。
 
 ## 第二台干净 Arch 来宾重建
 

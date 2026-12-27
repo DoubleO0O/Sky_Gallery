@@ -33,7 +33,7 @@ def source_member(name):
     return name == CI_WORKFLOW or name in HOST_SCRIPTS or name in DOCS or bool(re.fullmatch(
         r"(?:\.gitignore|\.gitattributes|README\.md|Cargo\.(?:lock|toml)|launcher\.py|src/[a-z_]+\.rs"
         r"|(?:gallery|tests|tools)/[a-zA-Z0-9_-]+\.(?:py|sh|css|rs)|tools/offline_guide\.(?:js|html)"
-        r"|tests/guide_browser\.cjs|packaging/arch/(?:PKGBUILD.in|source.sh|package-helper"
+        r"|tests/(?:guide|evidence)_browser\.cjs|packaging/arch/(?:PKGBUILD.in|source.sh|package-helper"
         r"|io\.github\.DoubleO0O\.SkyGallery\.(?:desktop|svg|policy)))", name))
 
 
