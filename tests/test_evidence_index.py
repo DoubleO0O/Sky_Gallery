@@ -28,6 +28,49 @@ class Links(HTMLParser):
 
 
 class PrivateIndex(unittest.TestCase):
+    def test_full_run_links_the_actions_host_and_idle_package_checks_from_one_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            full = "evidence/soak-full-trial/"
+            journey = full+"journey/"
+            host = "evidence/soak-host-trial/"
+            video = [journey+n for n in ("resources.jsonl", "packages-before.json", "packages-after.json")]
+            performance = [journey+n for n in ("report.json", "resources.jsonl", "activity.jsonl",
+                                                "inputs.json", "events.json")]
+            performance += [full+"test.log", "logs/soak-full-trial.log", host+"host.json",
+                            host+"host.csv", host+"guest.txt", host+"guest-after.txt"]
+            for name in set(video+performance):
+                target = root/name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b'{"seat":"trial"}' if name == host+"host.json" else name.encode())
+            rows = {"M2-14": row("soak-full-trial/journey/resources.jsonl"),
+                    "PERF-08": row("soak-full-trial/journey/report.json")}
+
+            def links(tag="trial"):
+                return receipt_links(root, {"endurance": rows}, rows, endurance_tag=tag)
+
+            refs, pins = links()
+            for key, expected in (("M2-14", video), ("PERF-08", performance)):
+                self.assertEqual(refs[key], [("endurance", name, "") for name in expected])
+            self.assertEqual(pins, {name: hashlib.sha256((root/name).read_bytes()).hexdigest()
+                                    for name in set(video+performance)})
+            for tag in ("other", "../trial", None):
+                with self.subTest(tag=tag), self.assertRaises(ValueError):
+                    links(tag)
+            rows["M2-14"], rows["PERF-08"] = rows["PERF-08"], rows["M2-14"]
+            with self.assertRaisesRegex(ValueError, "endurance"):
+                links()
+            rows["M2-14"], rows["PERF-08"] = rows["PERF-08"], rows["M2-14"]
+            (root/host/"guest-after.txt").unlink()
+            with self.assertRaises(FileNotFoundError):
+                links()
+            # The oldest single-boot measurements predate the paired inspections.
+            (root/host/"host.json").write_bytes(b'{"pid":123}')
+            self.assertNotIn(host+"guest-after.txt", links()[1])
+            (root/journey/"activity.jsonl").unlink()
+            with self.assertRaises(FileNotFoundError):
+                links()
+
     def test_restart_and_migration_directory_references(self):
         self.assertEqual(locations("M2-12", row("one、two、three")),
                          [(f"evidence/{name}/journey/events.json", "") for name in ("one", "two", "three")])

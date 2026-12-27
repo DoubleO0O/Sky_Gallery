@@ -86,6 +86,24 @@ async function inspectTrend(page, report, raw) {
   return samples.length;
 }
 
+function inspectEnduranceLinks(rows, files, run) {
+  assert.match(run, /^[a-z0-9][a-z0-9-]{0,79}$/);
+  const log = "evidence/soak-full-"+run+"/";
+  const host = "evidence/soak-host-"+run+"/";
+  const folder = log+"journey/";
+  const links = id => rows.find(row => row.id === id).links.map(([name]) => name);
+  assert.deepEqual(links("M2-14"), ["resources.jsonl", "packages-before.json", "packages-after.json"]
+    .map(name => folder+name), "idle module receipts");
+  const expected = ["report.json", "resources.jsonl", "activity.jsonl", "inputs.json", "events.json"]
+    .map(name => folder+name);
+  expected.push(log+"test.log", "logs/soak-full-"+run+".log", host+"host.json", host+"host.csv", host+"guest.txt");
+  const meta = host+"host.json";
+  assert.ok(files.has(meta), "missing host metadata");
+  const config = JSON.parse(checked(path.join(lab, meta), files.get(meta)));
+  if (Object.hasOwn(config, "seat")) expected.push(host+"guest-after.txt");
+  assert.deepEqual(links("PERF-08"), expected, "mixed workload receipts");
+}
+
 async function inspect(page, tag) {
   assert.equal(await page.locator("main > p > code").first().textContent(), candidate);
   const plan = await page.locator("main > p:has(> a)").evaluate(el =>
@@ -132,6 +150,7 @@ async function inspect(page, tag) {
   assert.equal(await page.locator("#trend, a[href='#trend']").count(), trend ? 2 : 0);
   let samples = 0;
   if (trend) {
+    inspectEnduranceLinks(rows, files, trend[0]);
     const input = leaf => {
       const name = "evidence/soak-full-"+trend[0]+"/journey/"+leaf;
       assert.ok(files.has(name));
@@ -173,7 +192,7 @@ async function run() {
       };
       await capture("open");
       const targets = [["#M2-12", "restart"], ["#U6-20", "migration"], ["#I2-01", "order"]];
-      if (result.samples) targets.push(["#trend details", "trend"]);
+      if (result.samples) targets.push(["#M2-14", "idle"], ["#PERF-08", "soak"], ["#trend details", "trend"]);
       for (const [selector, label] of targets) {
         if (label === "trend") {
           await page.locator("nav a[href='#trend']").click();

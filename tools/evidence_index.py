@@ -15,7 +15,7 @@ from delivery import compare_evidence
 from endurance_plot import STYLE, plot
 from offline_guide import integrity
 from payloads import approved_bytes, regular_bytes, require
-from qualification import JOINT, evaluate, review_path, verify_review
+from qualification import JOINT, TAG, evaluate, review_path, verify_review
 from record_modules import decode
 
 
@@ -42,7 +42,30 @@ def locations(key, row):
     return result
 
 
-def receipt_links(root, groups, rows):
+def endurance_locations(root, tag, key, primary):
+    """Expose the records behind the trend and the idle-package decision, from the same run."""
+    require(isinstance(tag, str) and TAG.fullmatch(tag), "invalid endurance run")
+    run = f"evidence/soak-full-{tag}/"
+    journey = run+"journey/"
+    host = f"evidence/soak-host-{tag}/"
+    if key == "M2-14":
+        names = [journey+name for name in ("resources.jsonl", "packages-before.json", "packages-after.json")]
+    else:
+        require(key == "PERF-08", "unexpected endurance case")
+        names = [journey+name for name in ("report.json", "resources.jsonl", "activity.jsonl",
+                                          "inputs.json", "events.json")]
+    require(primary == [(names[0], "")], "endurance receipt differs from plan")
+    if key == "PERF-08":
+        names.extend([run+"test.log", f"logs/soak-full-{tag}.log",
+                      host+"host.json", host+"host.csv", host+"guest.txt"])
+        # The original single-boot trace has no second inspection. guest_window
+        # has already validated whether that historical exception applies.
+        if "seat" in decode(regular_bytes(root/host/"host.json", 65536)):
+            names.append(host+"guest-after.txt")
+    return [(name, "") for name in names]
+
+
+def receipt_links(root, groups, rows, *, endurance_tag=None):
     """Keep both halves of a joint check, including prerequisites marked incomplete."""
     refs, pins, matrices = defaultdict(list), {}, {}
     for key, row in rows.items():
@@ -52,7 +75,10 @@ def receipt_links(root, groups, rows):
         if not any(entry[1] == row[1] for _, entry in sources):
             sources.append(("results", row))
         for group, entry in sources:
-            for path, fragment in locations(key, entry):
+            paths = locations(key, entry)
+            if group == "endurance":
+                paths = endurance_locations(root, endurance_tag, key, paths)
+            for path, fragment in paths:
                 if path not in pins:
                     data = regular_bytes(root/path)
                     pins[path] = sha256(data).hexdigest()
@@ -121,8 +147,9 @@ def create(root, tag, pin, verify=False):
     require(report["plan_sha256"] == pin, "different plan")
     ledger = read_results((ROOT/"docs/results.json").read_bytes())
     compare_evidence(ledger, rows, build["candidate"])
-    refs, pins = receipt_links(root, groups, rows)
-    trend = plot(root, build, plan["runs"]["endurance"][0], pins) if "endurance" in groups else ""
+    run = plan["runs"]["endurance"][0] if "endurance" in groups else None
+    refs, pins = receipt_links(root, groups, rows, endurance_tag=run)
+    trend = plot(root, build, run, pins) if run else ""
     content = page(tag, pin, ledger, build["candidate"], refs, pins, trend).encode()
     path = root/("index-"+tag+".html")
     if not verify:
