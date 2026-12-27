@@ -434,6 +434,8 @@ systemd-run --user --quiet --scope -p Delegate=yes --collect --unit=sky-gallery-
 
 同一会话脚本还可改用 `tools/large_directory.py` 或 `tools/load_journey.py`，保留证据和样本参数，实装验证用 `--installed`。前者创建一万个真实文件核对加载顺序。后者单独阻塞枚举，验证首图、快速预览保护、缩放连续性和连续切换后的最终像素。均需在独立测试用户下执行。
 
+PERF-06 需要两次独立观察。先用 `large_directory.py` 记录正常枚举，核对唯一请求、扫描起止、首帧和 4000×3000 清晰帧。扫描完成时列表从 1 项变为 10000 项，前后绘制的图号不变。正常枚举可能先于首帧结束，不能仅凭这一次推断看图是否在等扫描。再用 `tools/slow_scan.py`，传入新会话的证据目录、同一 `--photos` 及上次会话的 `--large "$run/large"`。它直接使用已安装的程序。分别检查解除阻塞前和枚举完成后的屏幕中心颜色及细线对比度，避免把同色预览算作清晰画面。
+
 ## 专业信息与图库
 
 在专用 Arch 来宾中用 `python3 -B tools/large_photos.py "$HOME/fixtures/large-01"` 生成四张 9600 万像素样本。用新的证据目录执行下列命令。开发态移除 `--installed`。此流程只限制一次性用户进程组，依赖可用的用户 systemd 与 cgroup v2。不要在日常桌面执行。

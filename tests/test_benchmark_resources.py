@@ -7,10 +7,74 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from PIL import Image
+
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     import bench_support as support
     import benchmark
     import record_performance as review
+
+
+class DirectoryTiming(unittest.TestCase):
+    def setUp(self):
+        self.sample = dict(rgb=[76, 160, 100])
+        self.row = dict(start_ns=1000000, index=0, count=10000, request_ms=2, dispatch_ms=2,
+                        scan_start_ms=3, scan_end_ms=8, paint_ms=4, detail_paint_ms=6,
+                        visible_ms=5, full_ms=7, rgb=self.sample["rgb"], contrast=2, full_contrast=45,
+                        pixels=750000, hit=False, preview=True, prefetched=False,
+                        checks=[[5, self.sample["rgb"], 2], [7, self.sample["rgb"], 45]])
+        frame = dict(event="paint", number=1, index=0, edited=False, part=0, hit=False, count=1)
+        self.events = [dict(event="request", ns=3000000, number=1, count=1, index=0),
+                       dict(event="scan_begin", ns=4000000, number=1),
+                       frame | dict(ns=5000000, preview=True, width=1000, height=750),
+                       frame | dict(ns=7000000, preview=False, width=4000, height=3000),
+                       dict(event="scan_end", ns=9000000, index=0, count=10000)]
+
+    def test_actual_enumeration_can_finish_before_or_after_the_first_frame(self):
+        review.directory_timing(self.row, self.events, self.sample)
+        frames = [e | dict(count=10000) for e in self.events[2:4]]
+        early = self.events[:2]+[self.events[-1] | dict(ns=4500000)]+frames
+        review.directory_timing(self.row | dict(scan_end_ms=3.5), early, self.sample)
+
+    def test_scan_can_finish_between_preview_and_detail(self):
+        events = self.events[:3]+[self.events[-1] | dict(ns=6000000), self.events[3] | dict(count=10000)]
+        review.directory_timing(self.row | dict(scan_end_ms=5), events, self.sample)
+        with self.assertRaises(ValueError):
+            review.directory_timing(self.row | dict(scan_end_ms=3.5), events[:3]+[
+                events[3] | dict(ns=4500000), events[4]], self.sample)
+        for index, wrong in ((2, 10000), (4, 1)):
+            changed = deepcopy(events)
+            changed[index]["count"] = wrong
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                review.directory_timing(self.row | dict(scan_end_ms=5), changed, self.sample)
+
+    def test_held_scan_needs_visible_detail_even_when_the_center_color_matches(self):
+        rgb = self.sample["rgb"]
+        image = Image.new("RGB", (1920, 1080), tuple(rgb))
+        with self.assertRaises(ValueError):
+            review.scan_screen(image, rgb)
+        for x in range(610, 665, 2):
+            image.putpixel((x, 540), (255, 255, 255))
+        review.scan_screen(image, rgb)
+        with self.assertRaises(ValueError):
+            review.scan_screen(image, [120, 181, 95])
+
+    def test_one_scan_and_both_display_times_belong_to_the_requested_photo(self):
+        for index, change in ((0, dict(number=2)), (1, dict(number=2)), (2, dict(index=1)),
+                              (2, dict(ns=6020000)), (3, dict(width=1000, height=750)),
+                              (3, dict(number=2)), (3, dict(edited=True)), (3, dict(ns=9000000))):
+            events = deepcopy(self.events)
+            events[index].update(change)
+            with self.subTest(index=index, change=change), self.assertRaises(ValueError):
+                review.directory_timing(self.row, events, self.sample)
+        for events in (self.events[:2]+self.events[-1:], self.events[:3]+self.events[-1:],
+                       self.events+[self.events[-1]], self.events+[self.events[0]]):
+            with self.subTest(events=events), self.assertRaises(ValueError):
+                review.directory_timing(self.row, events, self.sample)
+        for change in (dict(dispatch_ms=0), dict(request_ms=1), dict(detail_paint_ms=5),
+                       dict(visible_ms=6), dict(index=1), dict(prefetched=True)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                review.directory_timing(self.row | change, self.events, self.sample)
 
 
 class ViewerAccounting(unittest.TestCase):

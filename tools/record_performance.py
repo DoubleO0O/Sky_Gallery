@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 import re
+import statistics
 
 from PIL import Image
 
@@ -85,7 +86,7 @@ def pixels(row, sample, reference):
                 and row["paint_ms"] <= row["detail_paint_ms"] <= row["full_ms"], "detail not displayed")
 
 
-def paint(row, events, number):
+def paint(row, events, number, *, metered=True):
     start = row["start_ns"]
     index = row["index"]
 
@@ -99,14 +100,16 @@ def paint(row, events, number):
             and all(e["index"] == index and not e["edited"] and e["part"] == 0 for e in paints),
             "wrong request or frame")
     first = paints[0]
-    full = [e for e in paints if not e["preview"]]
-    visible = next(ns for ns, check in zip(row["checks_ns"], row["checks"]) if check[0] == row["visible_ms"])
-    require(first["ns"] <= visible and elapsed(first) == row["paint_ms"] and first["hit"] == row["hit"]
+    full = [e for e in paints if not e["preview"] and (e["width"], e["height"]) == (4000, 3000)
+            and e["ns"] >= first["ns"] and elapsed(e) == row["detail_paint_ms"]]
+    require(elapsed(first) == row["paint_ms"] and first["hit"] == row["hit"]
             and first["preview"] == row["preview"]
-            and first["width"]*first["height"] == row["pixels"] and full
-            and any(e["ns"] <= row["end_ns"] and (e["width"], e["height"]) == (4000, 3000)
-                    and elapsed(e) == row["detail_paint_ms"]
-                    for e in full), "paint identity or timing")
+            and first["width"]*first["height"] == row["pixels"] and full, "paint identity or timing")
+    if metered:
+        # Directory runs only record elapsed screen times, already checked by pixels().
+        visible = next(ns for ns, check in zip(row["checks_ns"], row["checks"]) if check[0] == row["visible_ms"])
+        require(first["ns"] <= visible and any(e["ns"] <= row["end_ns"] for e in full),
+                "screen sample predates paint")
     prefetched = first["hit"] and any(e["event"] == "prefetch" and e["number"] == number-1
                                       and e["ns"] < start and e["index"] == index for e in events)
     require(row["prefetched"] == prefetched, "prefetch completion")
@@ -345,21 +348,47 @@ def scan_finish(folder, boot, large_start):
     return end
 
 
+def directory_timing(row, events, sample):
+    pixels(row, sample, False)
+    steps = ("request", "scan_begin", "scan_end")
+    scan = [e for e in events if e["event"] in steps]
+    require(tuple(e["event"] for e in scan) == steps, "expected a single directory scan")
+    request, begin, end = scan
+    require(row["count"] == end["count"] == 10000 and row["index"] == end["index"] == 0
+            and request["number"] == begin["number"] == 1 and request["count"] == 1
+            and request["ns"] < begin["ns"] <= end["ns"]
+            and all(round((e["ns"]-row["start_ns"])/1e6, 2) == row[field] for e, field in
+                    zip(scan, ("request_ms", "scan_start_ms", "scan_end_ms"), strict=True)),
+            "10,000-item scan order")
+    # The UI replaces the initial one-file list when it emits scan_end.
+    count, previous = 1, 0
+    for event in events:
+        if event["event"] not in (*steps, "paint"):
+            continue
+        require(type(event["ns"]) is int and event["ns"] >= previous, "directory event order")
+        previous = event["ns"]
+        if event is end:
+            count = end["count"]
+        if event["event"] == "paint":
+            require(event["number"] == 1 and event["count"] == count, "unrelated directory frame")
+    paint(row, events, 1, metered=False)
+
+
+def scan_screen(image, expected):
+    # Sample the same fine lines and center as bench_support.screen().
+    pixel = image.crop((960, 540, 961, 541)).convert("RGB").getpixel((0, 0))
+    stripe = image.crop((610, 540, 665, 541)).convert("L").tobytes()
+    require(matches(pixel, expected) and statistics.pstdev(stripe) >= 15, "wrong scan screen or preview")
+
+
 def directory(folder, scan, env, sample, stamp):
     session(folder)
     root = folder/"journey"
     identity = read(root/"identity.json")
     require(identity["boot"] == env["boot"] and identity["source"] == stamp["source"]
             and identity["image"] == sample["sha256"], "large directory identity")
-    events = read(root/"events.json")
     row = read(root/"measurements.json")
-    pixels(row, sample, False)
-    by = {e["event"]: e for e in events}
-    require(row["count"] == by["scan_end"]["count"] == 10000 and row["index"] == by["scan_end"]["index"] == 0
-            and by["request"]["count"] == 1 and by["request"]["ns"] < by["scan_begin"]["ns"] <= by["scan_end"]["ns"]
-            and all(round((by[event]["ns"]-row["start_ns"])/1e6, 2) == row[field] for event, field in (
-                ("request", "request_ms"), ("scan_begin", "scan_start_ms"), ("scan_end", "scan_end_ms"))),
-            "10,000-item scan order")
+    directory_timing(row, read(root/"events.json"), sample)
     session(scan)
     sequence, ui = events_for(scan/"journey", stamp, ("blocked", "complete"))
     show, done = ui["visible"], ui["enumerated"]
@@ -370,7 +399,7 @@ def directory(folder, scan, env, sample, stamp):
             and done["count"] == 10000 and done["index"] == 0, "held scan")
     for name in ("blocked", "complete"):
         with Image.open(scan/"journey"/(name+".png")) as img:
-            require(matches(img.convert("RGB").getpixel((960, 540)), sample["rgb"]), "scan screen")
+            scan_screen(img, sample["rgb"])
     finish = scan_finish(scan/"journey", env["boot"], identity["utc_ns"])
     return row, identity["utc_ns"], finish
 
