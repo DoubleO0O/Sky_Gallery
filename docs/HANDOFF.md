@@ -21,6 +21,14 @@ python3 -B tools/record_performance.py "$LAB" 35 35a
 python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35j/plan.json" arch-35j --verify
 ```
 
+复查这一阶段的私有索引时，使用审核提交 `48640b93b949ba8b6a52754875a528d4a57e454c`。在含原件的实验区运行下列命令，再按[浏览器检查步骤](#浏览器复查本地证据索引)打开 `index-arch-35j.html`。页面列出 424 项，其中 420 项有同批记录，445 处引用指向 98 份主要原件。该索引尚无长稳趋势图。
+
+```sh
+pin=c0f878a8566b4855779d60c496ebacf6737248df57e44c2a00316051cf40ed21
+python3 -B tools/evidence_index.py "$LAB" arch-35j "$pin" --verify
+printf '%s  %s\n' 1a6fbed631bf4da9afc1a344b4e96980c91570da88887966eeef8c810bd96fd0 "$LAB/index-arch-35j.html" | sha256sum -c -
+```
+
 若重测，按[宿主采样](#windows-宿主采样)与[来宾前后核对](#来宾前后核对)另建完整组。不要把本批的测量、历史短测或中断记录接到长稳计时中。[本批结果和计时口径](TEST_REPORT.md#第-35-批同机性能)
 
 ### 复核第 35 批独立复建和离线手册
@@ -46,7 +54,7 @@ python3 -B tools/evidence_index.py "$LAB" arch-35i "$pin" --verify
 
 联合复核时，工具从复建前的 `before.json` 与手册演练的 `journey/events.json` 首条记录取得交付清单摘要、来宾名称、启动标识和系统包清单。四项必须一致，清单摘要还要匹配计划核准的导出。计划包含首台实装记录时，两台机器的启动标识必须不同。另行核对两台机器的初始安装记录和独立写盘。单独复读一组不能证明两组在同一次启动完成。
 
-最后一条命令在私有目录复验已有的 `index-arch-35i.html`，SHA-256 为 `2efde2ea4a1cefbe9a90a43f8e66b5b0cd13f6b680085354620834d52b2c96f3`。该索引随当时的验收台账保存。后续台账有变更时，切回对应的审核提交复查旧索引。
+最后一条命令在私有目录复验已有的 `index-arch-35i.html`，SHA-256 为 `2efde2ea4a1cefbe9a90a43f8e66b5b0cd13f6b680085354620834d52b2c96f3`。该索引随当时的验收台账保存。请用审核提交 `5452876663e665a1506f494a8dac374c757f83d0` 的干净副本复查，避免混入后来补测的性能记录。
 
 ### 复核第 35 批断连与四次登录
 

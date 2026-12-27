@@ -50,7 +50,16 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 
 另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[标签界面](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/labels.rs#L165-L201)提示标签保存在本机，[文件定位接口](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/file_manager.rs#L10-L23)没有标记变更回执。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。
 
-复查 Mirror 主分支提交 `76b0287`，[Nested 的调用点](https://github.com/DoubleO0O/Sky_Mirror/blob/76b02874c98164ede9efcf885495e60d3b2ef976/src/bin/sky_mirror_nested.rs#L786-L796)根据当前窗口表判断存活，[恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/76b02874c98164ede9efcf885495e60d3b2ef976/src/bin/sky_mirror_nested/session_lifecycle.rs#L138-L182)仍会从叠卡中移除已退出的窗口。此处只核对了公开源码。独立 KMS 的实测版本见上表。
+### Mirror 重映射与跨登录恢复
+
+对照了以下两条公开代码路径。两者都只做了源码核查，独立 KMS 的实装版本仍为上表中的 `9970ac9`。
+
+| 核查范围 | 窗口恢复依据 |
+| --- | --- |
+| 主分支 `095a889` 的 Nested | [重新映射测试](https://github.com/DoubleO0O/Sky_Mirror/blob/095a88928669a97922d3859d8409e0c984be15bb/src/bin/sky_mirror_nested.rs#L3122-L3135)使用同一客户端和窗口。[加载布局时](https://github.com/DoubleO0O/Sky_Mirror/blob/095a88928669a97922d3859d8409e0c984be15bb/src/bin/sky_mirror_nested.rs#L796-L804)查询目前的窗口表，[还原叠卡时](https://github.com/DoubleO0O/Sky_Mirror/blob/095a88928669a97922d3859d8409e0c984be15bb/src/bin/sky_mirror_nested/session_lifecycle.rs#L138-L182)移除已经退出的窗口。 |
+| 独立登录分支 `605f51e` 的单输出 KMS | [独立登录入口](https://github.com/DoubleO0O/Sky_Mirror/blob/605f51e876d4f9a1ce5f26cb2a366d684b9581a8/src/bin/sky_mirror_nested/session.rs#L539-L552)在进入事件循环前加载布局。[加载方法](https://github.com/DoubleO0O/Sky_Mirror/blob/605f51e876d4f9a1ce5f26cb2a366d684b9581a8/src/bin/sky_mirror_nested.rs#L1057-L1074)只认可窗口表内的编号。[叠卡还原](https://github.com/DoubleO0O/Sky_Mirror/blob/605f51e876d4f9a1ce5f26cb2a366d684b9581a8/src/bin/sky_mirror_nested.rs#L2840-L2865)按该条件逐一筛选旧卡。 |
+
+复测 I3-07 时要真正注销并重新登录。先确认桌面没有自动重放命令，空画廊没有读取旧照片。用户选择继续后，核对两个新窗口是否回到同格、原顺序和原可见卡，再分别检查三个标签与外盘离线提示。单个窗口在原登录中隐藏后重现，或用户手动重新叠卡，都不能证明这项恢复已经通过。
 
 ### 第 35 批拍摄顺序复查
 
