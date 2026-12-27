@@ -25,9 +25,15 @@ old=c564184c154dd6c2647e767d5c810d47e9f043be42553cd397c3fab5f9511a70
 python3 -B tools/record_rebuild.py "$LAB" 35 35a "$current" "$now"
 python3 -B tools/record_guide.py "$LAB" 35 35a "$current" "$now" "$prior" "$old"
 python3 -B tools/qualification.py "$LAB" "$LAB/evidence/qualification-arch-35i/plan.json" arch-35i --verify
+pin=1a500a9336f75ecdb0b5a2825f33ed594ec67e36f5ad4964e1fb4d0483ea8368
+python3 -B tools/evidence_index.py "$LAB" arch-35i "$pin" --verify
 ```
 
 `arch-35i` 的 43 组复核计划摘要为 `1a500a9336f75ecdb0b5a2825f33ed594ec67e36f5ad4964e1fb4d0483ea8368`，结果摘要为 `6baf1ad92e8221f167f9749eafff6edfdf80834b55ff778aee2c842644b82b74`。后续计时使用首台专机的原批实装。复建包不能代替这套原件。
+
+联合复核时，工具从复建前的 `before.json` 与手册演练的 `journey/events.json` 首条记录取得交付清单摘要、来宾名称、启动标识和系统包清单。四项必须一致，清单摘要还要匹配计划核准的导出。计划包含首台实装记录时，两台机器的启动标识必须不同。另行核对两台机器的初始安装记录和独立写盘。单独复读一组不能证明两组在同一次启动完成。
+
+最后一条命令在私有目录复验已有的 `index-arch-35i.html`，SHA-256 为 `2efde2ea4a1cefbe9a90a43f8e66b5b0cd13f6b680085354620834d52b2c96f3`。该索引随当时的验收台账保存。后续台账有变更时，切回对应的审核提交复查旧索引。
 
 ### 复核第 35 批断连与四次登录
 

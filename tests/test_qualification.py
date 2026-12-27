@@ -2,8 +2,10 @@
 from collections import Counter
 from copy import deepcopy
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -89,6 +91,64 @@ class RollbackCandidate(unittest.TestCase):
         with patch.object(record_lifecycle, "review", return_value={}) as review:
             _read_group(root, plan, "lifecycle", None)
             review.assert_called_once_with(root, "35", "34", "35a")
+
+
+class CleanRehearsal(unittest.TestCase):
+    """Even individually valid receipts can come from unrelated systems."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.plan = request() | dict(build="35", inspected={},
+                                     runs={"guide": ["35trial"], "rebuild": ["35second"], "installed": ["35first"]},
+                                     exports={"current": ["candidate-review-35a", "1"*64],
+                                              "prior": ["candidate-review-34c", "2"*64]})
+        config(self.plan)
+        self.first = "8f118682-2a5e-4bf0-8c5d-4493fc03cb50"
+        self.second = "adc67cc3-bf53-4784-b665-b94180be2213"
+        self.packages = ["base 3-2", "base-devel 1-2", "python 3.14.10-1"]
+        self.guide = dict(event="start", guest="sg-clean-35b", boot=self.second,
+                          packages=self.packages, current="1"*64)
+        self.build = dict(identity="sg-clean-35b", boot=self.second, inventory=self.packages, manifest="1"*64)
+        self.write("installed-real-35first/before.json", dict(boot=self.first))
+
+    def write(self, relative, data):
+        path = self.root/"evidence"/relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def review(self, guide=None, build=None):
+        self.write("guide-real-35trial/journey/events.json", [self.guide | (guide or {})])
+        self.write("rebuild-real-35second/before.json", self.build | (build or {}))
+        # The individual readers check the images, archives and complete transaction.
+        # Supply their successful results to isolate the cross-group comparison.
+        with (patch.object(qualification, "_export", side_effect=lambda root, p, role: p["exports"][role]),
+              patch.object(record_guide, "review", return_value=rows("guide"))):
+            _read_group(self.root, self.plan, "guide", None)
+
+    def test_paired_sessions_must_match_the_clean_rebuild(self):
+        self.review()
+        for change in (dict(guest="sg-clean-35a"), dict(boot=self.first),
+                       dict(packages=self.packages+["zz-extra 2-1"]), dict(current="3"*64)):
+            with self.subTest(field=list(change)), self.assertRaises(ValueError):
+                self.review(guide=change)
+
+    def test_matching_rehearsal_receipts_cannot_reuse_the_original_installation_boot(self):
+        with self.assertRaisesRegex(ValueError, "reused original installation boot"):
+            self.review(guide=dict(boot=self.first), build=dict(boot=self.first))
+
+    def test_matching_rehearsal_receipts_must_reference_the_approved_export(self):
+        with self.assertRaisesRegex(ValueError, "different rehearsal export"):
+            self.review(guide=dict(current="3"*64), build=dict(manifest="3"*64))
+
+    def test_rehearsal_can_be_reviewed_before_the_original_installation_is_recorded(self):
+        del self.plan["runs"]["installed"]
+        config(self.plan)
+        self.review()
+        with self.assertRaisesRegex(ValueError, "different clean rehearsal session"):
+            self.review(build=dict(boot=self.first))
 
 
 class Qualification(unittest.TestCase):
@@ -259,7 +319,6 @@ class Qualification(unittest.TestCase):
             retain_problems(earlier, rows("save_races"), REF)
 
     def test_changed_missing_and_unexpected_private_receipts_are_rejected(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             (home/"evidence").mkdir()

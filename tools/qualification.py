@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from acceptance import CASES, ROOT, render
 from delivery_inputs import markdown, review as check_build
+from payloads import regular_bytes
 from record_modules import approved_input, decode, digest, require
 
 
@@ -202,6 +203,28 @@ def _export(root, plan, role):
     return folder, pin
 
 
+def check_rehearsal(root, runs, approval):
+    """Join the two parts of one clean rehearsal by their actual receipts, not their directory tags."""
+    def receipt(group, path):
+        folder = root/"evidence"/(group+"-real-"+runs[group][0])
+        return decode(regular_bytes(folder/path, 1024**2))
+
+    build = receipt("rebuild", "before.json")
+    events = receipt("guide", "journey/events.json")
+    require(isinstance(build, dict) and isinstance(events, list) and events
+            and isinstance(events[0], dict) and events[0].get("event") == "start", "missing rehearsal start")
+    guide = events[0]
+    require(build.get("manifest") == guide.get("current") == approval, "different rehearsal export")
+    require(build.get("identity") and build["identity"] == guide.get("guest")
+            and build.get("boot") and build["boot"] == guide.get("boot"), "different clean rehearsal session")
+    require(build.get("inventory") and build["inventory"] == guide.get("packages"),
+            "different clean rehearsal packages")
+    if "installed" in runs:
+        installed = receipt("installed", "before.json")
+        require(isinstance(installed, dict) and installed.get("boot") and installed["boot"] != build["boot"],
+                "clean rehearsal reused original installation boot")
+
+
 def _read_group(root, plan, group, proof):
     # The names here are fixed by COVERAGE and not arbitrary user module names.
     require(group in COVERAGE, "unknown group")
@@ -228,6 +251,8 @@ def _read_group(root, plan, group, proof):
         current = _export(root, plan, "current")
         older = _export(root, plan, "prior")
         lifecycle = plan["runs"].get("lifecycle")
+        if "rebuild" in plan["runs"]:
+            check_rehearsal(root, plan["runs"], current[1])
         return reader(root, build, *args, *current, *older, expected_previous=lifecycle[0] if lifecycle else None)
     return reader(root, build, *args)
 
