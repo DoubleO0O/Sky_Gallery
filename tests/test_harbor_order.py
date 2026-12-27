@@ -1,5 +1,6 @@
 """The file manager's order must be visible before a viewer may sort anything."""
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -7,6 +8,8 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from PIL import Image
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]/"tools"), *sys.path]):
     import harbor_order as probe
@@ -68,6 +71,46 @@ class OrderProbe(unittest.TestCase):
                 self.assertEqual(self.call(bad)[0], 2)
         self.assertEqual(self.call(b"cut\n"+data, "x-special/gnome-copied-files")[0], 2)
         self.assertEqual(self.call(data, "x-special/gnome-copied-files")[0], 2)
+
+    def test_the_eighth_photo_alone_cannot_distinguish_the_two_orders(self):
+        names = list(range(1, 21))
+        code, imported = self.call(self.payload(names))
+        self.assertEqual(code, 3)
+        self.assertEqual(imported["matching_positions"], [8])
+        self.assertNotIn("round_trip", imported)  # A pasted list records no key presses.
+        self.assertEqual(self.call(self.payload())[1]["matching_positions"], names)
+
+    def test_the_anchor_comes_from_the_confirmed_picture_after_the_follow_sequence(self):
+        screenshot = self.root/"04-final.png"
+        image = Image.new("RGB", (1920, 1080))
+        image.putpixel((1440, 270), tuple(self.rows[6]["rgb"]))
+        image.save(screenshot)
+        pin = sha256(screenshot.read_bytes()).hexdigest()
+        self.assertEqual(probe.final_pixel(self.root, pin), self.rows[6]["rgb"])
+        image.putpixel((1440, 270), tuple(self.rows[16]["rgb"]))
+        image.save(screenshot)
+        with self.assertRaises(ValueError):
+            probe.final_pixel(self.root, pin)
+
+    def test_round_trip_uses_the_displayed_anchor_next_picture_and_return(self):
+        names = list(range(1, 21))
+        for order in (names, CAPTURE):
+            anchor = self.rows[order[6]-1]["rgb"]
+            forward = dict(key="Right", start=3, end=4, index=7, pixel=self.rows[7]["rgb"])
+            back = dict(key="Left", start=5, end=6, index=6, pixel=anchor)
+            turns = [dict(forward, start=0, end=1), forward, back, dict(back, start=8, end=9)]
+            with self.subTest(order=order):
+                self.assertEqual(probe.round_trip(self.rows, order, anchor, turns, 2, 7),
+                                 [order[6], 8, order[6]])
+            other = self.rows[16 if order == names else 6]["rgb"]
+            for initial, changes in ((other, [forward, back]), (anchor, [forward]),
+                                     (anchor, [forward, dict(back, pixel=other)]),
+                                     (anchor, [forward, dict(back, key="Right")]),
+                                     (anchor, [dict(forward, index=6), back]),
+                                     (anchor, [forward, dict(back, start=4)]),
+                                     (anchor, [forward, back, back])):
+                with self.subTest(initial=initial, changes=changes), self.assertRaises(ValueError):
+                    probe.round_trip(self.rows, order, initial, changes, 2, 7)
 
     def test_prepare_is_exclusive_and_check_reopens_every_input(self):
         before = self.paths[0].read_bytes()

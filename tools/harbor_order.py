@@ -1,14 +1,17 @@
 """Diagnose a 30-photo file-manager handoff without sorting the received list."""
 import argparse
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import re
 import sys
 
+from PIL import Image
+
 from peer_fixture import input_fixture
 from peer_replay import matches, photos, read_navigation
-from record_modules import decode, regular_bytes, require
+from record_modules import approved_bytes, decode, regular_bytes, require
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gallery.exchange import ListError, parse_list, prepare
@@ -44,6 +47,20 @@ def expected(root):
     return rows, [i+1 for i in order]
 
 
+def photo_number(rows, pixel):
+    found = [i+1 for i, row in enumerate(rows) if matches(pixel, row["rgb"])]
+    require(len(found) == 1, "unknown or ambiguous pixels")
+    return found[0]
+
+
+def final_pixel(folder, pin):
+    """Read the Gallery slot immediately before the cross-slot round trip."""
+    data = approved_bytes(folder/"04-final.png", pin, 16*1024**2)
+    with Image.open(BytesIO(data)) as screen:
+        require(screen.format == "PNG" and screen.size == (1920, 1080), "unexpected grid capture")
+        return list(screen.crop((1440, 270, 1441, 271)).convert("RGB").getpixel((0, 0)))
+
+
 def screen_order(rows, turns, start, end):
     """Identify each displayed original by sampled RGB, never by the declared order."""
     observed = {}
@@ -51,11 +68,21 @@ def screen_order(rows, turns, start, end):
         if not start < turn["start"] < turn["end"] < end:
             continue
         index = turn["index"]
-        found = [i+1 for i, row in enumerate(rows) if matches(turn["pixel"], row["rgb"])]
-        require(len(found) == 1 and type(index) is int and 0 <= index < 20, "unknown position or pixels")
-        require(observed.setdefault(index, found[0]) == found[0], "inconsistent position or pixels")
+        number = photo_number(rows, turn["pixel"])
+        require(type(index) is int and 0 <= index < 20, "unknown position")
+        require(observed.setdefault(index, number) == number, "inconsistent position or pixels")
     require(set(observed.values()) == set(range(1, 21)), "missing or unrelated photo")
     return [observed[i] for i in range(20)]
+
+
+def round_trip(rows, order, anchor_pixel, turns, start, end):
+    """Identify both ends of the walk. The eighth photo matches in both orders."""
+    pair = [t for t in turns if start < t["start"] < t["end"] < end]
+    require([(t["key"], t["index"]) for t in pair] == [("Right", 7), ("Left", 6)]
+            and pair[0]["end"] < pair[1]["start"], "expected one forward and one backward step")
+    observed = [photo_number(rows, pixel) for pixel in (anchor_pixel, pair[0]["pixel"], pair[1]["pixel"])]
+    require(observed == [order[6], order[7], order[6]], "picture differs from the full traversal")
+    return observed
 
 
 def result(received, wanted, modified=None):
@@ -68,6 +95,7 @@ def result(received, wanted, modified=None):
     else:
         label = "other"
     return dict(order=label, received=received, expected=wanted,
+                matching_positions=[i for i, (a, b) in enumerate(zip(received, wanted, strict=True), 1) if a == b],
                 first_difference=next((i for i, (a, b) in enumerate(zip(received, wanted, strict=True), 1)
                                        if a != b), None))
 
@@ -104,8 +132,17 @@ def replay(root, build, run):
     turns = read_navigation(folder)["turns"]
     first = screen_order(rows, turns, times["cross-slot"], times["harbor-order"])
     second = screen_order(rows, turns, times["harbor-order"], times["gallery-capture-order"])
-    return dict(source="installed-screen-samples", imported=result(first, wanted),
-                after_gallery_sort=result(second, wanted))
+    screenshot, = [e["screenshot"] for e in events if e["event"] == "04-final"]
+    last = next((t for t in reversed(turns)
+                 if times["harbor-order"] < t["start"] < t["end"] < times["gallery-capture-order"]), None)
+    require(last and last["index"] == 6, "missing date-order anchor")
+    imported = result(first, wanted)
+    sorted_view = result(second, wanted)
+    imported["round_trip"] = round_trip(rows, first, final_pixel(folder, screenshot), turns,
+                                       times["04-final"], times["cross-slot"])
+    sorted_view["round_trip"] = round_trip(rows, second, last["pixel"], turns,
+                                          times["gallery-capture-order"], times["05-sorted"])
+    return dict(source="installed-screen-samples", imported=imported, after_gallery_sort=sorted_view)
 
 
 def main(argv=None, stdin=None):

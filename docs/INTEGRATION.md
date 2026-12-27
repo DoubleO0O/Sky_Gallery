@@ -46,7 +46,20 @@ Gallery 通过 GIO 接受本地文件和有序的多文件打开请求。安装�
 
 当前只能按 Harbor 传来的文件名顺序浏览。其第 7 项为 07，按拍摄时间倒序应为 17。Gallery 自行重排后遍历 20 张并核对两端边界。I2-01 阻塞，I2-02 至 I2-04 待对端提供顺序后复测。`marks-real-35a` 中 Harbor 的紫色标签与画廊的蓝色标签彼此不可见。画廊取消并恢复收藏后，修订号稳定在 4。I2-10、I2-11 仍阻塞。
 
-另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。[Mirror 恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/70e418ec425eb3ac6ee30e52efa0319f12cd81ce/src/bin/sky_mirror_nested.rs#L1058-L1063)仍要求窗口存活。还需要有序选择、带版本的标记变更回执和重登后窗口重绑。此次源码核对不计入桌面操作结果。
+另查了较新的公开源码。[Harbor 排序](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/listing.rs#L31-L36)仍用文件名。[标签界面](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/labels.rs#L165-L201)提示标签保存在本机，[文件定位接口](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/src/ui/file_manager.rs#L10-L23)没有标记变更回执。[窗口协议草案](https://github.com/DoubleO0O/Sky_Harbor/blob/f1e7cd8c75cc8d2266895fb51dc35f78a12a9b3c/docs/integration/sky-mirror-v1.md#L16-L20)不传照片列表。
+
+Mirror 主分支已将会话恢复移到独立模块。[Nested 的调用点](https://github.com/DoubleO0O/Sky_Mirror/blob/2cb36e708f11c7deb1ce1d38b991cf8fcf50ddf8/src/bin/sky_mirror_nested.rs#L870-L880)根据当前窗口表判断存活，[恢复逻辑](https://github.com/DoubleO0O/Sky_Mirror/blob/2cb36e708f11c7deb1ce1d38b991cf8fcf50ddf8/src/bin/sky_mirror_nested/session_lifecycle.rs#L139-L180)仍会跳过已退出的窗口。以上源码核对与上表的实装版本分列，未用新源码代替 KMS 登录实测。
+
+### 第 35 批拍摄顺序复查
+
+在保存了本批原件的环境中执行 `python3 -B tools/harbor_order.py replay "$LAB" 35 35a`。本次返回 3，表示收到的列表和拍摄时间倒序不一致。下表使用从 1 开始的样图编号。
+
+| 实测阶段 | 第 7 张 → 第 8 张 → 返回 | 与目标顺序相符的位置 |
+| --- | --- | --- |
+| 首次导入 Harbor，主格跟随结束后切格翻图 | 07 → 08 → 07 | 仅第 8 项 |
+| Gallery 自行按拍摄时间倒序排列后翻图 | 17 → 08 → 17 | 全部 20 项 |
+
+两种顺序下第 8 张恰好相同。复查须同时看起点、返回画面和完整列表。`matching_positions` 按位置列出相符的项目。`round_trip` 来自跟随结束的截图或重排遍历的最后一帧，以及右、左两次按键后的屏幕采样。仅检查剪贴板时无画面，不输出往返记录。[独立核对步骤](#独立核对拍摄顺序)说明如何生成并检查样本。
 
 ## 第 34 批实装联动
 
